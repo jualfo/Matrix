@@ -18,7 +18,7 @@ export async function finishLogin(userId: string, provider: string) {
     actorId: userId,
     verb: "login.success",
     entityType: "auth",
-    summary: `Inicio de sesión con ${provider === "google" ? "Google" : "GitHub"}`,
+    summary: `Inicio de sesión con ${provider === "google" ? "Google" : provider === "github" ? "GitHub" : "correo y contraseña"}`,
   });
   const next = user?.totpEnabled ? "/2fa" : "/2fa/configurar";
   return NextResponse.redirect(new URL(next, env().APP_URL));

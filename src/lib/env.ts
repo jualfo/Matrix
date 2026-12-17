@@ -8,6 +8,8 @@ const schema = z.object({
     .string()
     .refine((v) => Buffer.from(v, "base64").length === 32, "MATRIX_MASTER_KEY debe ser 32 bytes en base64 (npm run key:generate)"),
   MATRIX_ALLOWED_EMAILS: z.string().default(""),
+  /** Código de instalación: se pide para crear una cuenta con correo y contraseña. Vacío = registro cerrado. */
+  MATRIX_SETUP_CODE: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),

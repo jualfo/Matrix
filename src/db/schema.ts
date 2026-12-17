@@ -36,6 +36,10 @@ export const users = mysqlTable(
     /** Clave TOTP cifrada con la clave maestra (null = 2FA sin configurar). */
     totpKey: text("totp_key"),
     totpEnabled: boolean("totp_enabled").notNull().default(false),
+    /** Contraseña (scrypt) para entrar con correo; null = solo Google/GitHub. */
+    passwordHash: varchar("password_hash", { length: 255 }),
+    failedLogins: int("failed_logins").notNull().default(0),
+    lockedUntil: datetime("locked_until", { mode: "date" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

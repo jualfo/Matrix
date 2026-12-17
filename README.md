@@ -43,6 +43,8 @@ Credenciales OAuth:
 
 El primer usuario que entra con un correo de `MATRIX_ALLOWED_EMAILS` queda como **Owner**.
 
+**Sin Google ni GitHub:** también se puede entrar con correo y contraseña. En `/registro` se crea la cuenta con un correo autorizado, una contraseña (mínimo 12 caracteres) y el **código de instalación** (`MATRIX_SETUP_CODE`), que impide que otra persona registre tu correo antes que tú. Las contraseñas se guardan con scrypt; 5 intentos fallidos bloquean la cuenta 15 minutos. Después del primer acceso se configura el 2FA igual que con OAuth. Deja `MATRIX_SETUP_CODE` vacío para cerrar el registro.
+
 > **Importante:** `MATRIX_MASTER_KEY` cifra el Vault y las claves 2FA. Si se pierde, esos datos no se pueden recuperar. Guárdala fuera del servidor también.
 
 ## Despliegue en el VPS (Hostinger + CyberPanel)

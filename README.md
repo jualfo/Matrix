@@ -77,6 +77,13 @@ El primer usuario que entra con un correo de `MATRIX_ALLOWED_EMAILS` queda como 
    Reinicia LiteSpeed y emite el SSL desde CyberPanel.
 5. Actualizaciones posteriores: `bash scripts/deploy.sh`.
 
+## App instalable (PWA)
+
+Matrix se instala como app: en Android/Chrome, menú › **Instalar app**; en iPhone, Safari › Compartir › **Añadir a pantalla de inicio**.
+`src/app/manifest.ts` define nombre, iconos (`public/icons`) y accesos directos; `public/sw.js` guarda solo archivos estáticos
+y muestra `public/offline.html` sin conexión. Por seguridad, las páginas y los datos nunca se guardan en el dispositivo.
+Al cambiar `sw.js`, sube `VERSION` para que los dispositivos tomen la nueva versión.
+
 ## Scripts
 
 | Comando | Uso |

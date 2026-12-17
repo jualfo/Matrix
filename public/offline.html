@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<title>Sin conexión · Matrix</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #0a0a0a; color: #e5e5e5;
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: max(16px, env(safe-area-inset-top)) 16px; }
+  .box { max-width: 320px; text-align: center; }
+  .logo { width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 12px; display: grid; place-items: center;
+          background: rgba(62,207,122,.15); color: #3ecf7a; font: 700 18px ui-monospace, monospace; border: 1px solid rgba(62,207,122,.3); }
+  h1 { font-size: 17px; margin: 0 0 6px; color: #fff; }
+  p { margin: 0 0 20px; color: #a3a3a3; }
+  button { height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid #262626; background: #171717; color: #fff; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo">M</div>
+    <h1>Sin conexión</h1>
+    <p>Matrix necesita internet para mostrar tus datos. Por seguridad no se guarda nada en el dispositivo.</p>
+    <button onclick="location.reload()">Reintentar</button>
+  </div>
+</body>
+</html>

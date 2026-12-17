@@ -1,0 +1,44 @@
+import { getProjectBySlug } from "@/lib/queries";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/auth/permissions";
+import { deleteProject } from "@/lib/actions/projects";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { ProjectForm } from "@/components/projects/project-form";
+
+export default async function ProjectSettings({ params }: { params: Promise<{ slug: string }> }) {
+  const { user } = await requireUser();
+  const p = await getProjectBySlug((await params).slug);
+  return (
+    <div className="grid max-w-3xl gap-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Datos del proyecto</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ProjectForm project={p} />
+        </CardContent>
+      </Card>
+      {can(user.role, "projects.delete") && (
+        <Card className="border-destructive/40">
+          <CardHeader>
+            <div>
+              <CardTitle className="text-destructive">Eliminar proyecto</CardTitle>
+              <CardDescription>
+                Borra el proyecto con todas sus tareas e hitos. No se puede deshacer; si solo quieres ocultarlo, cambia el estado a Archivado.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <form action={deleteProject} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={p.id} />
+              <Input name="confirm" placeholder={`Escribe ${p.slug} para confirmar`} className="max-w-xs" required pattern={p.slug.replace(/[-]/g, "\\-")} />
+              <Button variant="destructive">Eliminar para siempre</Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

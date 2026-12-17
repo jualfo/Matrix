@@ -1,0 +1,303 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { authorize } from "@/lib/auth";
+import { recordActivity } from "@/lib/activity";
+import { newId } from "@/lib/crypto";
+import { positionBetween, projectKey, slugify } from "@/lib/utils";
+import { PROJECT_STATUSES, TASK_PRIORITIES, TASK_STATUSES } from "@/db/schema";
+import { toActionError, type ActionState } from "./result";
+
+const optional = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : null));
+
+const projectInput = z.object({
+  name: z.string().trim().min(2, "Pon un nombre de al menos 2 letras").max(120),
+  client: optional(120),
+  description: optional(4000),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#22c55e"),
+  dueDate: z
+    .string()
+    .optional()
+    .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+  repo: optional(160),
+  domain: optional(160),
+  server: optional(120),
+});
+
+async function uniqueSlugAndKey(name: string) {
+  const d = db();
+  const base = slugify(name) || "proyecto";
+  let slug = base;
+  for (let i = 2; (await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1)).length; i++)
+    slug = `${base}-${i}`;
+  const baseKey = projectKey(name);
+  let key = baseKey;
+  for (let i = 2; (await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.key, key)).limit(1)).length; i++)
+    key = `${baseKey.slice(0, 5)}${i}`;
+  return { slug, key };
+}
+
+export async function createProject(_prev: ActionState, form: FormData): Promise<ActionState> {
+  let slug: string;
+  try {
+    const { user } = await authorize("projects.edit");
+    const input = projectInput.parse(Object.fromEntries(form));
+    const ids = await uniqueSlugAndKey(input.name);
+    slug = ids.slug;
+    const id = newId();
+    await db()
+      .insert(schema.projects)
+      .values({ id, ...input, ...ids, createdBy: user.id });
+    await recordActivity({
+      actorId: user.id,
+      verb: "project.created",
+      entityType: "project",
+      entityId: id,
+      projectId: id,
+      summary: `Creó el proyecto ${input.name}`,
+    });
+  } catch (err) {
+    return toActionError(err);
+  }
+  revalidatePath("/", "layout");
+  redirect(`/proyectos/${slug}`);
+}
+
+export async function updateProject(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("projects.edit");
+    const id = z.string().parse(form.get("id"));
+    const input = projectInput.extend({ status: z.enum(PROJECT_STATUSES) }).parse(Object.fromEntries(form));
+    await db().update(schema.projects).set(input).where(eq(schema.projects.id, id));
+    await recordActivity({
+      actorId: user.id,
+      verb: "project.updated",
+      entityType: "project",
+      entityId: id,
+      projectId: id,
+      summary: `Actualizó el proyecto ${input.name}`,
+    });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function deleteProject(form: FormData) {
+  const { user } = await authorize("projects.delete");
+  const id = z.string().parse(form.get("id"));
+  const confirm = String(form.get("confirm") ?? "");
+  const d = db();
+  const [p] = await d.select().from(schema.projects).where(eq(schema.projects.id, id)).limit(1);
+  if (!p || confirm !== p.slug) return;
+  await d.delete(schema.tasks).where(eq(schema.tasks.projectId, id));
+  await d.delete(schema.milestones).where(eq(schema.milestones.projectId, id));
+  await d.delete(schema.projects).where(eq(schema.projects.id, id));
+  await recordActivity({ actorId: user.id, verb: "project.deleted", entityType: "project", entityId: id, summary: `Eliminó el proyecto ${p.name}` });
+  revalidatePath("/", "layout");
+  redirect("/proyectos");
+}
+
+// ─── Tareas ───────────────────────────────────────────────────────
+
+const taskInput = z.object({
+  projectId: z.string().min(1),
+  title: z.string().trim().min(1, "Escribe un título").max(200),
+  description: optional(8000),
+  status: z.enum(TASK_STATUSES).default("todo"),
+  priority: z.enum(TASK_PRIORITIES).default("medium"),
+  dueDate: z
+    .string()
+    .optional()
+    .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+  labels: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 8),
+    ),
+});
+
+export async function createTask(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("tasks.edit");
+    const input = taskInput.parse(Object.fromEntries(form));
+    const d = db();
+    const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, input.projectId)).limit(1);
+    if (!project) return { error: "Proyecto no encontrado." };
+
+    // Número correlativo (MTX-12) incrementado de forma atómica.
+    await d
+      .update(schema.projects)
+      .set({ taskCounter: sql`${schema.projects.taskCounter} + 1` })
+      .where(eq(schema.projects.id, project.id));
+    const [{ taskCounter }] = await d
+      .select({ taskCounter: schema.projects.taskCounter })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, project.id));
+
+    const [last] = await d
+      .select({ position: schema.tasks.position })
+      .from(schema.tasks)
+      .where(and(eq(schema.tasks.projectId, project.id), eq(schema.tasks.status, input.status)))
+      .orderBy(desc(schema.tasks.position))
+      .limit(1);
+
+    const id = newId();
+    await d.insert(schema.tasks).values({
+      id,
+      ...input,
+      number: taskCounter,
+      position: positionBetween(last?.position ?? null, null),
+      completedAt: input.status === "done" ? new Date() : null,
+      createdBy: user.id,
+    });
+    await recordActivity({
+      actorId: user.id,
+      verb: "task.created",
+      entityType: "task",
+      entityId: id,
+      projectId: project.id,
+      summary: `Creó ${project.key}-${taskCounter}: ${input.title}`,
+    });
+    revalidatePath(`/proyectos/${project.slug}`, "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updateTask(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("tasks.edit");
+    const id = z.string().parse(form.get("id"));
+    const input = taskInput.parse(Object.fromEntries(form));
+    const d = db();
+    const [task] = await d.select().from(schema.tasks).where(eq(schema.tasks.id, id)).limit(1);
+    if (!task) return { error: "La tarea ya no existe." };
+    await d
+      .update(schema.tasks)
+      .set({
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        priority: input.priority,
+        dueDate: input.dueDate,
+        labels: input.labels,
+        completedAt: input.status === "done" ? (task.completedAt ?? new Date()) : null,
+      })
+      .where(eq(schema.tasks.id, id));
+    const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, task.projectId)).limit(1);
+    await recordActivity({
+      actorId: user.id,
+      verb: "task.updated",
+      entityType: "task",
+      entityId: id,
+      projectId: task.projectId,
+      summary: `Editó ${project?.key}-${task.number}: ${input.title}`,
+    });
+    revalidatePath(`/proyectos/${project?.slug}`, "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+/** Mueve una tarea a otra columna y/o posición del Kanban. */
+export async function moveTask(input: { id: string; status: (typeof TASK_STATUSES)[number]; beforeId: string | null; afterId: string | null }) {
+  const { user } = await authorize("tasks.edit");
+  const parsed = z
+    .object({ id: z.string(), status: z.enum(TASK_STATUSES), beforeId: z.string().nullable(), afterId: z.string().nullable() })
+    .parse(input);
+  const d = db();
+  const [task] = await d.select().from(schema.tasks).where(eq(schema.tasks.id, parsed.id)).limit(1);
+  if (!task) return;
+  const pos = async (id: string | null) =>
+    id ? ((await d.select({ p: schema.tasks.position }).from(schema.tasks).where(eq(schema.tasks.id, id)).limit(1))[0]?.p ?? null) : null;
+  const position = positionBetween(await pos(parsed.beforeId), await pos(parsed.afterId));
+  await d
+    .update(schema.tasks)
+    .set({
+      status: parsed.status,
+      position,
+      completedAt: parsed.status === "done" ? (task.completedAt ?? new Date()) : null,
+    })
+    .where(eq(schema.tasks.id, task.id));
+  const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, task.projectId)).limit(1);
+  if (task.status !== parsed.status) {
+    const labels: Record<string, string> = { todo: "Por hacer", doing: "En curso", review: "En revisión", done: "Hecho" };
+    await recordActivity({
+      actorId: user.id,
+      verb: "task.moved",
+      entityType: "task",
+      entityId: task.id,
+      projectId: task.projectId,
+      summary: `Movió ${project?.key}-${task.number} a ${labels[parsed.status]}`,
+    });
+  }
+  revalidatePath(`/proyectos/${project?.slug}`, "layout");
+}
+
+export async function deleteTask(form: FormData) {
+  const { user } = await authorize("tasks.edit");
+  const id = z.string().parse(form.get("id"));
+  const d = db();
+  const [task] = await d.select().from(schema.tasks).where(eq(schema.tasks.id, id)).limit(1);
+  if (!task) return;
+  const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, task.projectId)).limit(1);
+  await d.delete(schema.tasks).where(eq(schema.tasks.id, id));
+  await recordActivity({
+    actorId: user.id,
+    verb: "task.deleted",
+    entityType: "task",
+    entityId: id,
+    projectId: task.projectId,
+    summary: `Eliminó ${project?.key}-${task.number}: ${task.title}`,
+  });
+  revalidatePath(`/proyectos/${project?.slug}`, "layout");
+}
+
+// ─── Hitos ────────────────────────────────────────────────────────
+
+export async function addMilestone(form: FormData) {
+  const { user } = await authorize("projects.edit");
+  const data = z
+    .object({ projectId: z.string(), name: z.string().trim().min(1).max(160), dueDate: z.string().optional() })
+    .parse(Object.fromEntries(form));
+  const d = db();
+  const id = newId();
+  await d.insert(schema.milestones).values({
+    id,
+    projectId: data.projectId,
+    name: data.name,
+    dueDate: data.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(data.dueDate) ? data.dueDate : null,
+  });
+  const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, data.projectId)).limit(1);
+  await recordActivity({ actorId: user.id, verb: "milestone.created", entityType: "project", entityId: id, projectId: data.projectId, summary: `Añadió el hito «${data.name}»` });
+  revalidatePath(`/proyectos/${project?.slug}`);
+}
+
+export async function toggleMilestone(form: FormData) {
+  await authorize("projects.edit");
+  const id = z.string().parse(form.get("id"));
+  const d = db();
+  const [m] = await d.select().from(schema.milestones).where(eq(schema.milestones.id, id)).limit(1);
+  if (!m) return;
+  await d.update(schema.milestones).set({ done: !m.done }).where(eq(schema.milestones.id, id));
+  const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, m.projectId)).limit(1);
+  revalidatePath(`/proyectos/${project?.slug}`);
+}

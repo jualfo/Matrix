@@ -1,0 +1,273 @@
+import {
+  Activity,
+  Bot,
+  CalendarDays,
+  CandlestickChart,
+  Code2,
+  FolderKanban,
+  GitBranch,
+  Home,
+  KeyRound,
+  Landmark,
+  Mail,
+  Music2,
+  Receipt,
+  Server,
+  Settings,
+  Users,
+  CalendarClock,
+  type LucideIcon,
+} from "lucide-react";
+
+/**
+ * Mapa de módulos de Matrix. Dirige el menú de dos niveles:
+ * el riel muestra los módulos y el panel contextual las secciones del módulo activo.
+ * `ready: false` → la ruta muestra "Próximamente" hasta que se construya en su fase.
+ */
+export type ModuleSection = { label: string; href: string };
+export type MatrixModule = {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  href: string;
+  ready: boolean;
+  phase: number;
+  group: "main" | "work" | "money" | "system";
+  description: string;
+  sections: ModuleSection[];
+};
+
+const soon = (id: string, labels: string[]): ModuleSection[] =>
+  labels.map((label, i) => ({ label, href: i === 0 ? `/m/${id}` : `/m/${id}?s=${encodeURIComponent(label)}` }));
+
+export const MODULES: MatrixModule[] = [
+  {
+    id: "inicio",
+    label: "Inicio",
+    icon: Home,
+    href: "/",
+    ready: true,
+    phase: 1,
+    group: "main",
+    description: "Resumen del día",
+    sections: [
+      { label: "Resumen", href: "/" },
+      { label: "Actividad reciente", href: "/actividad" },
+    ],
+  },
+  {
+    id: "ia",
+    label: "IA 360",
+    icon: Bot,
+    href: "/m/ia",
+    ready: false,
+    phase: 3,
+    group: "main",
+    description: "Asistente con acceso a todo Matrix",
+    sections: soon("ia", ["Chat", "Agentes", "Prompts", "Uso y costes"]),
+  },
+  {
+    id: "proyectos",
+    label: "Proyectos",
+    icon: FolderKanban,
+    href: "/proyectos",
+    ready: true,
+    phase: 1,
+    group: "work",
+    description: "Hub de cada proyecto",
+    sections: [
+      { label: "Todos los proyectos", href: "/proyectos" },
+      { label: "Activos", href: "/proyectos?estado=active" },
+      { label: "En pausa", href: "/proyectos?estado=paused" },
+      { label: "Terminados", href: "/proyectos?estado=done" },
+      { label: "Archivados", href: "/proyectos?estado=archived" },
+    ],
+  },
+  {
+    id: "correo",
+    label: "Correo",
+    icon: Mail,
+    href: "/m/correo",
+    ready: false,
+    phase: 2,
+    group: "work",
+    description: "Centro de correos unificado",
+    sections: soon("correo", ["Bandeja unificada", "No leídos", "Destacados", "Enviados", "Cuentas"]),
+  },
+  {
+    id: "calendario",
+    label: "Calendario",
+    icon: CalendarDays,
+    href: "/m/calendario",
+    ready: false,
+    phase: 2,
+    group: "work",
+    description: "Semana, mes y agenda",
+    sections: soon("calendario", ["Semana", "Mes", "Agenda", "Calendarios"]),
+  },
+  {
+    id: "reservas",
+    label: "Reservas",
+    icon: CalendarClock,
+    href: "/m/reservas",
+    ready: false,
+    phase: 3,
+    group: "work",
+    description: "Disponibilidad y citas",
+    sections: soon("reservas", ["Próximas", "Disponibilidad", "Tipos de cita"]),
+  },
+  {
+    id: "equipo",
+    label: "Equipo",
+    icon: Users,
+    href: "/m/equipo",
+    ready: false,
+    phase: 2,
+    group: "work",
+    description: "Directorio y roles",
+    sections: soon("equipo", ["Directorio", "Roles y permisos", "Invitaciones"]),
+  },
+  {
+    id: "infra",
+    label: "Infraestructura",
+    icon: Server,
+    href: "/m/infra",
+    ready: false,
+    phase: 2,
+    group: "system",
+    description: "Servidores, DNS, dominios y terminales",
+    sections: soon("infra", ["Servidores", "Terminales", "Dominios", "DNS", "Certificados SSL", "Monitoreo"]),
+  },
+  {
+    id: "desarrollo",
+    label: "Desarrollo",
+    icon: Code2,
+    href: "/m/desarrollo",
+    ready: false,
+    phase: 3,
+    group: "system",
+    description: "APIs, webhooks e integraciones",
+    sections: soon("desarrollo", ["Librería de APIs", "API keys", "Webhooks", "Webhook tester", "Integraciones"]),
+  },
+  {
+    id: "github",
+    label: "GitHub",
+    icon: GitBranch,
+    href: "/m/github",
+    ready: false,
+    phase: 2,
+    group: "system",
+    description: "Repos, PRs, deploys y changelog",
+    sections: soon("github", ["Repositorios", "Pull requests", "Issues", "Changelog", "Deploys"]),
+  },
+  {
+    id: "facturacion",
+    label: "Facturación",
+    icon: Receipt,
+    href: "/m/facturacion",
+    ready: false,
+    phase: 2,
+    group: "money",
+    description: "Invoice Studio y cobros",
+    sections: soon("facturacion", ["Facturas", "Nueva factura", "Clientes", "Recordatorios", "Plantillas"]),
+  },
+  {
+    id: "finanzas",
+    label: "Finanzas",
+    icon: Landmark,
+    href: "/m/finanzas",
+    ready: false,
+    phase: 3,
+    group: "money",
+    description: "Ingresos, gastos e impuestos",
+    sections: soon("finanzas", ["Resumen", "Ingresos", "Gastos", "Impuestos (DGII)", "Metas"]),
+  },
+  {
+    id: "mercado",
+    label: "Mercado",
+    icon: CandlestickChart,
+    href: "/m/mercado",
+    ready: false,
+    phase: 4,
+    group: "money",
+    description: "Market terminal",
+    sections: soon("mercado", ["Terminal", "Watchlist", "Alertas", "Noticias"]),
+  },
+  {
+    id: "musica",
+    label: "Música",
+    icon: Music2,
+    href: "/m/musica",
+    ready: false,
+    phase: 4,
+    group: "main",
+    description: "Spotify, Apple Music y YouTube Music",
+    sections: soon("musica", ["Reproductor", "Playlists"]),
+  },
+  {
+    id: "vault",
+    label: "Vault",
+    icon: KeyRound,
+    href: "/vault",
+    ready: true,
+    phase: 1,
+    group: "system",
+    description: "Accesos y secretos cifrados",
+    sections: [
+      { label: "Todos", href: "/vault" },
+      { label: "Contraseñas", href: "/vault?tipo=password" },
+      { label: "Servidores", href: "/vault?tipo=server" },
+      { label: "API keys", href: "/vault?tipo=api_key" },
+      { label: "Llaves SSH", href: "/vault?tipo=ssh_key" },
+      { label: "Notas seguras", href: "/vault?tipo=note" },
+    ],
+  },
+  {
+    id: "actividad",
+    label: "Actividad",
+    icon: Activity,
+    href: "/actividad",
+    ready: true,
+    phase: 1,
+    group: "system",
+    description: "Registro de todo lo que pasa",
+    sections: [
+      { label: "Todo", href: "/actividad" },
+      { label: "Acceso", href: "/actividad?tipo=auth" },
+      { label: "Proyectos", href: "/actividad?tipo=project" },
+      { label: "Tareas", href: "/actividad?tipo=task" },
+      { label: "Vault", href: "/actividad?tipo=vault" },
+      { label: "Seguridad", href: "/actividad?tipo=security" },
+    ],
+  },
+  {
+    id: "ajustes",
+    label: "Ajustes",
+    icon: Settings,
+    href: "/ajustes",
+    ready: true,
+    phase: 1,
+    group: "system",
+    description: "Perfil, apariencia y seguridad",
+    sections: [
+      { label: "Perfil", href: "/ajustes" },
+      { label: "Apariencia", href: "/ajustes/apariencia" },
+      { label: "Seguridad", href: "/ajustes/seguridad" },
+      { label: "Sesiones", href: "/ajustes/sesiones" },
+    ],
+  },
+];
+
+export function moduleById(id: string) {
+  return MODULES.find((m) => m.id === id);
+}
+
+/** Módulo activo a partir de la ruta actual. */
+export function moduleForPath(pathname: string): MatrixModule {
+  if (pathname.startsWith("/m/")) {
+    const id = pathname.split("/")[2];
+    return moduleById(id) ?? MODULES[0];
+  }
+  const first = "/" + (pathname.split("/")[1] ?? "");
+  return MODULES.find((m) => m.href !== "/" && m.href === first) ?? MODULES[0];
+}

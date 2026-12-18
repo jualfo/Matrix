@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Filtro rápido: sin cookie de sesión no se entra a la app.
  * La validación real (BD, 2FA, permisos) la hace cada layout y acción del servidor.
  */
-const PUBLIC = ["/login", "/registro", "/api/auth", "/api/cron", "/manifest.webmanifest", "/sw.js", "/offline.html"];
+const PUBLIC = ["/login", "/registro", "/privacidad", "/api/auth", "/api/cron", "/manifest.webmanifest", "/sw.js", "/offline.html"];
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

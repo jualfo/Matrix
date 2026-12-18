@@ -19,7 +19,7 @@ export type DnsRecord = {
   protocol?: string;
 };
 
-type Creds = { key: string; secret: string; shopperId?: string | null; verifiedAt?: string };
+type Creds = { key: string; secret: string | null; shopperId?: string | null; verifiedAt?: string };
 const KEY = { scope: "workspace" as const, ownerId: "workspace", key: "dns_godaddy" };
 const API = "https://api.godaddy.com/v1";
 
@@ -32,26 +32,27 @@ async function readCreds(): Promise<Creds | null> {
     .where(and(eq(schema.settings.scope, KEY.scope), eq(schema.settings.ownerId, KEY.ownerId), eq(schema.settings.key, KEY.key)))
     .limit(1);
   const v = row?.value as { key?: string; secret?: string; shopperId?: string | null; verifiedAt?: string } | undefined;
-  if (!v?.key || !v.secret) return null;
-  return { key: open(v.key), secret: open(v.secret), shopperId: v.shopperId, verifiedAt: v.verifiedAt };
+  if (!v?.key) return null;
+  return { key: open(v.key), secret: v.secret ? open(v.secret) : null, shopperId: v.shopperId, verifiedAt: v.verifiedAt };
 }
 
 export async function godaddyStatus() {
   const c = await readCreds().catch(() => null);
-  return c ? { connected: true as const, keyHint: `${c.key.slice(0, 6)}…`, verifiedAt: c.verifiedAt ?? null } : { connected: false as const };
+  return c ? { connected: true as const, keyHint: `${c.secret ? "llave clásica" : "token"} ${c.key.slice(0, 4)}…`, verifiedAt: c.verifiedAt ?? null } : { connected: false as const };
 }
 
 async function call<T>(creds: Pick<Creds, "key" | "secret">, path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     ...init,
-    headers: { Authorization: `sso-key ${creds.key}:${creds.secret}`, Accept: "application/json", "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    // Token personal (PAT): Bearer. Llave clásica: sso-key KEY:SECRET.
+    headers: { Authorization: creds.secret ? `sso-key ${creds.key}:${creds.secret}` : `Bearer ${creds.key}`, Accept: "application/json", "Content-Type": "application/json", ...(init?.headers ?? {}) },
     cache: "no-store",
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { code?: string; message?: string; fields?: { message?: string }[] } | null;
     const detail = body?.fields?.map((f) => f.message).filter(Boolean).join("; ") || body?.message || res.statusText;
-    if (res.status === 401) throw new DnsError("GoDaddy rechazó la llave (401). Revisa que sea de Producción y no de OTE.");
-    if (res.status === 403) throw new DnsError(`GoDaddy no da acceso a la API con esta cuenta (403): ${detail}`);
+    if (res.status === 401) throw new DnsError("GoDaddy rechazó el token (401): está mal copiado, caducó o es de OTE en lugar de Producción.");
+    if (res.status === 403) throw new DnsError(`GoDaddy no deja hacer esto con este token (403). Revisa que tenga los permisos domains.domain:read y domains.dns:update. ${detail}`);
     if (res.status === 404) throw new DnsError("GoDaddy no encuentra ese dominio en tu cuenta.");
     if (res.status === 429) throw new DnsError("GoDaddy limita las peticiones; espera un minuto.");
     throw new DnsError(`GoDaddy ${res.status}: ${detail}`);
@@ -70,9 +71,9 @@ async function creds() {
 export type GdDomain = { domain: string; status: string; expires?: string; nameServers?: string[] | null; renewAuto?: boolean };
 
 /** Verifica la llave y la guarda cifrada. */
-export async function saveGodaddyCreds(key: string, secret: string) {
+export async function saveGodaddyCreds(key: string, secret: string | null) {
   const list = await call<GdDomain[]>({ key, secret }, "/domains?statuses=ACTIVE&limit=500");
-  const value = { key: seal(key), secret: seal(secret), verifiedAt: new Date().toISOString(), shopperId: null };
+  const value = { key: seal(key), secret: secret ? seal(secret) : null, verifiedAt: new Date().toISOString(), shopperId: null };
   await db().insert(schema.settings).values({ ...KEY, value }).onDuplicateKeyUpdate({ set: { value } });
   return list;
 }

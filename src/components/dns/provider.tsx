@@ -18,7 +18,7 @@ export function GodaddyCard({ status }: { status: { connected: true; keyHint: st
           <CardTitle className="flex items-center gap-2">
             Proveedor DNS · GoDaddy {status.connected ? <Badge tone="success">Conectado</Badge> : <Badge>Sin conectar</Badge>}
           </CardTitle>
-          <CardDescription>Con la llave de la API de GoDaddy, Matrix puede ver y cambiar los registros DNS de tus dominios.</CardDescription>
+          <CardDescription>Con un token de la API de GoDaddy, Matrix puede ver y cambiar los registros DNS de tus dominios.</CardDescription>
         </div>
         {status.connected && (
           <div className="flex gap-2">
@@ -48,17 +48,19 @@ export function GodaddyCard({ status }: { status: { connected: true; keyHint: st
                 <a href="https://developer.godaddy.com/keys" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-foreground underline">
                   developer.godaddy.com/keys <ExternalLink className="size-3" />
                 </a>{" "}
-                con tu cuenta de GoDaddy.
+                con tu cuenta de GoDaddy y pulsa «Generate Token».
               </li>
-              <li>2. «Create New API Key», entorno <b>Production</b> (no OTE).</li>
-              <li>3. Copia la Key y el Secret y pégalos aquí. El Secret solo se muestra una vez.</li>
+              <li>
+                2. Dale los permisos <code className="text-foreground">domains.domain:read</code> y <code className="text-foreground">domains.dns:update</code>.
+              </li>
+              <li>3. Copia el token (solo se muestra una vez) y pégalo aquí. Si usas una llave clásica, pega la Key y el Secret.</li>
             </ol>
-            <form action={action} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" autoComplete="off">
-              <Field label="Key">
-                <Input name="key" required autoComplete="off" spellCheck={false} className="font-mono" />
+            <form action={action} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end" autoComplete="off">
+              <Field label="Token personal (o Key clásica)">
+                <Input name="key" type="password" required autoComplete="new-password" spellCheck={false} className="font-mono" />
               </Field>
-              <Field label="Secret">
-                <Input name="secret" type="password" required autoComplete="new-password" className="font-mono" />
+              <Field label="Secret (solo llave clásica)">
+                <Input name="secret" type="password" autoComplete="new-password" className="font-mono" />
               </Field>
               <SubmitButton>Conectar</SubmitButton>
             </form>

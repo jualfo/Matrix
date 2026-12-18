@@ -19,8 +19,10 @@ const fail = (err: unknown): DnsState => (err instanceof DnsError ? { error: err
 export async function connectGodaddy(_prev: DnsState, form: FormData): Promise<DnsState> {
   try {
     const { user } = await authorize("infra.manage");
-    const { key, secret } = z.object({ key: z.string().trim().min(10, "Pega la Key"), secret: z.string().trim().min(10, "Pega el Secret") }).parse(Object.fromEntries(form));
-    const list = await saveGodaddyCreds(key, secret);
+    const { key, secret } = z
+      .object({ key: z.string().trim().min(10, "Pega el token"), secret: z.string().trim().optional() })
+      .parse(Object.fromEntries(form));
+    const list = await saveGodaddyCreds(key, secret || null);
     await recordActivity({ actorId: user.id, verb: "dns.provider_connected", entityType: "settings", summary: "Conectó GoDaddy para gestionar DNS" });
     revalidatePath("/infra/dominios", "layout");
     return { ok: true, info: `Conectado. GoDaddy tiene ${list.length} dominios activos en tu cuenta.` };

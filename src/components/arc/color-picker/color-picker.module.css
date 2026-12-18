@@ -91,7 +91,7 @@
   transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 .add:active { transform: scale(.96); }
-.swatchList { display: flex; min-width: 0; flex: 1; gap: 6px; }
+.swatchList { display: flex; flex-wrap: wrap; min-width: 0; flex: 1; gap: 6px; }
 .swatchSlot { position: relative; flex: none; touch-action: pan-y; }
 .swatch { display: grid; width: 30px; height: 30px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .swatchChip { width: 26px; height: 26px; transition: scale var(--duration-spring) var(--ease-spring); }

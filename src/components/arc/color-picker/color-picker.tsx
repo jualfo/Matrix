@@ -306,11 +306,29 @@ export function ColorPicker({
     if (!shown) return;
     const panel = panelRef.current, trigger = triggerRef.current;
     if (!panel || !trigger) return;
-    const measure = () => { size.W.set(panel.offsetWidth); size.H.set(panel.offsetHeight); size.w.set(trigger.offsetWidth); size.h.set(trigger.offsetHeight); };
+    const measure = () => {
+      const bounds = trigger.closest('[role="dialog"],main')?.getBoundingClientRect();
+      const left = Math.max(0, bounds?.left ?? 0) + 10;
+      const right = Math.min(window.innerWidth, bounds?.right ?? window.innerWidth) - 10;
+      panel.style.maxWidth = Math.max(0, right - left) + "px";
+      const origin = trigger.getBoundingClientRect().left;
+      const start = Math.max(left, Math.min(origin, right - panel.offsetWidth));
+      if (panel.parentElement) panel.parentElement.style.left = (start - origin) + "px";
+      size.W.set(panel.offsetWidth);
+      size.H.set(panel.offsetHeight);
+      size.w.set(trigger.offsetWidth);
+      size.h.set(trigger.offsetHeight);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(panel);
-    return () => observer.disconnect();
+    const container = trigger.closest('[role="dialog"],main');
+    if (container) observer.observe(container);
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer.disconnect();
+    };
   }, [shown, size.W, size.H, size.w, size.h]);
 
   useEffect(() => {

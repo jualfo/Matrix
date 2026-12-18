@@ -16,6 +16,7 @@ export interface ThemeSwitchProps {
   onThemeChange: (next: Theme, variant: ThemeSwitchVariant, trigger: HTMLElement) => void;
   label?: string;
   iconOnly?: boolean;
+  menuItem?: boolean;
 }
 
 /** Rotation and scale ride the spring; opacity and blur tween so the blur never overshoots below zero. */
@@ -56,7 +57,7 @@ function ThemeIcon({ theme, reduced, settled }: { theme: Theme; reduced: boolean
   );
 }
 
-export function ThemeSwitch({ theme, variant = "reveal", onThemeChange, label, iconOnly = false }: ThemeSwitchProps) {
+export function ThemeSwitch({ theme, variant = "reveal", onThemeChange, label, menuItem, iconOnly = false }: ThemeSwitchProps) {
   const reduced = useReducedMotion() ?? false;
   const settled = useSettled();
   const next = theme === "light" ? "dark" : "light";
@@ -68,9 +69,11 @@ export function ThemeSwitch({ theme, variant = "reveal", onThemeChange, label, i
       size="sm"
       variant="secondary"
       className={classes}
+      role={menuItem ? "menuitem" : undefined}
+      tabIndex={menuItem ? -1 : undefined}
       data-theme={theme}
       aria-label={label ?? `Switch to ${next} mode`}
-      aria-pressed={theme === "dark"}
+      aria-pressed={menuItem ? undefined : theme === "dark"}
       onClick={event => onThemeChange(next, variant, event.currentTarget)}
     >
       <span className={styles.iconWrap}><ThemeIcon theme={theme} reduced={reduced} settled={settled} /></span>

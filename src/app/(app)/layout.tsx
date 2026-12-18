@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { asc, desc, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -8,6 +9,7 @@ import { can } from "@/lib/auth/permissions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser();
+  const prefs = await cookies();
   const terminal = can(user.role, "infra.terminal");
   const [projects, alerts, servers] = await Promise.all([
     db()
@@ -20,7 +22,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <Suspense>
-      <AppShell user={{ name: user.name, email: user.email, image: user.image, role: user.role }} projects={projects} alerts={alerts} servers={servers} terminal={terminal}>
+      <AppShell initialExpanded={prefs.get("matrix_nav")?.value === "wide"}
+        theme={prefs.get("matrix_theme")?.value === "light" ? "light" : "dark"} user={{ name: user.name, email: user.email, image: user.image, role: user.role }} projects={projects} alerts={alerts} servers={servers} terminal={terminal}>
         {children}
       </AppShell>
     </Suspense>

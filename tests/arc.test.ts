@@ -33,3 +33,21 @@ it("distingue falta de datos de una caída del monitor", () => {
 it("mantiene el estado accesible del interruptor", () => {
   expect(html(h(Switch, { checked: true, "aria-label": "Avisos" }))).toContain('aria-checked="true"');
 });
+
+import { UserMenu } from "@/components/arc/user-menu/user-menu";
+import { TerminalDemo } from "@/components/infra/terminal-demo";
+
+it("presenta el nombre solo cuando se amplía la barra", () => {
+  const user = { name: "Demo Matrix", email: "demo@example.com" };
+  const compact = html(h(UserMenu, { user }));
+  expect(compact).toContain('aria-label="Tu cuenta, Demo Matrix"');
+  expect(compact).not.toContain(">Demo Matrix<");
+  expect(html(h(UserMenu, { user, showName: true }))).toContain(">Demo Matrix<");
+});
+
+it("distingue la simulación de una conexión SSH", () => {
+  const view = html(h(TerminalDemo));
+  expect(view).toContain("Simulación");
+  expect(view).toContain("Copiar comandos");
+  expect(view).not.toContain("Conectar");
+});

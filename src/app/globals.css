@@ -169,3 +169,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .matrix-nav-marker { animation: matrix-nav-enter var(--duration-standard) var(--ease-enter); }
 }
+
+@media (pointer: coarse) {
+  html, body { touch-action: pan-x pan-y; }
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  textarea, select, [contenteditable="true"] { font-size: max(16px, 1rem) !important; }
+}
+.matrix-shell {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}

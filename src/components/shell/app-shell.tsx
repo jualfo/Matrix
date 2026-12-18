@@ -15,6 +15,8 @@ import { YtProvider } from "@/components/music/yt-dock";
 
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
+  initialExpanded: boolean;
+  theme: "dark" | "light";
   servers?: DockServer[];
   terminal?: boolean;
   projects: PaletteProject[];
@@ -22,10 +24,15 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function AppShell({ user, projects, alerts = 0, servers = [], terminal = false, children }: Props) {
+export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, servers = [], terminal = false, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
+  const [expanded, setExpanded] = useState(initialExpanded);
+  function toggleRail() {
+    document.cookie = `matrix_nav=${expanded ? "icons" : "wide"}; path=/; max-age=31536000; samesite=lax`;
+    setExpanded(!expanded);
+  }
   const [panelOpen, setPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -86,38 +93,48 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
 
   return (
     <Tooltip.Provider delayDuration={150}>
-      <div className="flex h-dvh overflow-hidden">
+      <div className="matrix-shell flex h-dvh overflow-hidden">
         {/* Nivel 1: riel de módulos */}
-        <nav className="hidden w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-sidebar py-3 md:flex" aria-label="Módulos">
-          <Link href="/" className="mb-2 grid size-9 place-items-center rounded-lg bg-brand/15 font-mono text-sm font-bold text-brand">
-            M
-          </Link>
+        <nav className={cn("hidden shrink-0 flex-col items-center border-r bg-sidebar py-2 md:flex motion-safe:transition-[width] duration-200", expanded ? "w-52" : "w-14")} aria-label="Módulos">
+          <div className={cn("flex w-full shrink-0 items-center gap-1 pb-2", expanded ? "justify-between px-3" : "flex-col")}>
+            <Link href="/" aria-label="Matrix" className="grid h-9 min-w-9 place-items-center rounded-lg bg-brand/15 px-2 font-mono text-sm font-bold text-brand">
+              {expanded ? "MATRIX" : "M"}
+            </Link>
+            <button type="button" aria-expanded={expanded} onClick={toggleRail}
+              aria-label={expanded ? "Contraer menú principal" : "Ampliar menú principal"}
+              title={expanded ? "Solo iconos" : "Mostrar nombres"}
+              className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+              <ChevronLeft className={cn("size-4 transition-transform", !expanded && "rotate-180")} />
+            </button>
+          </div>
+          <div className="min-h-0 w-full flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]">
           {groups.map((g, gi) => (
-            <div key={g} className="flex flex-col items-center gap-1">
-              {gi > 0 && <div className="my-1 h-px w-6 bg-border" />}
+            <div key={g} className="flex flex-col items-center gap-1 px-2">
+              {gi > 0 && <div className={cn("my-1 h-px bg-border", expanded ? "w-full" : "w-6")} />}
               {MODULES.filter((m) => m.group === g && m.id !== "ajustes").map((m) => (
-                <RailItem key={m.id} href={m.href} label={m.label} active={active.id === m.id} ready={m.ready}>
+                <RailItem expanded={expanded} key={m.id} href={m.href} label={m.label} active={active.id === m.id} ready={m.ready}>
                   <m.icon className="size-[18px]" />
                 </RailItem>
               ))}
             </div>
           ))}
-          <div className="mt-auto flex flex-col items-center gap-1">
+          </div>
+          <div className="flex w-full shrink-0 flex-col items-center gap-1 border-t px-2 pt-2">
             {(() => {
               const s = MODULES.find((m) => m.id === "ajustes")!;
               return (
-                <RailItem href={s.href} label={s.label} active={active.id === "ajustes"} ready>
+                <RailItem expanded={expanded} href={s.href} label={s.label} active={active.id === "ajustes"} ready>
                   <s.icon className="size-[18px]" />
                 </RailItem>
               );
             })()}
-            <UserMenu user={user} />
+            <UserMenu user={user} theme={theme} expanded={expanded} />
           </div>
         </nav>
 
         {/* Nivel 2: panel contextual del módulo */}
         {panelOpen && !active.ownNav && (
-          <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60 md:flex">
+          <aside className={cn("hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60", expanded ? "xl:flex" : "md:flex")}>
             <div className="flex h-12 items-center justify-between px-3">
               <span className="text-sm font-semibold">{project ? project.name : active.label}</span>
               <button
@@ -137,14 +154,17 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
             <button onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-muted-foreground hover:bg-accent md:hidden" aria-label="Abrir menú">
               <Menu className="size-5" />
             </button>
-            {!panelOpen && !active.ownNav && (
-              <button onClick={() => setPanelOpen(true)} className="hidden rounded p-1 text-muted-foreground hover:bg-accent md:block" aria-label="Mostrar panel">
+            {(!panelOpen || expanded) && !active.ownNav && (
+              <button onClick={() => {
+                if (expanded && window.innerWidth < 1280) toggleRail();
+                setPanelOpen(true);
+              }} className={cn("hidden rounded p-1 text-muted-foreground hover:bg-accent md:block", panelOpen && "xl:hidden")} aria-label="Mostrar panel">
                 <PanelLeft className="size-4" />
               </button>
             )}
             <button
               onClick={() => setPaletteOpen(true)}
-              className="flex h-8 w-full max-w-md items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-left text-xs text-muted-foreground hover:bg-muted"
+              className="flex h-8 w-full min-w-0 max-w-md items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-left text-xs text-muted-foreground hover:bg-muted"
             >
               <Search className="size-3.5" />
               <span className="truncate">Buscar o ejecutar un comando…</span>
@@ -172,12 +192,12 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menú">
           <button className="absolute inset-0 bg-black/60" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />
           <div
-            className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col overflow-y-auto border-r border-border bg-background pb-6"
+            className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col overflow-y-auto border-r border-border bg-background pb-[max(1.5rem,env(safe-area-inset-bottom))]"
             onClick={(e) => {
               if ((e.target as HTMLElement).closest("a")) setMobileOpen(false);
             }}
           >
-            <div className="flex h-12 items-center justify-between border-b border-border px-4">
+            <div className="sticky top-0 z-10 flex min-h-12 items-center justify-between border-b border-border bg-background px-4 pt-[env(safe-area-inset-top)]">
               <Link href="/" className="font-mono text-sm font-bold text-brand">
                 MATRIX
               </Link>
@@ -185,7 +205,10 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
                 <X className="size-5" />
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-1 p-3">
+            <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
+              <UserMenu user={user} theme={theme} onNavigate={() => setMobileOpen(false)} /> <span className="truncate">{user.name}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1 p-3 sm:grid-cols-4">
               {MODULES.map((m) => (
                 <Link
                   key={m.id}
@@ -193,7 +216,7 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
                   className={cn("flex flex-col items-center gap-1 rounded-lg p-2 text-center text-[11px] text-muted-foreground", active.id === m.id && "bg-accent text-foreground", !m.ready && "opacity-50")}
                 >
                   <m.icon className="size-5" />
-                  <span className="line-clamp-1">{m.label}</span>
+                  <span className="wrap-anywhere">{m.label}</span>
                 </Link>
               ))}
             </div>
@@ -203,9 +226,7 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
                 {panelNav}
               </div>
             )}
-            <div className="mt-auto flex items-center gap-2 border-t border-border px-4 pt-3 text-xs text-muted-foreground">
-              <UserMenu user={user} /> {user.name}
-            </div>
+
           </div>
         </div>
       )}
@@ -215,6 +236,7 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
 }
 
 function RailItem({
+  expanded,
   href,
   label,
   active,
@@ -224,24 +246,27 @@ function RailItem({
   href: string;
   label: string;
   active: boolean;
+  expanded: boolean;
   ready: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Tooltip.Root>
+    <Tooltip.Root open={expanded ? false : undefined}>
       <Tooltip.Trigger asChild>
         <Link
           href={href}
           aria-label={label}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "relative grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+            "relative flex h-9 shrink-0 items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:shrink-0",
+            expanded ? "w-full gap-3 px-2.5 text-[13px]" : "w-9 justify-center",
             active && "bg-accent text-foreground",
             !ready && "opacity-60",
           )}
         >
           {children}
-          {active && <span className="absolute -left-[11px] matrix-nav-marker h-5 w-[3px] rounded-r bg-brand" />}
+          {expanded && <span className="truncate">{label}</span>}
+          {active && <span className="absolute -left-2 matrix-nav-marker h-5 w-[3px] rounded-r bg-brand" />}
         </Link>
       </Tooltip.Trigger>
       <Tooltip.Portal>

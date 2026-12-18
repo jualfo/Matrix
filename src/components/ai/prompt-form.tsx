@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/actions/result";
 import { savePrompt } from "@/lib/actions/ai";
@@ -21,7 +22,7 @@ export function PromptForm({ prompt }: { prompt?: { id: string; title: string; b
       <Field label="Prompt">
         <Textarea name="body" defaultValue={prompt?.body} rows={prompt ? 4 : 6} required />
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton size="sm">{prompt ? "Guardar" : "Añadir prompt"}</SubmitButton>
       </div>

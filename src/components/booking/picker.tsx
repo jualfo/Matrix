@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useMemo, useState } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
@@ -79,7 +80,7 @@ export function BookingPicker({ slug, name, description, duration, location, col
           <Field label="¿Algo que deba saber?">
             <Textarea name="notes" rows={3} />
           </Field>
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <SubmitButton>Confirmar cita</SubmitButton>
         </form>
       ) : (

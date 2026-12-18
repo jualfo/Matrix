@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { TokenInput } from "@/components/ui/otp";
 import { useActionState, useState } from "react";
 import { verifyTwoFactor } from "@/lib/actions/two-factor";
@@ -16,7 +17,7 @@ export function TwoFactorVerify({ next }: { next: string }) {
       ) : (
         <TokenInput />
       )}
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <SubmitButton>Verificar</SubmitButton>
       <button type="button" onClick={() => setBackup(!backup)} className="text-xs text-muted-foreground hover:text-foreground">
         {backup ? "Usar el código de la app" : "Usar un código de respaldo"}

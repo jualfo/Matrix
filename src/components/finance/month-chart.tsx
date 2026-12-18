@@ -7,7 +7,9 @@ const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${Math.round(n)}`);
 
 /** Barras agrupadas ingresos/gastos por mes (SVG, sin dependencias). */
-export function MonthChart({ data }: { data: MonthPoint[] }) {
+export function MonthChart({ data: series }: { data: MonthPoint[] }) {
+  const [months, setMonths] = useState(12);
+  const data = series.slice(-months);
   const [order, setOrder] = useState<"month" | "income" | "expense">("month");
   const [descending, setDescending] = useState(true);
   const money = (n: number) => n.toLocaleString("es-DO", { style: "currency", currency: "DOP" });
@@ -15,7 +17,7 @@ export function MonthChart({ data }: { data: MonthPoint[] }) {
     (order === "month" ? a.month.localeCompare(b.month) : a[order] - b[order]));
   const W = 720;
   const H = 220;
-  const pad = { l: 40, r: 8, t: 10, b: 24 };
+  const pad = { l: 76, r: 8, t: 18, b: 36 };
   const max = Math.max(1, ...data.flatMap((d) => [d.income, d.expense]));
   const nice = Math.pow(10, Math.floor(Math.log10(max)));
   const top = Math.ceil(max / nice) * nice;
@@ -26,12 +28,15 @@ export function MonthChart({ data }: { data: MonthPoint[] }) {
   const y = (v: number) => pad.t + ih - (v / top) * ih;
   return (
     <div className="grid min-w-0 gap-4">
-      <figure className="grid gap-2">
+      <div role="group" aria-label="Periodo" className="flex flex-wrap gap-1">
+        {[3,6,12].map(n => <button type="button" key={n} aria-pressed={n === months} onClick={() => setMonths(n)} className="rounded-lg border px-2 py-2 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground">{n} meses</button>)}
+      </div>
+      <figure className="@container grid min-w-0 gap-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Ingresos y gastos por mes">
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
             <line x1={pad.l} x2={W - pad.r} y1={y(top * f)} y2={y(top * f)} stroke="currentColor" className="text-border" strokeDasharray={f ? "2 4" : undefined} />
-            <text x={pad.l - 6} y={y(top * f) + 3} textAnchor="end" className="fill-muted-foreground text-[10px]">
+            <text x={pad.l - 6} y={y(top * f) + 3} textAnchor="end" className="fill-muted-foreground text-[21px] @md:text-[15px]">
               {short(top * f)}
             </text>
           </g>
@@ -46,7 +51,7 @@ export function MonthChart({ data }: { data: MonthPoint[] }) {
               <rect x={cx + 1} y={y(d.expense)} width={bw} height={Math.max(0, pad.t + ih - y(d.expense))} rx={2} className="fill-destructive/80">
                 <title>{`Gastos ${d.month}: RD$ ${d.expense.toLocaleString("es-DO")}`}</title>
               </rect>
-              <text x={cx} y={H - 8} textAnchor="middle" className="fill-muted-foreground text-[10px]">
+              <text x={cx} y={H - 9} textAnchor="middle" className="fill-muted-foreground text-[21px] @md:text-[15px]">
                 {MONTHS[Number(d.month.slice(5)) - 1]}
               </text>
             </g>

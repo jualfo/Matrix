@@ -49,7 +49,7 @@ export function MailShell({
       <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar/60 py-3 px-2 md:flex">
         <Link
           href="/correo/redactar"
-          className="mx-1 mb-4 flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          className="mx-1 mb-4 flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
         >
           <PenSquare className="size-5" /> Redactar
         </Link>

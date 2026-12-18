@@ -38,7 +38,7 @@
 .slot { position: relative; display: block; min-width: 0; height: 100%; flex: 1; }
 .slot[data-hidden] { opacity: 0; transition: opacity var(--duration-instant) var(--ease-standard); }
 .layer { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; }
-.flag { display: inline-grid; width: 20px; flex: none; place-items: center; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-body); font-size: 17px; font-weight: 400; line-height: 1; }
+.flag { display: inline-grid; width: 21px; flex: none; place-items: center; font: 600 11px system-ui; color: var(--text-secondary); }
 .dial { font-variant-numeric: tabular-nums; }
 
 .chevron { position: absolute; top: 50%; right: 12px; display: grid; width: 16px; height: 16px; margin-top: -8px; place-items: center; color: var(--text-muted); pointer-events: none; }
@@ -96,3 +96,6 @@
   .shape, .shape::after, .check, .slot, .control { transition-duration: 0ms; }
 }
 @media (prefers-contrast: more) { .shape::after { border-color: var(--border-strong); } }
+
+.group, .option { min-width: 0; }
+.options, .group { grid-template-columns: minmax(0, 1fr); }

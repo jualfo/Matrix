@@ -1,3 +1,4 @@
+import { readPanel } from "@/lib/actions/panel";
 import { timeAgo } from "@/lib/utils";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
@@ -13,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { user } = await requireUser();
   const prefs = await cookies();
   const terminal = can(user.role, "infra.terminal");
-  const [projects, alerts, recent, servers, convs, iaProjects] = await Promise.all([
+  const [projects, alerts, recent, servers, convs, iaProjects, panel] = await Promise.all([
     db()
     .select({ slug: schema.projects.slug, name: schema.projects.name, key: schema.projects.key, color: schema.projects.color })
     .from(schema.projects)
@@ -30,10 +31,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .orderBy(desc(schema.aiConversations.pinned), desc(schema.aiConversations.updatedAt))
       .limit(60),
     db().select({ id: schema.projects.id, name: schema.projects.name, color: schema.projects.color }).from(schema.projects).where(inArray(schema.projects.status, ["active", "paused"])).orderBy(asc(schema.projects.name)),
+    readPanel(),
   ]);
   return (
     <Suspense>
-      <AppShell initialExpanded={prefs.get("matrix_nav")?.value === "wide"}
+      <AppShell appearance={panel} initialExpanded={prefs.get("matrix_nav")?.value === "wide"}
         theme={prefs.get("matrix_theme")?.value === "light" ? "light" : "dark"} user={{ name: user.name, email: user.email, image: user.image, role: user.role }} projects={projects} alerts={alerts} notifications={recent.map(a => ({
           id: String(a.id), title: a.title, time: timeAgo(a.createdAt), description: a.body?.slice(0, 300) || undefined,
           href: a.href?.startsWith("/") && !a.href.startsWith("//") ? a.href : undefined,

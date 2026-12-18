@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Lock, Mail, Pencil, RefreshCw, Send, Wallet } from "lucide-react";
@@ -94,7 +95,7 @@ export function PaymentDialog({ invoiceId, pending, currency, today }: { invoice
               <Input name="reference" />
             </Field>
           </div>
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Guardar</SubmitButton>
           </div>
@@ -161,7 +162,7 @@ export function EmailDialog({
             <Field label="Mensaje">
               <Textarea name="body" defaultValue={body} rows={6} />
             </Field>
-            {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+            <FormError>{state?.error}</FormError>
             <div className="flex justify-end">
               <SubmitButton>
                 <Send /> Enviar
@@ -246,7 +247,7 @@ export function InvoiceDetailsDialog({
               Cliente, RNC, fechas, líneas, montos, ITBIS y e-NCF ya están en el comprobante que recibió la DGII. Para corregirlos se emite una nota de crédito o de débito.
             </p>
           )}
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Guardar</SubmitButton>
           </div>

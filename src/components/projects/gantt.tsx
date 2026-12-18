@@ -134,7 +134,7 @@ export function Gantt({ tasks, milestones = [], canEdit = true }: { tasks: Gantt
     if (i === 0 || dt.getUTCDate() === 1) months.push({ label: `${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, left: i * zoom, w: 0 });
   }
   months.forEach((m, i) => (m.w = (months[i + 1]?.left ?? width) - m.left));
-  const LABEL = 240;
+  const LABEL = "clamp(128px, 34vw, 240px)";
 
   if (!dated.length && !milestones.length)
     return (
@@ -160,7 +160,7 @@ export function Gantt({ tasks, milestones = [], canEdit = true }: { tasks: Gantt
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <div style={{ width: LABEL + width }} className="relative">
+        <div style={{ width: `calc(${LABEL} + ${width}px)` }} className="relative">
           {/* Cabecera */}
           <div className="sticky top-0 z-20 flex border-b border-border bg-card">
             <div style={{ width: LABEL }} className="sticky left-0 z-30 shrink-0 border-r border-border bg-card px-3 py-2 text-[11px] font-medium text-muted-foreground">

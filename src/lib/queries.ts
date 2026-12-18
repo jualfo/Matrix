@@ -73,9 +73,10 @@ export async function activityFeed(opts: { entityType?: string; projectId?: stri
 /** Datos del tablero de inicio. */
 export async function dashboardData() {
   const d = db();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Santo_Domingo" });
+  const day = (i: number) => new Date(Date.parse(today) + i * 86400000).toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 86400000);
-  const [[active], [open], [doneWeek], overdue, upcoming] = await Promise.all([
+  const [[active], [open], [doneWeek], overdue, upcoming, week] = await Promise.all([
     d.select({ n: count() }).from(schema.projects).where(eq(schema.projects.status, "active")),
     d.select({
       n: count(),
@@ -96,8 +97,12 @@ export async function dashboardData() {
       .where(and(ne(schema.tasks.status, "done"), gte(schema.tasks.dueDate, today)))
       .orderBy(asc(schema.tasks.dueDate))
       .limit(8),
+    d.select({ date: schema.tasks.dueDate, n: count() }).from(schema.tasks)
+      .where(and(ne(schema.tasks.status, "done"), gte(schema.tasks.dueDate, today), lt(schema.tasks.dueDate, day(7))))
+      .groupBy(schema.tasks.dueDate),
   ]);
   return {
+    week: Array.from({ length: 7 }, (_, i) => ({ date: day(i), n: Number(week.find(d => d.date === day(i))?.n ?? 0) })),
     activeProjects: Number(active.n),
     openTasks: Number(open.n),
     overdueTotal: open.late,

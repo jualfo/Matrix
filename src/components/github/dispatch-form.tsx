@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState } from "react";
 import { Rocket } from "lucide-react";
 import { dispatchWorkflow } from "@/lib/actions/github";
@@ -28,7 +29,7 @@ export function DispatchForm({ repo, workflows, branches, defaultBranch }: { rep
           <Rocket /> Ejecutar
         </SubmitButton>
       </div>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && <p className="text-xs text-success">Lanzado. Aparecerá en la lista en unos segundos.</p>}
     </form>
   );

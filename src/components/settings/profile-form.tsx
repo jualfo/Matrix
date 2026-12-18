@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState } from "react";
 import { updateProfile } from "@/lib/actions/settings";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -23,7 +24,7 @@ export function ProfileForm({ name, email, timezone }: { name: string; email: st
           ))}
         </Select>
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && <p className="text-xs text-success">Guardado.</p>}
       <div>
         <SubmitButton>Guardar</SubmitButton>

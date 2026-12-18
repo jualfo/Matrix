@@ -1,4 +1,5 @@
 "use client";
+import { useDialogSpace } from "../lib/use-dialog-space";
 
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
@@ -454,6 +455,7 @@ export function ColorPicker({
   const swatchTab = swatches.some(entry => entry.id === focusSwatch) ? focusSwatch : swatches[0]?.id;
   const style = { "--picker-color": css, "--picker-opaque": opaque, "--picker-hue": pure, "--picker-bg": background } as CSSProperties;
 
+  useDialogSpace(open, rootRef, panelRef);
   return <div ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} style={style}>
     <button ref={triggerRef} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? `${uid}-panel` : undefined}
       onClick={() => open ? hide() : show()}>
@@ -468,7 +470,7 @@ export function ColorPicker({
           <span className={styles.triggerText}><span className={styles.name}>{label}</span><span className={styles.hex}>{hex}</span></span>
           <motion.span className={styles.headActions} style={{ opacity: contentOpacity }}>
             {canPick && <button type="button" className={styles.iconButton} aria-label="Elegir color de la pantalla" onClick={pickFromScreen}><Pipette size={18} strokeWidth={1.75} aria-hidden="true" /></button>}
-            <button type="button" className={styles.iconButton} aria-label="Done" onClick={() => hide()}><Check size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+            <button type="button" className={styles.iconButton} aria-label="Listo" onClick={() => hide()}><Check size={18} strokeWidth={1.75} aria-hidden="true" /></button>
           </motion.span>
         </div>
 
@@ -511,18 +513,18 @@ export function ColorPicker({
           <div className={styles.contrast}>
             <span className={styles.sample} aria-hidden="true">Aa</span>
             <span className={styles.ratio}><motion.span>{ratioText}</motion.span>:1</span>
-            <span className={styles.against}>against background</span>
+            <span className={styles.against}>sobre el fondo</span>
             <span className={styles.grade} data-grade={grade === "Fails" ? "fail" : grade === "AA large" ? "large" : "pass"}>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span key={grade} initial={hidden} animate={{ opacity: 1, y: "0em", filter: "blur(0px)" }}
-                  exit={{ ...hidden, transition: { duration: duration.instant } }} transition={reduced ? { duration: duration.instant } : { duration: duration.standard, ease: [...ease.enter] }}>{grade}</motion.span>
+                  exit={{ ...hidden, transition: { duration: duration.instant } }} transition={reduced ? { duration: duration.instant } : { duration: duration.standard, ease: [...ease.enter] }}>{grade === "Fails" ? "Bajo" : grade === "AA large" ? "AA grande" : grade}</motion.span>
               </AnimatePresence>
             </span>
-            <span className={styles.srOnly}>{`Contrast ${ratio.toFixed(2)} to 1, ${grade === "Fails" ? "fails" : `passes ${grade}`}`}</span>
+            <span className={styles.srOnly}>{`Contraste ${ratio.toFixed(2)} a 1, ${grade === "Fails" ? "insuficiente" : `cumple ${grade}`}`}</span>
           </div>
 
           <div className={styles.swatches}>
-            <button type="button" className={styles.add} onClick={saveSwatch} aria-label={`Save ${hex}`}><Plus size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+            <button type="button" className={styles.add} onClick={saveSwatch} aria-label={`Guardar ${hex}`}><Plus size={16} strokeWidth={1.75} aria-hidden="true" /></button>
             <Reorder.Group as="div" axis="x" values={swatches} onReorder={setSwatches} className={styles.swatchList} role="listbox" aria-label="Colores guardados" aria-orientation="horizontal">
               <AnimatePresence initial={false}>
                 {swatches.map((entry, index) => <Reorder.Item key={entry.id} value={entry} as="div" className={styles.swatchSlot} dragElastic={.12}

@@ -6,6 +6,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { Notifications } from "./notifications";
 import type { NotificationItem } from "@/components/arc/notification-center/notification-center";
 import { ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
+import { accents, type Panel } from "@/lib/panel";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ import { YtProvider } from "@/components/music/yt-dock";
 import { MobileNav, type MobileIa } from "./mobile-nav";
 
 type Props = {
+  appearance: Panel;
   user: { name: string; email: string; image: string | null; role: string };
   initialExpanded: boolean;
   theme: "dark" | "light";
@@ -29,7 +31,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
+export function AppShell({ appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -98,7 +100,7 @@ export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, n
 
   return (
     <Tooltip.Provider delayDuration={150}>
-      <div className="matrix-shell flex h-dvh overflow-hidden">
+      <div data-density={appearance.compact ? "compact" : "normal"} data-font={appearance.font} style={{ "--brand": accents[appearance.accent] } as React.CSSProperties} className="matrix-shell flex h-dvh overflow-hidden">
         {/* Nivel 1: riel de módulos */}
         <nav className={cn("hidden shrink-0 flex-col items-center border-r bg-sidebar py-2 md:flex motion-safe:transition-[width] duration-200", expanded ? "w-52" : "w-14")} aria-label="Módulos">
           <div className={cn("flex w-full shrink-0 items-center gap-1 pb-2", expanded ? "justify-between px-3" : "flex-col")}>

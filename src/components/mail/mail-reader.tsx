@@ -35,7 +35,7 @@ export async function MailReader({ id, userId, back }: { id: string; userId: str
           <MailActions key={id} unread={m.unread} id={id} starred={m.starred} back={back} />
         </div>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-1">
+      <div className="grid min-w-0 grid-cols-1 gap-1 rounded-xl border bg-muted/20 p-3">
         <h1 className="text-lg font-semibold">{m.subject}</h1>
         <p className="text-[13px]">
           <span className="font-medium">{m.from.name}</span> <span className="text-muted-foreground">&lt;{m.from.address}&gt;</span>
@@ -45,7 +45,7 @@ export async function MailReader({ id, userId, back }: { id: string; userId: str
           {m.cc && ` · CC ${m.cc}`} · {date} · en <span style={{ color: acc.color }}>{acc.email}</span>
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 rounded-xl bg-muted/40 p-1.5">
         <Button asChild size="sm">
           <Link href={`/correo/redactar?${reply}`}>
             <Reply /> Responder

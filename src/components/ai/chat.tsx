@@ -1,4 +1,5 @@
 "use client";
+import { ComposeTools } from "./compose-tools";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp, BookText, Loader2, Sparkles, Square } from "lucide-react";
@@ -48,7 +49,7 @@ export function Chat({
 
   async function send(content?: string) {
     const message = (content ?? text).trim();
-    if (!message || busy) return;
+    if (!message || message.length > 40000 || busy) return;
     setText("");
     setBusy(true);
     const aid = `a-${Date.now()}`;
@@ -137,7 +138,7 @@ export function Chat({
               </div>
             ) : (
               <div key={m.id} className="grid gap-1">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="size-2 rounded-full" style={{ background: providers.find((p) => p.id === m.provider)?.color ?? "var(--brand)" }} />
                   {providers.find((p) => p.id === m.provider)?.label ?? "IA"}
                   {m.meta && <span className="text-[11px]">· {m.meta}</span>}
@@ -154,6 +155,7 @@ export function Chat({
       <div className="border-t border-border bg-background/80 px-4 py-3 backdrop-blur">
         <div className="mx-auto w-full max-w-3xl">
           <div className="relative rounded-2xl border border-border bg-card focus-within:border-ring">
+            <ComposeTools text={text} setText={setText} busy={busy} />
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -168,7 +170,7 @@ export function Chat({
               className="w-full resize-none bg-transparent px-4 pt-3 text-[14px] outline-none placeholder:text-muted-foreground"
             />
             <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
-              <div className="flex rounded-lg border border-border p-0.5">
+              <div className="flex max-w-full flex-wrap rounded-lg border border-border p-0.5">
                 {providers.map((p) => (
                   <button
                     key={p.id}

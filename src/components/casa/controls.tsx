@@ -1,4 +1,6 @@
 "use client";
+import { ColorPicker } from "@/components/arc/color-picker/color-picker";
+import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import {
   AirVent,
@@ -28,7 +30,6 @@ import {
   Minus,
   MousePointerClick,
   Music,
-  Palette,
   Pause,
   Play,
   Plus,
@@ -326,8 +327,8 @@ export const CONTROLLABLE = new Set(["light", "switch", "input_boolean", "siren"
 
 // ─── Controles completos por dominio ─────────────────────────────
 
-const btn = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-[13px] hover:bg-accent disabled:opacity-50";
-const iconBtn = "grid size-10 place-items-center rounded-full border border-border hover:bg-accent disabled:opacity-50";
+const btn = "inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-[13px] hover:bg-accent disabled:opacity-50";
+const iconBtn = "grid size-11 place-items-center rounded-full border border-border hover:bg-accent disabled:opacity-50";
 
 function Slider({ label, value, min, max, step = 1, unit = "", onCommit }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onCommit: (v: number) => void }) {
   const [v, setV] = useState(value);
@@ -345,7 +346,7 @@ function Slider({ label, value, min, max, step = 1, unit = "", onCommit }: { lab
           {unit}
         </span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => setV(Number(e.target.value))} onPointerUp={() => onCommit(v)} onKeyUp={() => onCommit(v)} className="w-full accent-[var(--brand,#22c55e)]" />
+      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => setV(Number(e.target.value))} aria-label={label} onPointerUp={e => onCommit(e.currentTarget.valueAsNumber)} onPointerCancel={() => setV(value)} onKeyUp={e => { if (e.currentTarget.valueAsNumber !== value) onCommit(e.currentTarget.valueAsNumber); }} className="h-10 w-full touch-pan-y accent-[var(--brand,#22c55e)]" />
     </label>
   );
 }
@@ -387,6 +388,16 @@ function TextSet({ label, value, onSet, type = "text", placeholder }: { label: s
 
 const hvac = (m: string) => STATE_ES[m] ?? m;
 
+function LightColor({ initial, apply }: { initial: string; apply: (rgb: number[]) => void }) {
+  const [color, setColor] = useState(initial);
+  return <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+    <ColorPicker label="Color" value={color}
+      defaultSwatches={["#ff9652", "#ffda95", "#ffffff", "#7dd3fc", "#a78bfa", "#fb7185"].map(hex => ({ id: hex, color: hex }))} onValueChange={hex => setColor(hex.slice(0, 7))} />
+    <Button type="button" variant="outline" disabled={color.toLowerCase() === initial.toLowerCase()}
+      onClick={() => apply([1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)))}>Aplicar</Button>
+  </div>;
+}
+
 export function EntityControls({ s }: { s: St }) {
   const { call } = useCasa();
   const d = domainOf(s.id);
@@ -426,18 +437,9 @@ export function EntityControls({ s }: { s: St }) {
             />
           )}
           {on && color && (
-            <label className="flex items-center gap-3 text-xs text-muted-foreground">
-              <Palette className="size-4" /> Color
-              <input
-                type="color"
-                defaultValue={Array.isArray(a.rgb_color) ? `#${(a.rgb_color as number[]).map((x) => x.toString(16).padStart(2, "0")).join("")}` : "#ffffff"}
-                onChange={(ev) => {
-                  const h = ev.target.value;
-                  call("light", "turn_on", { ...e, rgb_color: [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) });
-                }}
-                className="h-9 w-16 cursor-pointer rounded border border-border bg-transparent"
-              />
-            </label>
+            <LightColor key={s.id + String(a.rgb_color)}
+              initial={Array.isArray(a.rgb_color) ? `#${(a.rgb_color as number[]).map(x => x.toString(16).padStart(2, "0")).join("")}` : "#ffffff"}
+              apply={rgb_color => call("light", "turn_on", { ...e, rgb_color })} />
           )}
           {on && list("effect_list").length > 0 && <Choice label="Efecto" value={String(a.effect ?? "")} options={list("effect_list")} onChange={(v) => call("light", "turn_on", { ...e, effect: v })} />}
         </div>

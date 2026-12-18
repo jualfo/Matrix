@@ -1,4 +1,5 @@
 import { mailFilters, type MailFilters } from "@/lib/mail/search";
+import { ThreadNav } from "@/components/mail/thread-nav";
 import { MailReader } from "@/components/mail/mail-reader";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
@@ -103,6 +104,7 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
       />
       </div>
       {selected && <section key={selected.id} aria-label="Lectura" className="min-w-0 xl:max-h-[70dvh] xl:overflow-y-auto xl:rounded-2xl xl:border xl:border-border xl:p-4">
+        <ThreadNav rows={page.messages} selected={selected} back={self} />
         <MailReader id={selected.id} userId={user.id} back={self} />
       </section>}
       </div>

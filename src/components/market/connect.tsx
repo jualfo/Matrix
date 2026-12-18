@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState } from "react";
 import { ExternalLink } from "lucide-react";
 import { connectTwelve, type MarketState } from "@/lib/actions/market";
@@ -27,7 +28,7 @@ export function TwelveConnect({ connected }: { connected: boolean }) {
         </Field>
         <SubmitButton>{connected ? "Cambiar" : "Conectar"}</SubmitButton>
       </form>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.info && <p className="text-xs text-success">{state.info}</p>}
     </div>
   );

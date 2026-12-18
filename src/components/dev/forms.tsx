@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { createApiKey, createWebhook, saveLibraryEntry, type SecretState } from "@/lib/actions/dev";
@@ -57,7 +58,7 @@ export function ApiKeyForm({ projects }: { projects: { id: string; name: string 
         </Field>
         <SubmitButton>Crear llave</SubmitButton>
       </form>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.secret && <SecretOnce value={state.secret} note="Copia la llave ahora: no se volverá a mostrar." />}
     </div>
   );
@@ -109,7 +110,7 @@ export function WebhookForm({ projects }: { projects: { id: string; name: string
           <SubmitButton>Crear webhook</SubmitButton>
         </div>
       </form>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.secret && <SecretOnce value={state.secret} note="Secreto para verificar la firma X-Matrix-Signature (HMAC-SHA256). Cópialo ahora." />}
     </div>
   );
@@ -181,7 +182,7 @@ export function LibraryForm({
       <Field label="Notas">
         <Textarea name="notes" defaultValue={entry?.notes ?? ""} rows={2} />
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton size="sm">{entry ? "Guardar" : "Añadir a la librería"}</SubmitButton>
       </div>
@@ -201,7 +202,7 @@ export function McpConnect({ base }: { base: string }) {
         <SubmitButton>Generar conector para Claude</SubmitButton>
         <span className="text-xs text-muted-foreground">Crea una llave nueva de lectura y escritura solo para Claude; puedes revocarla abajo cuando quieras.</span>
       </form>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.secret && (
         <>
           <SecretOnce value={`${base}/api/mcp/k/${state.secret}`} note="URL del conector. Cópiala ahora: lleva la llave dentro y no se volverá a mostrar. No la compartas." />

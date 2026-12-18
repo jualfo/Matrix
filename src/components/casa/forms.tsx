@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { alexaSpeak, connectHa, disconnectHa, haCall, type HaState } from "@/lib/actions/ha";
@@ -42,7 +43,7 @@ export function HaConnectForm({ connected, url }: { connected: boolean; url: str
         </Field>
         <SubmitButton>{connected ? "Cambiar" : "Conectar"}</SubmitButton>
       </form>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.info && <p className="text-xs text-success">{state.info}</p>}
     </div>
   );
@@ -81,7 +82,7 @@ export function AlexaForm({ speakers, echos }: { speakers: { service: string; la
         <Textarea name="message" rows={2} required placeholder={mode === "command" ? "enciende la tele de la habitación" : "La comida está lista"} />
       </Field>
       {!targets.length && <p className="text-xs text-muted-foreground">No encuentro dispositivos de Alexa Media Player en tu Home Assistant.</p>}
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.info && <p className="text-xs text-success">{state.info}</p>}
       <div className="flex justify-end">
         <SubmitButton disabled={!targets.length}>Enviar a Alexa</SubmitButton>

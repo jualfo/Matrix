@@ -1,3 +1,5 @@
+import { readBudget } from "@/lib/actions/budget";
+import { MonthPlan } from "@/components/finance/month-plan";
 import Link from "next/link";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -18,7 +20,8 @@ export default async function FinancePage() {
   const ym = today.slice(0, 7);
   const from = `${ym}-01`;
   const to = monthEnd(ym);
-  const [series, pays, entries, owed, goals] = await Promise.all([
+  const [budget, series, pays, entries, owed, goals] = await Promise.all([
+    readBudget(ym),
     monthlySeries(today, 12),
     paymentsBetween(from, to),
     entriesBetween(from, to),
@@ -63,10 +66,11 @@ export default async function FinancePage() {
             </Card>
           ))}
         </div>
-        <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <MonthPlan date={today} budget={budget} spent={entries.filter(e => e.kind === "expense" && e.date <= today).reduce((sum,e) => sum + e.dop,0)} />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader>
-              <CardTitle>Últimos 12 meses</CardTitle>
+              <CardTitle>Ingresos y gastos</CardTitle>
             </CardHeader>
             <CardContent>
               <MonthChart data={series} />

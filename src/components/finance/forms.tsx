@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import { saveEntry, saveGoal } from "@/lib/actions/finance";
 import type { ActionState } from "@/lib/actions/result";
@@ -114,7 +115,7 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
       <Field label="Notas">
         <Textarea name="notes" rows={2} />
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>Guardar</SubmitButton>
       </div>
@@ -152,7 +153,7 @@ export function GoalForm() {
         <Input name="dueDate" type="date" />
       </Field>
       <SubmitButton>Añadir</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
     </form>
   );
 }

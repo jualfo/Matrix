@@ -34,7 +34,7 @@ export function DialogContent({
           )}
         </div>
         {children}
-        <D.Close className="absolute right-3 top-3 rounded-md p-1 text-muted-foreground hover:bg-accent" aria-label="Cerrar">
+        <D.Close className="absolute right-1 top-1 grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-accent" aria-label="Cerrar">
           <X className="size-4" />
         </D.Close>
       </D.Content>

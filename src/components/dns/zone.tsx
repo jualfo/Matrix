@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { DeleteForm } from "@/components/ui/confirm-delete";
 import { useActionState, useEffect, useState } from "react";
 import { History, Pencil, Plus, Trash2 } from "lucide-react";
@@ -52,7 +53,7 @@ function RecordForm({ domainId, rec, onDone, defaultName }: { domainId: string; 
           )}
         </div>
       </div>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.info && !rec && <p className="text-xs text-success">{state.info}</p>}
     </form>
   );

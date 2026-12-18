@@ -204,3 +204,22 @@
   to { transform: translateX(300%); }
 }
 .xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
+
+.matrix-shell[data-font="system"] { font-family: system-ui, sans-serif; }
+.matrix-shell[data-font="large"] main :is(.text-xs,.text-sm,.text-\[13px\]) { font-size: 1rem; line-height: 1.5; }
+.matrix-shell[data-density="compact"] main :is(td,th) { padding-block: .35rem; }
+.matrix-shell[data-density="compact"] main .bg-card.p-4 { padding: .75rem; }
+.matrix-shell[data-density="compact"] main .grid.gap-4 { gap: .625rem; }
+.matrix-dialog { grid-template-columns: minmax(0,1fr); overscroll-behavior: contain; }
+.matrix-dialog > * { min-width: 0; }
+@layer base {
+  :where(main,[role="dialog"]) :where(table) { font-variant-numeric: tabular-nums; }
+  :where(main,[role="dialog"]) :where(tbody tr) { transition: background-color 120ms ease; }
+  :where(main,[role="dialog"]) :where(tbody tr:hover,tbody tr:focus-within) { background-color: var(--muted); }
+  :where(main,[role="dialog"]) :where([role="alert"]) { overflow-wrap: anywhere; }
+  :where(main,[role="dialog"]) :where(button,a,summary):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+}
+@media (max-width: 479px) {
+  .matrix-dialog { max-height: calc(100dvh - 1.5rem); width: calc(100% - 1.5rem); padding: 1rem; }
+  .matrix-dialog form :is(.grid-cols-2,.grid-cols-3):not([role]) { grid-template-columns: minmax(0,1fr); }
+}

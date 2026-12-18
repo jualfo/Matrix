@@ -1,3 +1,4 @@
+import { Latency } from "@/components/infra/latency";
 import { DeleteForm } from "@/components/ui/confirm-delete";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -62,6 +63,7 @@ export default async function MonitorPage({ params }: { params: Promise<{ id: st
           </CardHeader>
           <CardContent className="grid gap-2">
             <UptimeBar checks={checks} />
+            <Latency data={avg.map(c => c.latencyMs!).reverse()} labels={avg.map(c => c.createdAt.toLocaleString("es-DO", { timeZone:"America/Santo_Domingo", dateStyle:"short", timeStyle:"short" })).reverse()} />
             {m.lastError && m.status !== "up" && <p className="text-xs text-destructive">Último error: {m.lastError}</p>}
           </CardContent>
         </Card>

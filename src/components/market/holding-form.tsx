@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import { saveHolding, type MarketState } from "@/lib/actions/market";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -47,7 +48,7 @@ export function HoldingForm({ h }: { h?: H }) {
         <Input name="account" defaultValue={h?.account ?? ""} placeholder="Bróker o wallet" />
       </Field>
       <SubmitButton size="sm">{h ? "Guardar" : "Añadir"}</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
     </form>
   );
 }

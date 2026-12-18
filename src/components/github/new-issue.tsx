@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import { Plus } from "lucide-react";
 import { createGithubIssue } from "@/lib/actions/github";
@@ -31,7 +32,7 @@ export function NewIssue({ repo }: { repo: string }) {
           <Field label="Descripción">
             <Textarea name="body" rows={6} />
           </Field>
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Crear</SubmitButton>
           </div>

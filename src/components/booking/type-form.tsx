@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { ColorField } from "@/components/ui/color";
 import { useActionState, useState } from "react";
 import { Plus, X } from "lucide-react";
@@ -90,7 +91,7 @@ export function BookingTypeForm({ type, calendars, onDone }: { type?: T; calenda
           <Plus /> Franja
         </Button>
       </div>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && !type && <p className="text-xs text-success">Guardado.</p>}
       <div className="flex justify-end">
         <SubmitButton>{type ? "Guardar cambios" : "Crear tipo de cita"}</SubmitButton>

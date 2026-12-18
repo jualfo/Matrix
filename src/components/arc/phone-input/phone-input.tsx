@@ -1,4 +1,5 @@
 "use client";
+import { useDialogSpace } from "../lib/use-dialog-space";
 
 import { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { ClipboardEvent as ReactClipboardEvent, CSSProperties, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -30,8 +31,9 @@ export interface PhoneCountry {
   areaCodes?: string[];
 }
 
+const region = new Intl.DisplayNames(["es-DO"], { type: "region" });
 const country = (iso: string, name: string, dial: string, patterns: string | string[], example: string, trunk = "0", areaCodes?: string[]): PhoneCountry =>
-  ({ iso, name, dial, patterns: Array.isArray(patterns) ? patterns : [patterns], example, trunk, areaCodes });
+  ({ iso, name: region.of(iso) ?? name, dial, patterns: Array.isArray(patterns) ? patterns : [patterns], example, trunk, areaCodes });
 
 const CA_AREA_CODES = "204 226 236 249 250 263 289 306 343 354 365 367 368 382 387 403 416 418 428 431 437 438 450 468 474 506 514 519 548 579 581 584 587 604 613 639 647 672 683 705 709 742 753 778 780 782 807 819 825 867 873 879 902 905".split(" ");
 
@@ -595,10 +597,11 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
   const rootStyle = { "--pi-closed-r": `${CLOSED_RADIUS}px` } as CSSProperties;
 
   const face = (entry: PhoneCountry) => <>
-    <span className={styles.flag} aria-hidden="true">{flagOf(entry.iso)}</span>
+    <span className={styles.flag} aria-hidden="true">{entry.iso}</span>
     <span className={styles.dial}>+{entry.dial}</span>
   </>;
 
+  useDialogSpace(open, rootRef, listFaceRef);
   return <div ref={rootRef} className={[styles.field, className].filter(Boolean).join(" ")} style={rootStyle} data-open={open || undefined} data-disabled={disabled || undefined} onBlur={onRootBlur}>
     <label htmlFor={inputId} className={hideLabel ? styles.srOnly : styles.label}>{label}</label>
 
@@ -657,7 +660,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(function
                       ref={node => { if (node) rowRefs.current.set(row.key, node); else rowRefs.current.delete(row.key); }}
                       onPointerMove={event => { if (event.pointerType !== "mouse") return; keyNav.current = false; if (row.key !== activeKey) setActive(row.key); }}
                       onPointerDown={event => event.preventDefault()} onClick={() => pick(row.entry)}>
-                      <span className={styles.flag} aria-hidden="true">{flagOf(row.entry.iso)}</span>
+                      <span className={styles.flag} aria-hidden="true">{row.entry.iso}</span>
                       <span className={styles.name}>{row.entry.name}</span>
                       <span className={styles.meta}>+{row.entry.dial}</span>
                       <span className={styles.check} data-on={selected || undefined} aria-hidden="true"><Check size={16} strokeWidth={1.75} /></span>

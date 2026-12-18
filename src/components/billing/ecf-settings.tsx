@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useState, useTransition } from "react";
 import { CheckCircle2, Loader2, PlugZap, XCircle } from "lucide-react";
@@ -114,7 +115,7 @@ export function ProfileForm({ p }: { p: Profile }) {
           <input type="checkbox" name="sello" defaultChecked={p.sello} className="size-4" /> Estampar el sello azul junto a la firma
         </label>
       </fieldset>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && <p className="text-xs text-success">Guardado.</p>}
       <div className="flex justify-end">
         <SubmitButton>Guardar</SubmitButton>
@@ -134,7 +135,7 @@ export function CertificateForm() {
         <Input name="password" type="password" required autoComplete="off" />
       </Field>
       <SubmitButton>Subir</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && <p className="text-xs text-success col-span-full">Certificado guardado (cifrado).</p>}
     </form>
   );
@@ -180,7 +181,7 @@ export function SequenceForm() {
         <Input name="expiresAt" type="date" required />
       </Field>
       <SubmitButton>Registrar</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
     </form>
   );
 }

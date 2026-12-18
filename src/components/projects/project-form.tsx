@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { ColorField } from "@/components/ui/color";
 import { useActionState } from "react";
 import { createProject, updateProject } from "@/lib/actions/projects";
@@ -73,7 +74,7 @@ export function ProjectForm({ project, clients = [] }: { project?: Project; clie
           </Field>
         </div>
       </details>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       {state?.ok && <p className="text-xs text-success">Cambios guardados.</p>}
       <div className="flex justify-end">
         <SubmitButton>{project ? "Guardar cambios" : "Crear proyecto"}</SubmitButton>

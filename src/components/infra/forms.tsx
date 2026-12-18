@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { MorphSelect } from "@/components/arc/morph-select/morph-select";
 import { useActionState, useState } from "react";
 import { saveDomain, saveMonitor, saveServer } from "@/lib/actions/infra";
@@ -66,7 +67,7 @@ export function ServerForm({ server }: { server?: Server }) {
       <Field label="Notas">
         <Textarea name="notes" defaultValue={server?.notes ?? ""} rows={3} />
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>{server ? "Guardar" : "Añadir servidor"}</SubmitButton>
       </div>
@@ -120,7 +121,7 @@ export function DomainForm({ domain, lookups, projectId }: { domain?: Domain; lo
           <input type="checkbox" name="monitor" defaultChecked /> Vigilar que la web responda (monitor HTTPS cada 5 min)
         </label>
       )}
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>{domain ? "Guardar" : "Añadir y revisar"}</SubmitButton>
       </div>
@@ -182,7 +183,7 @@ export function MonitorForm({ monitor, lookups }: { monitor?: Monitor; lookups: 
           </Select>
         </Field>
       </div>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>{monitor ? "Guardar" : "Crear y comprobar"}</SubmitButton>
       </div>

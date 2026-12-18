@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useState } from "react";
 import { RncLookup, type RncHit } from "./rnc-lookup";
@@ -87,7 +88,7 @@ export function ClientForm({ client }: { client?: Client }) {
       <Field label="Notas">
         <Textarea name="notes" defaultValue={client?.notes ?? ""} rows={2} />
       </Field>
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>{client ? "Guardar" : "Crear cliente"}</SubmitButton>
       </div>

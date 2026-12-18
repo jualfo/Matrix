@@ -1,4 +1,5 @@
 "use client";
+import { useDialogSpace } from "../lib/use-dialog-space";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
@@ -381,6 +382,7 @@ export function MorphSelect({ label, hideLabel = false, items, value, defaultVal
   const changeForLayer: Change = change.value === selected ? change : { ...change, fly: null };
   const rootStyle = { "--ms-panel-w": `${panelWidth}px`, "--ms-list-max": `${maxListHeight}px` } as CSSProperties;
 
+  useDialogSpace(open, rootRef, listFaceRef);
   return <div ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} style={rootStyle} data-open={open || undefined} data-align={align} data-disabled={disabled || undefined} onBlur={onBlur}>
     <span id={labelId} className={hideLabel ? styles.srOnly : styles.label}>{label}</span>
 

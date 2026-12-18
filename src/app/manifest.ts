@@ -24,6 +24,8 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Proyectos", url: "/proyectos", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Redactar correo", url: "/correo/redactar", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Casa", url: "/casa", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Vault", url: "/vault", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Actividad", url: "/actividad", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],

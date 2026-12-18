@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { ColorField } from "@/components/ui/color";
 import { useActionState, useState } from "react";
 import { addImapAccount } from "@/lib/actions/mail";
@@ -65,7 +66,7 @@ export function ImapForm() {
         </Field>
       </div>
       <ColorField initial="#8b5cf6" />
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <div className="flex justify-end">
         <SubmitButton>Probar y conectar</SubmitButton>
       </div>

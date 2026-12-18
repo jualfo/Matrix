@@ -1,3 +1,6 @@
+import { readPanel } from "@/lib/actions/panel";
+import { PanelEditor } from "@/components/panel-editor";
+import { Sparkline } from "@/components/arc/sparkline/sparkline";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, CheckCircle2, FolderKanban, ListTodo } from "lucide-react";
@@ -17,26 +20,21 @@ function greeting() {
 
 export default async function HomePage() {
   const { user } = await requireUser();
-  const [data, feed] = await Promise.all([dashboardData(), activityFeed({ limit: 8 })]);
+  const [data, feed, panel] = await Promise.all([dashboardData(), activityFeed({ limit: 8 }), readPanel()]);
   const stats = [
     { label: "Proyectos activos", value: data.activeProjects, icon: FolderKanban, href: "/proyectos?estado=active" },
     { label: "Tareas abiertas", value: data.openTasks, icon: ListTodo, href: "/proyectos" },
     { label: "Hechas en 7 días", value: data.doneThisWeek, icon: CheckCircle2, href: "/actividad?tipo=task" },
-    { label: "Vencidas", value: data.overdueTotal, icon: AlertTriangle, href: data.overdueTotal ? "#vencidas" : "/proyectos", danger: data.overdue.length > 0 },
+    { label: "Vencidas", value: data.overdueTotal, icon: AlertTriangle, href: data.overdueTotal && !panel.hidden.includes("deadlines") ? "#vencidas" : "/proyectos", danger: data.overdue.length > 0 },
   ];
-  const upcomingModules = MODULES.filter((m) => !m.ready).sort((a, b) => a.phase - b.phase);
-
-  return (
-    <div className="grid gap-6">
-      <div>
-        <p className="text-xs text-muted-foreground">
-          {new Date().toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santo_Domingo" })}
-        </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {greeting()}, {user.name.split(" ")[0]}
-        </h1>
-      </div>
-
+  const links = panel.shortcuts.flatMap(id => MODULES.filter(m => m.id === id && m.ready));
+  const parts = {
+    links: links.length ? <nav aria-label="Accesos rápidos" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
+      {links.map(m => <Link key={m.id} href={m.href} className="flex min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-3 text-sm font-medium transition hover:bg-accent">
+        <m.icon className="size-4 shrink-0 text-brand"/><span className="truncate">{m.label}</span>
+      </Link>)}
+    </nav> : null,
+    stats: (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <Link key={s.label} href={s.href}>
@@ -51,8 +49,9 @@ export default async function HomePage() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="grid gap-4 lg:col-span-2">
+    ),
+    deadlines: <div className="grid min-w-0 gap-4">
+      <Card className="min-w-0 p-4"><Sparkline label="Vencimientos · 7 días" data={data.week.map(d => d.n)} labels={data.week.map(d => d.date.slice(5).split("-").reverse().join("/"))} width={550} height={76} /></Card>
           {data.openTasks > 0 && (
             <Card className="grid gap-3 p-4">
               <CardTitle>Plazos de tareas abiertas</CardTitle>
@@ -80,6 +79,8 @@ export default async function HomePage() {
               </CardContent>
             </Card>
           )}
+    </div>,
+    agenda: (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -94,21 +95,8 @@ export default async function HomePage() {
               )}
             </CardContent>
           </Card>
-          {upcomingModules.length > 0 && <Card>
-            <CardHeader>
-              <CardTitle>Lo que viene en Matrix</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {upcomingModules.map((m) => (
-                <Link key={m.id} href={m.href} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs hover:bg-accent">
-                  <m.icon className="size-4 text-muted-foreground" />
-                  <span className="truncate">{m.label}</span>
-                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">F{m.phase}</span>
-                </Link>
-              ))}
-            </CardContent>
-          </Card>}
-        </div>
+    ),
+    activity: (
         <Card>
           <CardHeader>
             <CardTitle>Actividad</CardTitle>
@@ -120,9 +108,20 @@ export default async function HomePage() {
             <ActivityList items={feed} compact />
           </CardContent>
         </Card>
+    ),
+  };
+  return <div className="grid min-w-0 grid-cols-1 gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-xs text-muted-foreground">{new Date().toLocaleDateString("es-DO", { weekday:"long",day:"numeric",month:"long",timeZone:"America/Santo_Domingo" })}</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{greeting()}, {user.name.split(" ")[0]}</h1>
       </div>
+      <PanelEditor initial={panel} />
     </div>
-  );
+    <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      {panel.order.filter(id => !panel.hidden.includes(id) && parts[id]).map(id =>
+        <section key={id} className={id === "links" || id === "stats" ? "min-w-0 lg:col-span-2" : "min-w-0 last:odd:lg:col-span-2"}>{parts[id]}</section>)}
+    </div>
+  </div>;
 }
 
 type Row = Awaited<ReturnType<typeof dashboardData>>["upcoming"][number];
@@ -132,11 +131,11 @@ function TaskRows({ rows }: { rows: Row[] }) {
       {rows.map(({ task, projectSlug, projectKey, projectColor }) => (
         <li key={task.id}>
           <Link href={`/proyectos/${projectSlug}/tareas?t=${task.id}`} className="flex items-center gap-3 py-2 hover:text-foreground">
-            <span className="size-2 rounded-full" style={{ background: projectColor }} />
+            <span className="size-2 shrink-0 rounded-full" style={{ background: projectColor }} />
             <span className="font-mono text-[11px] text-muted-foreground">
               {projectKey}-{task.number}
             </span>
-            <span className="truncate text-[13px]">{task.title}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px]">{task.title}</span>
             <span className="ml-auto shrink-0 text-xs text-muted-foreground">{formatDate(task.dueDate)}</span>
           </Link>
         </li>

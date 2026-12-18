@@ -181,6 +181,21 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
           <label htmlFor="subject">Asunto</label>
           <Input id="subject" name="subject" value={fields.subject} onChange={update} maxLength={300} />
         </form>
+        {defaults.inReplyTo && <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Respuesta al hilo</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => {
+            const current = editor.current;
+            if (!current?.element) return;
+            current.focus();
+            const range = document.createRange();
+            range.selectNodeContents(current.element);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            current.element.scrollIntoView({ block: "start" });
+          }}>Escribir al principio</Button>
+        </div>}
         <div className="min-w-0 rounded-xl border border-border p-3 focus-within:border-ring">
           <RichTextEditor ref={editor} defaultValue={draft?.html ?? initial} onChange={() => save()}
             aria-label="Mensaje" placeholder="Escribe tu mensaje…" blockHint="Escribe / para insertar un bloque" />
@@ -209,7 +224,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
         </div>}
       </div>
       {(invalid || error) && <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{invalid || error}</p>}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border bg-muted/30 p-2">
         <span role="status" className="mr-auto text-xs text-muted-foreground">{phase === "waiting" ? (later ? "Se programará en 5 segundos" : "Se enviará en 5 segundos") : notice}</span>
         {!locked && notice && <Button variant="ghost" type="button" onClick={() => setDiscard(true)}>Descartar</Button>}
         <ConfirmDelete open={discard} title="¿Descartar este borrador?" onClose={() => setDiscard(false)} onConfirm={async () => {

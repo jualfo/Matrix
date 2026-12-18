@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { EventPeriod } from "@/components/ui/period";
 import { useActionState, useState } from "react";
 import { Plus } from "lucide-react";
@@ -83,7 +84,7 @@ export function NewEvent({
           <Field label="Notas">
             <Textarea name="notes" rows={2} />
           </Field>
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Guardar</SubmitButton>
           </div>

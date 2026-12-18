@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { TokenInput } from "@/components/ui/otp";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
@@ -64,7 +65,7 @@ export function TwoFactorSetup({ done }: { done: string }) {
         {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </button>
       <TokenInput />
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <FormError>{state?.error}</FormError>
       <SubmitButton>Activar</SubmitButton>
     </form>
   );

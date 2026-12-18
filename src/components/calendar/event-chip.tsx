@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { EventPeriod } from "@/components/ui/period";
 import Link from "next/link";
@@ -174,7 +175,7 @@ function EventDialog({ item, projects, onClose }: { item: CalItem; projects: { i
                 </Select>
               </Field>
             )}
-            {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+            <FormError>{state?.error}</FormError>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
                 Cancelar

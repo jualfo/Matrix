@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { HoldToConfirm } from "@/components/arc/hold-to-confirm/hold-to-confirm";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import { useActionState, useMemo, useOptimistic, useState, useTransition } from "react";
@@ -47,6 +48,16 @@ export function KanbanBoard({
   const [editing, setEditing] = useState<Task | null>(() => (openTaskId ? (tasks.find((x) => x.id === openTaskId) ?? null) : null));
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const [query, setQuery] = useState("");
+  const progress = useMemo(() => {
+    const counts = new Map<string, { done: number; total: number }>();
+    for (const t of optimistic) if (t.parentId) {
+      const value = counts.get(t.parentId) ?? { done: 0, total: 0 };
+      value.total++;
+      if (t.status === "done") value.done++;
+      counts.set(t.parentId, value);
+    }
+    return counts;
+  }, [optimistic]);
   const numberOf = useMemo(() => new Map(tasks.map((t) => [t.id, t.number])), [tasks]);
 
   const byColumn = useMemo(() => {
@@ -79,7 +90,7 @@ export function KanbanBoard({
   return (
     <div className="grid gap-4">
       <div className="flex items-center gap-2">
-        <div className="relative max-w-xs flex-1">
+        <div className="relative min-w-0 max-w-xs flex-1">
           <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filtrar tareas…" className="pl-8" />
         </div>
@@ -88,7 +99,7 @@ export function KanbanBoard({
         </Button>
       </div>
 
-      <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-4">
+      <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-[repeat(4,minmax(240px,1fr))]">
         {COLUMNS.map((col) => (
           <section
             key={col.id}
@@ -102,7 +113,7 @@ export function KanbanBoard({
               drop(col.id, null);
             }}
             className={cn(
-              "flex min-h-[50vh] min-w-[240px] flex-col gap-2 rounded-xl border border-border bg-muted/30 p-2 transition-colors",
+              "flex min-h-28 min-w-0 md:min-h-[50vh] md:min-w-[240px] flex-col gap-2 rounded-xl border border-border bg-muted/30 p-2 transition-colors",
               overCol === col.id && "border-ring bg-muted/60",
             )}
           >
@@ -165,6 +176,10 @@ export function KanbanBoard({
                   <Flag className={cn("ml-auto size-3", PRIORITY[t.priority].className)} aria-label={`Prioridad ${PRIORITY[t.priority].label}`} />
                 </div>
                 <p className={cn("mt-1 text-[13px] leading-snug", t.status === "done" && "text-muted-foreground line-through")}>{t.title}</p>
+                {progress.has(t.id) && <div className="mt-2 grid gap-1 text-xs text-muted-foreground">
+                  <span>Subtareas · {progress.get(t.id)!.done}/{progress.get(t.id)!.total}</span>
+                  <progress aria-label="Subtareas completadas" className="h-1.5 w-full accent-brand" value={progress.get(t.id)!.done} max={progress.get(t.id)!.total} />
+                </div>}
                 {(t.dueDate || t.labels.length > 0) && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {t.labels.map((l) => (
@@ -280,7 +295,7 @@ function TaskDialog({
             <Input name="labels" defaultValue={task?.labels.join(", ")} placeholder="diseño, backend" />
           </Field>
           {task && <Breakdown task={task} projectKey={projectKey} subtasks={subtasks} onOpenTask={onOpenTask} />}
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex flex-wrap items-center gap-2">
             {task && (
               <HoldToConfirm tone="danger" label="Mantén para eliminar" confirmedLabel="Eliminando…"

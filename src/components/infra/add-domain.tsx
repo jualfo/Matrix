@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useMemo, useState } from "react";
 import { createSubdomain, linkDomainToProject } from "@/lib/actions/infra";
 import type { ActionState } from "@/lib/actions/result";
@@ -125,7 +126,7 @@ export function AddDomain({ lookups, projectId, godaddy }: { lookups: Lookups; p
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <input type="checkbox" name="monitor" defaultChecked /> Vigilar que la web responda (cada 5 min)
           </label>
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Crear subdominio</SubmitButton>
           </div>

@@ -1,4 +1,5 @@
 "use client";
+import { FormError } from "@/components/ui/form-error";
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/actions/result";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -117,7 +118,7 @@ export function NewVaultItem({ projects, defaultKind }: { projects: { id: string
               <Textarea name="notes" rows={2} />
             </Field>
           )}
-          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <FormError>{state?.error}</FormError>
           <div className="flex justify-end">
             <SubmitButton>Guardar cifrado</SubmitButton>
           </div>

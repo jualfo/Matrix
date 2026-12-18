@@ -1,6 +1,6 @@
 "use client";
 import { PdfPreview } from "./pdf-preview";
-import { Download, Eye } from "lucide-react";
+import { Download, Eye, FileText, ImageIcon, Paperclip } from "lucide-react";
 import type { MailAttachment } from "@/lib/mail/types";
 import { useState } from "react";
 
@@ -10,17 +10,19 @@ export function Attachments({ id, files }: { id: string; files: MailAttachment[]
     {files.map(file => {
       const href = "/api/correo/adjunto?" + new URLSearchParams({ id, att: file.id });
       const pdf = file.mimeType.toLowerCase() === "application/pdf" || /\.pdf$/i.test(file.filename);
+      const image = /^image\/(png|jpeg|gif|webp|avif)$/i.test(file.mimeType);
+      const Icon = pdf ? FileText : image ? ImageIcon : Paperclip;
       const visible = preview === file.id;
       return <div key={file.id} className="min-w-0 rounded-xl border border-border bg-muted/20">
         <div className="flex items-center gap-2 px-3 py-2 text-xs">
-          <a href={href} download className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
-            <Download className="size-4 shrink-0" />
-            <span className="truncate" title={file.filename}>{file.filename}</span>
+          <Icon className="size-5 shrink-0 text-brand" />
+          <a href={href} download className="grid min-w-0 flex-1 gap-1 hover:underline">
+            <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]" title={file.filename}>{file.filename}</span>
+            <span className="flex items-center gap-1 text-muted-foreground"><Download className="size-3"/>Descargar · {Math.max(1, Math.round(file.size / 1024))} KB</span>
           </a>
-          <span className="text-muted-foreground">{Math.max(1, Math.round(file.size / 1024))} KB</span>
-          {(pdf || /^image\/(png|jpeg|gif|webp|avif)$/i.test(file.mimeType)) &&
+          {(pdf || image) &&
             <button type="button" aria-expanded={visible} aria-label={`${visible ? "Ocultar" : "Ver"} ${file.filename}`}
-              className="rounded-lg p-2 hover:bg-accent" onClick={() => setPreview(visible ? undefined : file.id)}><Eye className="size-4"/></button>}
+              className="grid size-10 shrink-0 place-items-center rounded-lg border bg-card hover:bg-accent" onClick={() => setPreview(visible ? undefined : file.id)}><Eye className="size-4"/></button>}
         </div>
         {visible && pdf && <PdfPreview href={href} />}
         {visible && !pdf && <picture className="block p-2">

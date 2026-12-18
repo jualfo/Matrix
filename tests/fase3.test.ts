@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/db", () => ({ db: () => ({}), schema: {} }));
+vi.mock("@/lib/vault", () => ({ open: (s: string) => s, seal: (s: string) => s }));
 
 const { matches, sign } = await import("@/lib/dev/webhooks");
 const { cleanFolder, cleanName, previewKind } = await import("@/lib/files/storage");
@@ -37,5 +38,14 @@ describe("finanzas", () => {
   it("meses", () => {
     expect(lastMonths("2026-02-10", 3)).toEqual(["2025-12", "2026-01", "2026-02"]);
     expect(monthEnd("2028-02")).toBe("2028-02-29");
+  });
+});
+
+describe("DNS GoDaddy", async () => {
+  const { cleanRecord, recordKey } = await import("@/lib/dns/godaddy");
+  it("normaliza registros", () => {
+    expect(cleanRecord({ type: "A", name: "@", data: "1.2.3.4", ttl: 300 })).toEqual({ data: "1.2.3.4", ttl: 600 });
+    expect(cleanRecord({ type: "MX", name: "@", data: "mx.x.com", ttl: 3600 })).toEqual({ data: "mx.x.com", ttl: 3600, priority: 10 });
+    expect(recordKey({ type: "TXT", name: "@", data: "v=spf1" })).toBe("TXT|@|v=spf1");
   });
 });

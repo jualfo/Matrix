@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
@@ -11,6 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DomainForm } from "@/components/infra/forms";
 import { daysLeft, formatDate, timeAgo } from "@/lib/utils";
+import { DNS_TYPES, godaddyStatus, listRecords, recordKey } from "@/lib/dns/godaddy";
+import { dnsHistory } from "@/lib/dns/history";
+import { DnsZone } from "@/components/dns/zone";
 
 export default async function DomainPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -28,6 +32,16 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
     hints.unshift(points ? { ok: true, text: `Apunta a ${srv.name} (${srv.host})` } : { ok: false, text: `No apunta a ${srv.name} (${srv.host}); resuelve a ${(snap.A ?? []).join(", ") || "nada"}` });
   }
   const sslDays = d.sslExpiresAt ? daysLeft(d.sslExpiresAt) : null;
+  const gd = await godaddyStatus();
+  let zone: { records: Awaited<ReturnType<typeof listRecords>>; error: null } | { records: null; error: string } | null = null;
+  if (gd.connected) {
+    try {
+      zone = { records: await listRecords(d.name), error: null };
+    } catch (e) {
+      zone = { records: null, error: e instanceof Error ? e.message : "No se pudo leer la zona" };
+    }
+  }
+  const history = zone?.records ? await dnsHistory(d.id) : [];
 
   return (
     <>
@@ -50,10 +64,30 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
           </>
         }
       />
+      {zone?.records && (
+        <div className="mb-4">
+          <DnsZone
+            domainId={d.id}
+            domain={d.name}
+            records={zone.records.map((r) => ({ type: r.type, name: r.name, data: r.data, ttl: r.ttl, priority: r.priority, key: recordKey(r), editable: (DNS_TYPES as readonly string[]).includes(r.type) }))}
+            history={history.map((h) => ({ at: h.at, by: h.by, action: h.action, count: h.records.length }))}
+          />
+        </div>
+      )}
+      {zone?.error && <p className="mb-4 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning">GoDaddy: {zone.error}</p>}
+      {!gd.connected && (
+        <p className="mb-4 rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground">
+          Para editar los DNS desde aquí, conecta GoDaddy en{" "}
+          <Link href="/infra/dominios" className="underline">
+            Dominios y DNS
+          </Link>
+          .
+        </p>
+      )}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Registros DNS</CardTitle>
+            <CardTitle>Lo que ve internet ahora</CardTitle>
           </CardHeader>
           <CardContent>
             <table className="w-full text-[13px]">

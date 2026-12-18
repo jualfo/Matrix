@@ -9,11 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
 import { daysLeft, daysUntil, formatDate } from "@/lib/utils";
+import { godaddyStatus } from "@/lib/dns/godaddy";
+import { GodaddyCard } from "@/components/dns/provider";
 
 export const metadata = { title: "Dominios" };
 
 export default async function DomainsPage() {
   await requireUser();
+  const gd = await godaddyStatus();
   const rows = await db()
     .select({ d: schema.domains, project: schema.projects.name, server: schema.servers.name })
     .from(schema.domains)
@@ -33,6 +36,7 @@ export default async function DomainsPage() {
           </Button>
         }
       />
+      <GodaddyCard status={gd} />
       {rows.length === 0 ? (
         <EmptyState icon={Globe} title="Sin dominios" />
       ) : (

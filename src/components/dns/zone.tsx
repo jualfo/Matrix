@@ -16,7 +16,7 @@ const TONE: Record<string, "info" | "success" | "warning" | "neutral" | "danger"
 const HINT: Record<string, string> = { A: "179.66.151.124", AAAA: "2001:db8::1", CNAME: "destino.com", MX: "mx.servidor.com", TXT: "v=spf1 include:… ~all", SRV: "destino.com", CAA: '0 issue "letsencrypt.org"' };
 const ttlLabel = (s: number) => (s >= 86400 ? `${s / 86400} d` : s >= 3600 ? `${s / 3600} h` : `${s / 60} min`);
 
-function RecordForm({ domainId, rec, onDone }: { domainId: string; rec?: Rec; onDone?: () => void }) {
+function RecordForm({ domainId, rec, onDone, defaultName }: { domainId: string; rec?: Rec; onDone?: () => void; defaultName?: string }) {
   const [state, action] = useActionState<DnsState, FormData>(saveDnsRecord, undefined);
   const [type, setType] = useState(rec?.type ?? "A");
   useEffect(() => {
@@ -32,7 +32,7 @@ function RecordForm({ domainId, rec, onDone }: { domainId: string; rec?: Rec; on
             <option key={t}>{t}</option>
           ))}
         </Select>
-        <Input name="name" defaultValue={rec?.name ?? ""} placeholder="@ o www" aria-label="Nombre" className="font-mono" />
+        <Input name="name" defaultValue={rec?.name ?? defaultName ?? ""} placeholder="@ o www" aria-label="Nombre" className="font-mono" />
         <Input name="data" defaultValue={rec?.data ?? ""} placeholder={HINT[type]} aria-label="Valor" required className="font-mono" />
         <Select name="ttl" defaultValue={String(rec?.ttl ?? 3600)} aria-label="TTL">
           {[600, 1800, 3600, 14400, 43200, 86400].map((t) => (
@@ -103,7 +103,7 @@ function RestoreButton({ domainId, index }: { domainId: string; index: number })
   );
 }
 
-export function DnsZone({ domainId, domain, records, history }: { domainId: string; domain: string; records: Rec[]; history: Hist[] }) {
+export function DnsZone({ domainId, domain, records, history, defaultName }: { domainId: string; domain: string; records: Rec[]; history: Hist[]; defaultName?: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
   const shown = filter ? records.filter((r) => r.type === filter) : records;
@@ -131,7 +131,7 @@ export function DnsZone({ domainId, domain, records, history }: { domainId: stri
             <p className="mb-2 flex items-center gap-1.5 text-xs font-medium">
               <Plus className="size-3.5" /> Nuevo registro
             </p>
-            <RecordForm domainId={domainId} />
+            <RecordForm domainId={domainId} defaultName={defaultName} />
           </div>
           <div className="divide-y divide-border rounded-lg border border-border">
             {shown.map((r) =>

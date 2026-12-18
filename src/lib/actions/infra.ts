@@ -102,8 +102,12 @@ export async function saveDomain(_prev: ActionState, form: FormData): Promise<Ac
   let id = String(form.get("id") ?? "");
   try {
     const { user } = await authorize("infra.manage");
-    const { monitor, ...input } = domainInput.parse(Object.fromEntries(form));
+    const { monitor, ...parsed } = domainInput.parse(Object.fromEntries(form));
     const d = db();
+    // Si es un subdominio de un dominio que ya está en Matrix, queda colgado de él.
+    const all = await d.select({ id: schema.domains.id, name: schema.domains.name }).from(schema.domains);
+    const parent = all.filter((x) => x.id !== id && parsed.name.endsWith(`.${x.name}`)).sort((a, b) => b.name.length - a.name.length)[0];
+    const input = { ...parsed, parentId: parent?.id ?? null };
     if (id) await d.update(schema.domains).set(input).where(eq(schema.domains.id, id));
     else {
       id = newId();
@@ -136,6 +140,77 @@ export async function deleteDomain(form: FormData) {
   await recordActivity({ actorId: user.id, verb: "domain.deleted", entityType: "project", entityId: id, summary: `Quitó el dominio ${dom?.name}` });
   revalidatePath("/infra", "layout");
   redirect("/infra/dominios");
+}
+
+/** Asigna al proyecto un dominio que ya está en Matrix. */
+export async function linkDomainToProject(form: FormData) {
+  const { user } = await authorize("infra.manage");
+  const { domainId, projectId } = z.object({ domainId: z.string().min(1), projectId: z.string().min(1) }).parse(Object.fromEntries(form));
+  const [dom] = await db().select().from(schema.domains).where(eq(schema.domains.id, domainId)).limit(1);
+  if (!dom) return;
+  await db().update(schema.domains).set({ projectId }).where(eq(schema.domains.id, domainId));
+  await recordActivity({ actorId: user.id, verb: "domain.linked", entityType: "project", projectId, entityId: domainId, summary: `Vinculó ${dom.name} al proyecto` });
+  revalidatePath("/proyectos", "layout");
+  revalidatePath("/infra", "layout");
+  const [p] = await db().select({ slug: schema.projects.slug }).from(schema.projects).where(eq(schema.projects.id, projectId)).limit(1);
+  redirect(p ? `/proyectos/${p.slug}/infra` : `/infra/dominios/${domainId}`);
+}
+
+const subInput = z.object({
+  parentId: z.string().min(1, "Elige el dominio"),
+  label: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.string().regex(/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/, "Subdominio no válido (letras, números y guiones)")),
+  projectId: opt(26),
+  serverId: opt(26),
+  dns: z.string().optional(),
+  monitor: z.string().optional(),
+});
+
+/** Crea un subdominio de un dominio registrado y, si se pide, su registro A en GoDaddy. */
+export async function createSubdomain(_prev: ActionState, form: FormData): Promise<ActionState> {
+  let id = "";
+  try {
+    const { user } = await authorize("infra.manage");
+    const input = subInput.parse(Object.fromEntries(form));
+    const d = db();
+    const [parent] = await d.select().from(schema.domains).where(eq(schema.domains.id, input.parentId)).limit(1);
+    if (!parent) return { error: "Ese dominio ya no está en Matrix." };
+    const root = parent.parentId ? (await d.select().from(schema.domains).where(eq(schema.domains.id, parent.parentId)).limit(1))[0] ?? parent : parent;
+    const name = `${input.label}.${parent.name}`;
+    const [dup] = await d.select({ id: schema.domains.id }).from(schema.domains).where(eq(schema.domains.name, name)).limit(1);
+    if (dup) return { error: `${name} ya está en Matrix.` };
+    let dnsNote = "";
+    if (input.dns === "on") {
+      const [srv] = input.serverId ? await d.select().from(schema.servers).where(eq(schema.servers.id, input.serverId)).limit(1) : [];
+      if (!srv || !/^\d+\.\d+\.\d+\.\d+$/.test(srv.host)) return { error: "Para crear el registro DNS elige un servidor con IP." };
+      const { listRecords, replaceSet, cleanRecord } = await import("@/lib/dns/godaddy");
+      const { pushHistory } = await import("@/lib/dns/history");
+      const rel = name.slice(0, -(root.name.length + 1));
+      const current = await listRecords(root.name);
+      if (current.some((r) => r.name === rel && r.type === "CNAME")) return { error: `${name} ya tiene un CNAME en GoDaddy; edítalo desde la zona DNS.` };
+      const same = current.filter((r) => r.type === "A" && r.name === rel);
+      if (!same.some((r) => r.data === srv.host)) {
+        await pushHistory(root.id, { at: new Date().toISOString(), by: user.name ?? user.email, action: `Añadió A ${rel} (subdominio)`, records: current });
+        await replaceSet(root.name, "A", rel, [{ data: srv.host, ttl: 3600 }].map((r) => cleanRecord({ type: "A", name: rel, ...r })));
+        dnsNote = ` y su registro A → ${srv.host}`;
+      }
+    }
+    id = newId();
+    await d.insert(schema.domains).values({ id, name, parentId: root.id, registrar: root.registrar, expiresAt: root.expiresAt, projectId: input.projectId, serverId: input.serverId });
+    if (input.monitor === "on")
+      await d.insert(schema.monitors).values({ id: newId(), name, kind: "http", target: `https://${name}`, projectId: input.projectId, serverId: input.serverId, intervalSec: 300 });
+    await recordActivity({ actorId: user.id, verb: "domain.saved", entityType: "project", projectId: input.projectId, entityId: id, summary: `Creó el subdominio ${name}${dnsNote}` });
+  } catch (err) {
+    if (err instanceof Error && err.constructor.name === "DnsError") return { error: err.message };
+    return toActionError(err);
+  }
+  await checkDomain(id).catch(() => {});
+  revalidatePath("/infra", "layout");
+  revalidatePath("/proyectos", "layout");
+  redirect(`/infra/dominios/${id}`);
 }
 
 const monitorInput = z.object({

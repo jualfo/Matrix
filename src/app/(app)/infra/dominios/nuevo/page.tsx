@@ -1,20 +1,21 @@
 import { requireUser } from "@/lib/auth";
 import { infraLookups } from "@/lib/infra/queries";
+import { godaddyStatus } from "@/lib/dns/godaddy";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
-import { DomainForm } from "@/components/infra/forms";
+import { AddDomain } from "@/components/infra/add-domain";
 
-export const metadata = { title: "Nuevo dominio" };
+export const metadata = { title: "Añadir dominio" };
 
 export default async function NewDomainPage({ searchParams }: { searchParams: Promise<{ proyecto?: string }> }) {
   await requireUser();
-  const lookups = await infraLookups();
+  const [lookups, gd] = await Promise.all([infraLookups(), godaddyStatus()]);
   return (
     <>
-      <PageHeader title="Nuevo dominio" />
+      <PageHeader title="Añadir dominio" />
       <Card>
         <CardContent className="pt-5">
-          <DomainForm lookups={lookups} projectId={(await searchParams).proyecto} />
+          <AddDomain lookups={lookups} projectId={(await searchParams).proyecto} godaddy={gd.connected} />
         </CardContent>
       </Card>
     </>

@@ -33,15 +33,20 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
   }
   const sslDays = d.sslExpiresAt ? daysLeft(d.sslExpiresAt) : null;
   const gd = await godaddyStatus();
+  // Un subdominio se gestiona dentro de la zona de su dominio registrado.
+  const root = d.parentId ? ((await db().select().from(schema.domains).where(eq(schema.domains.id, d.parentId)).limit(1))[0] ?? null) : null;
+  const zoneDomain = root ?? d;
+  const rel = root ? d.name.slice(0, -(root.name.length + 1)) : null;
   let zone: { records: Awaited<ReturnType<typeof listRecords>>; error: null } | { records: null; error: string } | null = null;
   if (gd.connected) {
     try {
-      zone = { records: await listRecords(d.name), error: null };
+      const all = await listRecords(zoneDomain.name);
+      zone = { records: rel ? all.filter((r) => r.name === rel || r.name.endsWith(`.${rel}`)) : all, error: null };
     } catch (e) {
       zone = { records: null, error: e instanceof Error ? e.message : "No se pudo leer la zona" };
     }
   }
-  const history = zone?.records ? await dnsHistory(d.id) : [];
+  const history = zone?.records ? await dnsHistory(zoneDomain.id) : [];
 
   return (
     <>
@@ -66,9 +71,19 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
       />
       {zone?.records && (
         <div className="mb-4">
+          {root && (
+            <p className="mb-2 text-xs text-muted-foreground">
+              Subdominio de{" "}
+              <Link href={`/infra/dominios/${root.id}`} className="underline">
+                {root.name}
+              </Link>
+              : aquí ves y editas solo sus registros dentro de esa zona.
+            </p>
+          )}
           <DnsZone
-            domainId={d.id}
+            domainId={zoneDomain.id}
             domain={d.name}
+            defaultName={rel ?? undefined}
             records={zone.records.map((r) => ({ type: r.type, name: r.name, data: r.data, ttl: r.ttl, priority: r.priority, key: recordKey(r), editable: (DNS_TYPES as readonly string[]).includes(r.type) }))}
             history={history.map((h) => ({ at: h.at, by: h.by, action: h.action, count: h.records.length }))}
           />

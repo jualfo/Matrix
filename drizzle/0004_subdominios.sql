@@ -1,0 +1,1 @@
+ALTER TABLE `domains` ADD `parent_id` varchar(26);

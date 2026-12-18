@@ -334,6 +334,8 @@ export const domains = mysqlTable(
   {
     id: id().primaryKey(),
     name: varchar("name", { length: 253 }).notNull(),
+    /** Si es un subdominio (matrix.juliojimenezdev.com), el dominio registrado del que cuelga. */
+    parentId: varchar("parent_id", { length: 26 }),
     registrar: varchar("registrar", { length: 80 }),
     expiresAt: date("expires_at", { mode: "string" }),
     projectId: varchar("project_id", { length: 26 }),

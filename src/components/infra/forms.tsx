@@ -5,7 +5,11 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import type { Domain, Monitor, Server } from "@/db/schema";
 
-type Lookups = { servers: { id: string; name: string }[]; projects: { id: string; name: string }[] };
+export type Lookups = {
+  servers: { id: string; name: string; host?: string }[];
+  projects: { id: string; name: string }[];
+  domains: { id: string; name: string; parentId: string | null; projectId: string | null; serverId: string | null }[];
+};
 
 export function ServerForm({ server }: { server?: Server }) {
   const [state, action] = useActionState(saveServer, undefined);

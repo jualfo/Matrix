@@ -41,12 +41,17 @@ export default async function DomainsPage() {
         <EmptyState icon={Globe} title="Sin dominios" />
       ) : (
         <Card className="divide-y divide-border">
-          {rows.map(({ d, project, server }) => {
+          {[...rows]
+            .sort((a, b) => {
+              const key = (r: (typeof rows)[number]) => (r.d.parentId ? `${rows.find((x) => x.d.id === r.d.parentId)?.d.name ?? ""}\u0001${r.d.name}` : r.d.name);
+              return key(a).localeCompare(key(b));
+            })
+            .map(({ d, project, server }) => {
             const ssl = d.sslExpiresAt ? daysLeft(d.sslExpiresAt) : null;
             const exp = daysUntil(d.expiresAt);
             return (
               <Link key={d.id} href={`/infra/dominios/${d.id}`} className="grid grid-cols-[1fr_auto] items-center gap-2 p-3 hover:bg-accent/40 sm:grid-cols-[1fr_10rem_10rem_8rem]">
-                <div className="min-w-0">
+                <div className={`min-w-0 ${d.parentId ? "border-l border-border pl-4" : ""}`}>
                   <p className="text-[13px] font-medium">{d.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{[project, server, d.registrar].filter(Boolean).join(" · ") || "—"}</p>
                 </div>

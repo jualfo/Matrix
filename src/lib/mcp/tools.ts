@@ -16,6 +16,8 @@ import { entriesBetween, it1Helper, monthEnd, paymentsBetween } from "@/lib/fina
 import { DNS_TYPES, cleanRecord, listRecords, recordKey, replaceSet, type DnsType } from "@/lib/dns/godaddy";
 import { pushHistory } from "@/lib/dns/history";
 import { findRnc, searchRnc } from "@/lib/dgii/rnc";
+import { alexaSay, callService, haStates } from "@/lib/ha/client";
+import { ALLOWED } from "@/lib/ha/allowed";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -481,6 +483,52 @@ export const TOOLS = [
         .where(and(gte(schema.bookings.startsAt, now), lte(schema.bookings.startsAt, new Date(now.getTime() + a.days * 86400_000)), eq(schema.bookings.status, "confirmed")))
         .orderBy(asc(schema.bookings.startsAt));
       return rows.map(({ b, t }) => ({ type: t, name: b.name, email: b.email, phone: b.phone, when: dt(b.startsAt), notes: b.notes }));
+    },
+  }),
+  // ─── Casa (Home Assistant) ─────────────────────────────────
+  tool({
+    name: "home_states",
+    title: "Estado de la casa",
+    description: "Estados de Home Assistant: luces, enchufes, TV, clima, cerraduras, sensores, personas… Filtra por texto o dominio (light, switch, media_player, sensor…).",
+    input: z.object({ query: z.string().optional(), domain: z.string().optional(), limit: z.number().int().min(1).max(300).default(80) }),
+    run: async (a) => {
+      const q = a.query?.toLowerCase();
+      const rows = (await haStates()).filter(
+        (s) => (!a.domain || s.entity_id.startsWith(`${a.domain}.`)) && (!q || s.entity_id.includes(q) || String(s.attributes.friendly_name ?? "").toLowerCase().includes(q)),
+      );
+      return rows.slice(0, a.limit).map((s) => ({ entity_id: s.entity_id, name: s.attributes.friendly_name, state: s.state, unit: s.attributes.unit_of_measurement, changed: s.last_changed }));
+    },
+  }),
+  tool({
+    name: "home_control",
+    title: "Controlar la casa",
+    description: `Ejecuta una acción de Home Assistant sobre una entidad (encender luz, apagar TV, activar escena…). Permitido: ${Object.entries(ALLOWED)
+      .map(([d, s]) => `${d}.{${s.join(",")}}`)
+      .join("; ")}. Para cerraduras y alarma confirma antes con el usuario.`,
+    write: true,
+    input: z.object({ domain: z.string(), service: z.string(), entity_id: z.string(), data: z.record(z.string(), z.unknown()).optional() }),
+    run: async (a, ctx) => {
+      if (!ALLOWED[a.domain]?.includes(a.service)) return fail(`Acción no permitida: ${a.domain}.${a.service}`);
+      if (!a.entity_id.startsWith(`${a.domain}.`)) return fail("La entidad no corresponde al dominio.");
+      await callService(a.domain, a.service, { ...(a.data ?? {}), entity_id: a.entity_id });
+      await recordActivity({ actorId: ctx.userId, verb: "ha.service", entityType: "settings", summary: `Casa: ${a.domain}.${a.service} ${a.entity_id} (vía Claude)` });
+      return { ok: true };
+    },
+  }),
+  tool({
+    name: "alexa_speak",
+    title: "Hablar por Alexa",
+    description:
+      "Hace que una Alexa diga un mensaje (tts/announce, servicio notify.alexa_media_*) o le da una orden como si se la dijeras (command, con media_player.* del Echo). Se oye en casa: nunca envíes información personal o privada.",
+    write: true,
+    input: z.object({ target: z.string().describe("notify: alexa_media_<nombre>; command: media_player.<echo>"), message: z.string().min(1).max(500), mode: z.enum(["tts", "announce", "command"]).default("tts") }),
+    run: async (a, ctx) => {
+      if (a.mode === "command") {
+        if (!a.target.startsWith("media_player.")) return fail("Para órdenes usa la entidad media_player del Echo.");
+        await callService("media_player", "play_media", { entity_id: a.target, media_content_id: a.message, media_content_type: "custom" });
+      } else await alexaSay(a.target.replace(/^notify\./, ""), a.message, a.mode);
+      await recordActivity({ actorId: ctx.userId, verb: "ha.alexa", entityType: "settings", summary: `Alexa (vía Claude): ${a.message.slice(0, 120)}` });
+      return { ok: true };
     },
   }),
 ] as const;

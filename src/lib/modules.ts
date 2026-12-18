@@ -16,6 +16,7 @@ import {
   Settings,
   Users,
   CalendarClock,
+  House,
   type LucideIcon,
 } from "lucide-react";
 
@@ -250,6 +251,22 @@ export const MODULES: MatrixModule[] = [
     group: "money",
     description: "Market terminal",
     sections: soon("mercado", ["Terminal", "Watchlist", "Alertas", "Noticias"]),
+  },
+  {
+    id: "casa",
+    label: "Casa",
+    icon: House,
+    href: "/casa",
+    ready: true,
+    phase: 3,
+    group: "main",
+    description: "Home Assistant: luces, TV, Alexa, escenas, automatizaciones y sensores",
+    sections: [
+      { label: "Dispositivos", href: "/casa" },
+      { label: "Alexa", href: "/casa/alexa" },
+      { label: "Escenas y automatizaciones", href: "/casa/automatizaciones" },
+      { label: "Conexión", href: "/casa/conexion" },
+    ],
   },
   {
     id: "musica",

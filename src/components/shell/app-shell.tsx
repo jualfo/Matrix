@@ -11,6 +11,7 @@ import { Kbd } from "@/components/ui/badge";
 import { CommandPalette, type PaletteProject } from "./command-palette";
 import { UserMenu } from "./user-menu";
 import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
+import { YtProvider } from "@/components/music/yt-dock";
 
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
@@ -158,11 +159,13 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
               )}
             </Link>
           </header>
-          <TerminalProvider servers={servers} enabled={terminal}>
-            <main className="h-full overflow-y-auto">
-              {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
-            </main>
-          </TerminalProvider>
+          <YtProvider>
+            <TerminalProvider servers={servers} enabled={terminal}>
+              <main className="h-full overflow-y-auto">
+                {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
+              </main>
+            </TerminalProvider>
+          </YtProvider>
         </div>
       </div>
       {mobileOpen && (

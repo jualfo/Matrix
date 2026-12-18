@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
   url.searchParams.set("prompt", "consent select_account");
   url.searchParams.set("include_granted_scopes", "true");
   const back = req.nextUrl.searchParams.get("back") ?? "/correo/cuentas";
-  await saveOAuthState("google", state, verifier, { mode: "connect", back });
+  const purpose = back.startsWith("/musica") ? "youtube" : "mail";
+  await saveOAuthState("google", state, verifier, { mode: "connect", back, purpose });
   return NextResponse.redirect(url);
 }

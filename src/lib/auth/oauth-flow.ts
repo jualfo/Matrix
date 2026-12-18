@@ -10,7 +10,7 @@ const COOKIE_OPTS = () => ({
   maxAge: 60 * 10,
 });
 
-export type OAuthIntent = { mode: "login" | "connect"; back?: string };
+export type OAuthIntent = { mode: "login" | "connect"; back?: string; purpose?: "mail" | "youtube" };
 
 export async function saveOAuthState(provider: string, state: string, verifier?: string, intent: OAuthIntent = { mode: "login" }) {
   const c = await cookies();

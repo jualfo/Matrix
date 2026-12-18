@@ -12,11 +12,15 @@ export default async function MusicPage() {
   if (!acc)
     return (
       <>
-        <PageHeader title="Música" />
+        <PageHeader title="Spotify" />
         <p className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
-          Conecta tu Spotify en{" "}
+          Spotify exige Premium para conectarse.{" "}
+          <Link href="/musica/youtube" className="text-foreground underline">
+            Usa YouTube Music
+          </Link>{" "}
+          (gratis) o conecta Spotify en{" "}
           <Link href="/musica/conexion" className="text-foreground underline">
-            Música › Conexión
+            Conexión
           </Link>
           .
         </p>

@@ -39,6 +39,10 @@ export async function GET(req: NextRequest) {
         refreshToken: tokens.hasRefreshToken() ? tokens.refreshToken() : null,
         expiresAt: tokens.accessTokenExpiresAt(),
       });
+      if (saved.intent.purpose === "youtube") {
+        await recordActivity({ actorId: s.user.id, verb: "integration.google", entityType: "settings", summary: `Conectó YouTube (${email})` });
+        return back(saved.intent.back, "conectado=youtube");
+      }
       const d = db();
       const [acc] = await d
         .select()

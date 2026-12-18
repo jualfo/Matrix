@@ -275,16 +275,17 @@ export const MODULES: MatrixModule[] = [
     id: "musica",
     label: "Música",
     icon: Music2,
-    href: "/musica",
+    href: "/musica/youtube",
     ready: true,
     phase: 4,
     group: "main",
-    description: "Spotify: lo que suena, playlists, búsqueda y control de tus dispositivos",
+    description: "YouTube Music (gratis) y Spotify",
     sections: [
-      { label: "Reproductor", href: "/musica" },
-      { label: "Playlists", href: "/musica/playlists" },
-      { label: "Buscar", href: "/musica/buscar" },
-      { label: "Conexión", href: "/musica/conexion" },
+      { label: "YouTube Music", href: "/musica/youtube" },
+      { label: "Spotify", href: "/musica" },
+      { label: "Playlists de Spotify", href: "/musica/playlists" },
+      { label: "Buscar en Spotify", href: "/musica/buscar" },
+      { label: "Conexión con Spotify", href: "/musica/conexion" },
     ],
   },
   {
@@ -352,5 +353,5 @@ export function moduleForPath(pathname: string): MatrixModule {
     return moduleById(id) ?? MODULES[0];
   }
   const first = "/" + (pathname.split("/")[1] ?? "");
-  return MODULES.find((m) => m.href !== "/" && m.href === first) ?? MODULES[0];
+  return MODULES.find((m) => m.href !== "/" && "/" + (m.href.split("/")[1] ?? "") === first) ?? MODULES[0];
 }

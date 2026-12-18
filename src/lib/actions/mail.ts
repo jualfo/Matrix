@@ -1,4 +1,5 @@
 "use server";
+import { renderMail } from "@/lib/mail/compose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -123,6 +124,7 @@ const composeInput = z.object({
   to: z.string().trim().min(3, "¿A quién se lo envías?"),
   cc: z.string().trim().optional(),
   subject: z.string().trim().max(300).default(""),
+  html: z.string().max(800_000).optional(),
   body: z.string().max(200_000).default(""),
   inReplyTo: z.string().optional(),
   references: z.string().optional(),
@@ -136,15 +138,13 @@ export async function sendComposed(_prev: ActionState, form: FormData): Promise<
     const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
     if (files.reduce((n, f) => n + f.size, 0) > 20 * 1024 * 1024) return { error: "Los adjuntos pasan de 20 MB." };
     const acc = await mailAccount(user.id, input.accountId);
-    const body = acc.signature ? `${input.body}\n\n--\n${acc.signature}` : input.body;
     await sendMail(
       user.id,
       {
         to: input.to,
         cc: input.cc || undefined,
         subject: input.subject || "(sin asunto)",
-        text: body,
-        html: `<div style="font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;white-space:pre-wrap">${escapeHtml(body)}</div>`,
+        ...renderMail(input.body, input.html, acc.signature),
         inReplyTo: input.inReplyTo || undefined,
         references: input.references || undefined,
         threadId: input.threadId || undefined,
@@ -159,10 +159,6 @@ export async function sendComposed(_prev: ActionState, form: FormData): Promise<
     if (err instanceof Error && !(err instanceof z.ZodError) && !("digest" in err)) return { error: err.message };
     return toActionError(err);
   }
-}
-
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 export type BulkMailAction = "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "inbox";

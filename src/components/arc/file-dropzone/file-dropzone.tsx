@@ -193,7 +193,7 @@ function FileRow({ item, reduce, delay, fresh, canRetry, onRemove, onRetry, remo
             <button type="button" className={styles.retry} onClick={onRetry} aria-label={`Retry ${item.name}`} title="Reintentar"><RotateCw size={14} strokeWidth={2} aria-hidden="true" /><span className={styles.retryLabel}>Reintentar</span></button>
           </motion.span>
         </motion.span>}</AnimatePresence>
-        <button ref={removeRef} type="button" className={styles.remove} onClick={onRemove} aria-label={`Remove ${item.name}`} title="Quitar"><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+        <button ref={removeRef} type="button" className={styles.remove} onClick={onRemove} aria-label={`Quitar ${item.name}`} title="Quitar"><X size={16} strokeWidth={1.75} aria-hidden="true" /></button>
       </span>
     </motion.div>
   </motion.li>;
@@ -317,7 +317,7 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
     });
     const rejected = matching.length !== list.length;
     const overflow = fresh.length > added.length;
-    setError(rejected ? (list.length - matching.length === 1 && list.length === 1 ? `${list[0]!.name} is not an accepted file type.` : "Some files were not added because their type is not accepted.") : overflow ? `You can add up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}.` : "");
+    setError(rejected ? (list.length - matching.length === 1 && list.length === 1 ? `${list[0]!.name} is not an accepted file type.` : "Some files were not added because their type is not accepted.") : overflow ? `Puedes añadir hasta ${maxFiles} ${maxFiles === 1 ? "archivo" : "archivos"}.` : "");
     if (rejected || overflow) shakeZone();
     if (!added.length) return;
     if (!multiple) { controllers.current.forEach(controller => controller.abort()); controllers.current.clear(); }
@@ -392,7 +392,7 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
     return () => document.removeEventListener("paste", onPaste);
   }, [pasteArmed]);
 
-  const carriesFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Archivos");
+  const carriesFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
   const dropCopy = dropLabel ?? (onUpload ? "Drop to upload" : multiple ? "Drop to add files" : "Drop to add the file");
   const noteCopy = note ?? (accept ? `Accepted: ${accept}` : `Up to ${maxFiles} ${maxFiles === 1 ? "file" : "files"}`);
   // Slots open and fold their own height, so the prompt changes shape on a spring instead of in one frame.

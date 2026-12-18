@@ -1,9 +1,12 @@
 "use client";
-import { useActionState, useState } from "react";
-import { Check, Paperclip, Send } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Send, Undo2 } from "lucide-react";
 import { sendComposed } from "@/lib/actions/mail";
-import { Input, Select, Textarea } from "@/components/ui/input";
-import { SubmitButton } from "@/components/ui/submit";
+import { Input, Select } from "@/components/ui/input";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { Button } from "@/components/ui/button";
+import { FileDropzone } from "@/components/arc/file-dropzone/file-dropzone";
+import { RichTextEditor, type RichTextEditorHandle } from "@/components/arc/rich-text-editor/rich-text-editor";
 
 export type ComposerDefaults = {
   accountId?: string;
@@ -16,62 +19,154 @@ export type ComposerDefaults = {
   threadId?: string;
 };
 
-export function Composer({ accounts, defaults = {} }: { accounts: { id: string; email: string; label: string; isDefault: boolean }[]; defaults?: ComposerDefaults }) {
-  const [state, action] = useActionState(sendComposed, undefined);
-  const [files, setFiles] = useState<string[]>([]);
-  const [showCc, setShowCc] = useState(!!defaults.cc);
-  if (state?.ok) {
-    return (
-      <p className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
-        <Check className="size-4" /> Enviado.
-      </p>
-    );
+type Props = {
+  accounts: { id: string; email: string; label: string; isDefault: boolean }[];
+  defaults: ComposerDefaults;
+  draftKey: string;
+};
+type Draft = { accountId: string; to: string; cc: string; subject: string; html: string; attachments: string[] };
+
+const subscribe = () => () => {};
+export function Composer(props: Props) {
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
+  const [version, setVersion] = useState(0);
+  return ready ? <MessageForm key={version} {...props} reset={() => setVersion(v => v + 1)} /> : <p role="status">Preparando editor…</p>;
+}
+
+function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: () => void }) {
+  const [discard, setDiscard] = useState(false);
+  const [draft] = useState<Draft | null>(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+      if (saved && accounts.some(a => a.id === saved.accountId) &&
+          ["to", "cc", "subject", "html"].every(k => typeof saved[k] === "string") &&
+          Array.isArray(saved.attachments) && saved.attachments.every((n: unknown) => typeof n === "string")) {
+        return saved;
+      }
+    } catch { /* El navegador puede bloquear el almacenamiento. */ }
+    return null;
+  });
+  const [fields, setFields] = useState({
+    accountId: draft?.accountId ?? defaults.accountId ?? accounts.find(a => a.isDefault)?.id ?? accounts[0].id,
+    to: draft?.to ?? defaults.to ?? "",
+    cc: draft?.cc ?? defaults.cc ?? "",
+    subject: draft?.subject ?? defaults.subject ?? "",
+  });
+  const [showCc, setShowCc] = useState(!!fields.cc);
+  const [files, setFiles] = useState<File[]>([]);
+  const [missing, setMissing] = useState<string[]>(draft?.attachments ?? []);
+  const [notice, setNotice] = useState(draft ? "Borrador recuperado" : "");
+  const [error, setError] = useState("");
+  const [phase, setPhase] = useState<"edit" | "waiting" | "sending" | "sent">("edit");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const editor = useRef<RichTextEditorHandle>(null);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  function save(next = fields, attached = files, pending = missing) {
+    if (!mounted.current || !editor.current) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({
+        ...next, html: editor.current.getHTML(), attachments: [...pending, ...attached.map(f => f.name)],
+      }));
+      setNotice("Borrador en esta pestaña · sin archivos");
+    } catch { setNotice("No se pudo guardar el borrador"); }
   }
-  const defaultAccount = defaults.accountId ?? accounts.find((a) => a.isDefault)?.id ?? accounts[0]?.id;
+  function update(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    const next = { ...fields, [event.target.name]: event.target.value };
+    setFields(next);
+    save(next);
+  }
+  const invalid = files.some(f => !f.size) ? "Quita los archivos vacíos." :
+    files.reduce((sum, f) => sum + f.size, 0) > 20 * 1024 * 1024 ? "Los adjuntos superan los 20 MB." : "";
+  function queue(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (phase !== "edit" || timer.current || invalid || missing.length || !editor.current) return;
+    const data = new FormData(event.currentTarget);
+    data.set("body", editor.current.getText());
+    data.set("html", editor.current.getHTML());
+    if (fields.accountId === defaults.accountId) {
+      for (const key of ["inReplyTo", "references", "threadId"] as const) {
+        if (defaults[key]) data.set(key, defaults[key]);
+      }
+    }
+    files.forEach(f => data.append("files", f));
+    setError("");
+    setPhase("waiting");
+    timer.current = setTimeout(async () => {
+      timer.current = null;
+      setPhase("sending");
+      try {
+        const result = await sendComposed(undefined, data);
+        if (result?.ok) {
+          try { sessionStorage.removeItem(draftKey); } catch { /* Almacenamiento bloqueado. */ }
+          setPhase("sent");
+          return;
+        }
+        setError(Object.values(result?.fieldErrors ?? {})[0] || result?.error || "No se pudo enviar.");
+      } catch { setError("No se pudo confirmar el envío. Revisa Enviados antes de reintentar."); }
+      setPhase("edit");
+    }, 5000);
+  }
+  if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> Correo enviado.</p>;
+  const locked = phase !== "edit";
+  const initial = (defaults.body ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", "<br>");
   return (
-    <form action={action} className="grid gap-2">
-      {defaults.inReplyTo && <input type="hidden" name="inReplyTo" value={defaults.inReplyTo} />}
-      {defaults.references && <input type="hidden" name="references" value={defaults.references} />}
-      {defaults.threadId && <input type="hidden" name="threadId" value={defaults.threadId} />}
-      <div className="grid grid-cols-[4rem_1fr] items-center gap-2">
-        <span className="text-xs text-muted-foreground">De</span>
-        <Select name="accountId" defaultValue={defaultAccount}>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.label} · {a.email}
-            </option>
-          ))}
-        </Select>
-        <span className="text-xs text-muted-foreground">Para</span>
-        <div className="flex gap-2">
-          <Input name="to" defaultValue={defaults.to} required placeholder="correo@ejemplo.com, otro@ejemplo.com" />
-          {!showCc && (
-            <button type="button" onClick={() => setShowCc(true)} className="text-xs text-muted-foreground hover:text-foreground">
-              CC
-            </button>
-          )}
+    <div className="grid min-w-0 grid-cols-1 gap-3">
+      <div inert={locked} className="grid min-w-0 grid-cols-1 gap-3">
+        <form id="mail-compose" onSubmit={queue} className="grid grid-cols-[3.25rem_minmax(0,1fr)] items-center gap-2 text-xs text-muted-foreground [&_input]:min-w-0 [&_input]:text-foreground">
+          <label htmlFor="sender">De</label>
+          <Select id="sender" className="min-w-0 truncate text-foreground" name="accountId" value={fields.accountId} onChange={update}>
+            {accounts.map(a => <option key={a.id} value={a.id}>{a.label} · {a.email}</option>)}
+          </Select>
+          <label htmlFor="recipient">Para</label>
+          <div className="flex min-w-0 gap-1">
+            <Input id="recipient" name="to" value={fields.to} onChange={update} required minLength={3} placeholder="correo@ejemplo.com" />
+            {!showCc && <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => setShowCc(true)}>CC</Button>}
+          </div>
+          {showCc && <><label htmlFor="copy">CC</label><Input id="copy" name="cc" value={fields.cc} onChange={update} /></>}
+          <label htmlFor="subject">Asunto</label>
+          <Input id="subject" name="subject" value={fields.subject} onChange={update} maxLength={300} />
+        </form>
+        <div className="min-w-0 rounded-xl border border-border p-3 focus-within:border-ring">
+          <RichTextEditor ref={editor} defaultValue={draft?.html ?? initial} onChange={() => save()}
+            aria-label="Mensaje" placeholder="Escribe tu mensaje…" blockHint="Escribe / para insertar un bloque" />
         </div>
-        {showCc && (
-          <>
-            <span className="text-xs text-muted-foreground">CC</span>
-            <Input name="cc" defaultValue={defaults.cc} />
-          </>
-        )}
-        <span className="text-xs text-muted-foreground">Asunto</span>
-        <Input name="subject" defaultValue={defaults.subject} />
+        <FileDropzone label="Adjuntar archivos" description="Arrastra o toca para elegir" dropLabel="Suelta aquí"
+          maxFiles={20} note="Hasta 20 archivos · 20 MB en total" onFilesChange={next => {
+            setFiles(next);
+            const pending = missing.filter(name => !next.some(f => f.name === name));
+            setMissing(pending);
+            save(fields, next, pending);
+          }} />
+        {!!missing.length && <div className="text-sm [overflow-wrap:anywhere]">
+          Vuelve a adjuntar {missing.join(", ")}.
+          <Button type="button" variant="link" onClick={() => { setMissing([]); save(fields, files, []); }}>Omitir pendientes</Button>
+        </div>}
       </div>
-      <Textarea name="body" defaultValue={defaults.body} rows={12} className="font-sans" placeholder="Escribe tu mensaje…" />
-      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
-      <div className="flex items-center gap-2">
-        <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent">
-          <Paperclip className="size-3.5" /> Adjuntar
-          <input type="file" name="files" multiple className="sr-only" onChange={(e) => setFiles(Array.from(e.target.files ?? []).map((f) => f.name))} />
-        </label>
-        <span className="truncate text-xs text-muted-foreground">{files.join(", ")}</span>
-        <SubmitButton className="ml-auto">
-          <Send /> Enviar
-        </SubmitButton>
+      {(invalid || error) && <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{invalid || error}</p>}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <span role="status" className="mr-auto text-xs text-muted-foreground">{phase === "waiting" ? "Se enviará en 5 segundos" : notice}</span>
+        {!locked && notice && <Button variant="ghost" type="button" onClick={() => setDiscard(true)}>Descartar</Button>}
+        <ConfirmDelete open={discard} title="¿Descartar este borrador?" onClose={() => setDiscard(false)} onConfirm={() => {
+          try { sessionStorage.removeItem(draftKey); } catch { setError("No se pudo descartar el borrador."); return; }
+          reset();
+        }} />
+        {phase === "waiting" ?
+          <Button type="button" variant="outline" onClick={() => {
+            if (!timer.current) return;
+            clearTimeout(timer.current);
+            timer.current = null;
+            setPhase("edit");
+          }}><Undo2 /> Deshacer</Button> :
+          <Button form="mail-compose" type="submit" disabled={locked || !!invalid || !!missing.length}><Send /> {locked ? "Enviando…" : "Enviar"}</Button>}
       </div>
-    </form>
+    </div>
   );
 }

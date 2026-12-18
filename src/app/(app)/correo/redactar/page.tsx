@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { requireUser } from "@/lib/auth";
 import { MailShell } from "@/components/mail/mail-shell";
 import { unifiedCounts } from "@/lib/mail";
@@ -65,13 +66,14 @@ export default async function ComposePage({
       await p.close?.();
     }
   }
+  const draftKey = createHash("sha256").update(JSON.stringify(["matrix-mail", user.id, sp.reply, sp.todos, sp.reenviar, sp.to, sp.subject, sp.body])).digest("hex");
   return (
     <MailShell accounts={accounts} counts={counts}>
     <div className="mx-auto max-w-4xl">
       <PageHeader title={sp.reply ? "Responder" : sp.reenviar ? "Reenviar" : "Nuevo correo"} />
       <Card>
         <CardContent className="pt-4">
-          <Composer accounts={accounts.map((a) => ({ id: a.id, email: a.email, label: a.label, isDefault: a.isDefault }))} defaults={defaults} />
+          <Composer key={draftKey} draftKey={draftKey} accounts={accounts.map((a) => ({ id: a.id, email: a.email, label: a.label, isDefault: a.isDefault }))} defaults={defaults} />
         </CardContent>
       </Card>
     </div>

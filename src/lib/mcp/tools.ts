@@ -19,6 +19,9 @@ import { findRnc, searchRnc } from "@/lib/dgii/rnc";
 import { alexaSay, callService, haStates } from "@/lib/ha/client";
 import { ALLOWED } from "@/lib/ha/allowed";
 import { planQuotas } from "@/lib/ai/quota";
+import { getQuotes } from "@/lib/market/data";
+import { portfolio, watchlist } from "@/lib/market/portfolio";
+import { MARKET_KINDS } from "@/db/schema";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -492,6 +495,39 @@ export const TOOLS = [
     description: "Cuánto llevas gastado de tus planes de Claude (sesión de 5 h y semana) y ChatGPT/Codex, y cuándo se reinician.",
     input: z.object({}),
     run: async () => planQuotas(true),
+  }),
+  // ─── Mercado ───────────────────────────────────────────────
+  tool({
+    name: "market_quotes",
+    title: "Cotizaciones",
+    description: "Precios actuales (con unos minutos de retraso). Sin símbolos devuelve la watchlist. kind: stock, etf, crypto (BTC, ETH…), forex (USD/DOP, EUR/USD) o future (ES, NQ, CL, GC; vía su ETF).",
+    input: z.object({ symbols: z.array(z.object({ symbol: z.string(), kind: z.enum(MARKET_KINDS) })).max(20).optional() }),
+    run: async (a, ctx) => {
+      const items = a.symbols?.length ? a.symbols : (await watchlist(ctx.userId)).map((w) => ({ symbol: w.symbol, kind: w.kind, name: w.name }));
+      return (await getQuotes(items)).map((q) => ({ symbol: q.symbol, kind: q.kind, name: q.name, price: q.price, changePct: q.changePct, currency: q.currency, via: q.via, error: q.error }));
+    },
+  }),
+  tool({
+    name: "portfolio_summary",
+    title: "Mi cartera",
+    description: "Valor de la cartera manual con precios actuales: total en USD y RD$, ganancia de hoy y total, por posición.",
+    input: z.object({}),
+    run: async (_a, ctx) => {
+      const p = await portfolio(ctx.userId);
+      return { total: p.total, usdDop: p.usdDop, allocation: p.allocation, positions: p.rows.map((r) => ({ symbol: r.symbol, kind: r.kind, quantity: r.quantity, avgCost: r.avgCost, price: r.price, valueUsd: r.value, pnlUsd: r.pnl, pnlPct: r.pnlPct, dayUsd: r.dayChange })) };
+    },
+  }),
+  tool({
+    name: "market_alert_create",
+    title: "Crear alerta de precio",
+    description: "Avisa (en las alertas de Matrix, que Claude puede leer) cuando un símbolo suba o baje de un precio. Se revisa cada 5 min y salta una vez.",
+    write: true,
+    input: z.object({ symbol: z.string().min(1), kind: z.enum(MARKET_KINDS), op: z.enum(["above", "below"]), price: z.number().positive(), note: z.string().max(200).optional() }),
+    run: async (a, ctx) => {
+      const id = newId();
+      await db().insert(schema.marketAlerts).values({ id, userId: ctx.userId, symbol: a.symbol.toUpperCase(), kind: a.kind, op: a.op, price: a.price, note: a.note ?? null });
+      return { id, ok: true };
+    },
   }),
   // ─── Casa (Home Assistant) ─────────────────────────────────
   tool({

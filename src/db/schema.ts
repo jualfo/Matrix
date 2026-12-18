@@ -854,3 +854,51 @@ export type AiMessage = typeof aiMessages.$inferSelect;
 export type FinanceEntry = typeof financeEntries.$inferSelect;
 export type BookingType = typeof bookingTypes.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
+
+// ─── Fase 4: Mercado ──────────────────────────────────────────────
+/** stock y etf por Twelve Data; crypto por CoinGecko (id: bitcoin); forex como USD/DOP. */
+export const MARKET_KINDS = ["stock", "etf", "crypto", "forex", "future"] as const;
+export type MarketKind = (typeof MARKET_KINDS)[number];
+
+export const marketWatchlist = mysqlTable(
+  "market_watchlist",
+  {
+    id: id().primaryKey(),
+    userId: id("user_id").notNull(),
+    symbol: varchar("symbol", { length: 40 }).notNull(),
+    kind: mysqlEnum("kind", MARKET_KINDS).notNull().default("stock"),
+    name: varchar("name", { length: 120 }),
+    position: int("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("market_watch_uq").on(t.userId, t.kind, t.symbol)],
+);
+
+export const marketHoldings = mysqlTable("market_holdings", {
+  id: id().primaryKey(),
+  userId: id("user_id").notNull(),
+  symbol: varchar("symbol", { length: 40 }).notNull(),
+  kind: mysqlEnum("kind", MARKET_KINDS).notNull().default("stock"),
+  name: varchar("name", { length: 120 }),
+  quantity: decimal("quantity", { precision: 20, scale: 8, mode: "number" }).notNull(),
+  avgCost: decimal("avg_cost", { precision: 18, scale: 6, mode: "number" }).notNull(),
+  currency: varchar("currency", { length: 3 }).notNull().default("USD"),
+  account: varchar("account", { length: 80 }),
+  notes: varchar("notes", { length: 500 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const marketAlerts = mysqlTable("market_alerts", {
+  id: id().primaryKey(),
+  userId: id("user_id").notNull(),
+  symbol: varchar("symbol", { length: 40 }).notNull(),
+  kind: mysqlEnum("kind", MARKET_KINDS).notNull().default("stock"),
+  op: mysqlEnum("op", ["above", "below"]).notNull(),
+  price: decimal("price", { precision: 18, scale: 6, mode: "number" }).notNull(),
+  note: varchar("note", { length: 200 }),
+  active: boolean("active").notNull().default(true),
+  triggeredAt: datetime("triggered_at", { mode: "date" }),
+  createdAt: createdAt(),
+});
+export type MarketHolding = typeof marketHoldings.$inferSelect;

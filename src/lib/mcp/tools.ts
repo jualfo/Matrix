@@ -22,6 +22,7 @@ import { planQuotas } from "@/lib/ai/quota";
 import { getQuotes } from "@/lib/market/data";
 import { portfolio, watchlist } from "@/lib/market/portfolio";
 import { MARKET_KINDS } from "@/db/schema";
+import { sp, type SpPlayback } from "@/lib/spotify";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -527,6 +528,64 @@ export const TOOLS = [
       const id = newId();
       await db().insert(schema.marketAlerts).values({ id, userId: ctx.userId, symbol: a.symbol.toUpperCase(), kind: a.kind, op: a.op, price: a.price, note: a.note ?? null });
       return { id, ok: true };
+    },
+  }),
+  // ─── Música (Spotify) ──────────────────────────────────────
+  tool({
+    name: "music_now_playing",
+    title: "Qué suena",
+    description: "Lo que suena ahora en Spotify, en qué dispositivo, y los dispositivos disponibles.",
+    input: z.object({}),
+    run: async (_a, ctx) => {
+      const [pb, dv] = await Promise.all([sp<SpPlayback>(ctx.userId, "/me/player"), sp<{ devices: { id: string; name: string; type: string; is_active: boolean }[] }>(ctx.userId, "/me/player/devices")]);
+      return {
+        playing: pb?.is_playing ?? false,
+        track: pb?.item ? { name: pb.item.name, artists: pb.item.artists.map((x) => x.name).join(", "), album: pb.item.album.name } : null,
+        device: pb?.device?.name ?? null,
+        devices: dv?.devices.map((d) => ({ id: d.id, name: d.name, type: d.type, active: d.is_active })) ?? [],
+      };
+    },
+  }),
+  tool({
+    name: "music_play",
+    title: "Poner música",
+    description: "Busca en Spotify y reproduce: una canción, artista, álbum o playlist (type). Sin query, reanuda. Opcional: en qué dispositivo (id de music_now_playing). Requiere Premium.",
+    write: true,
+    input: z.object({ query: z.string().max(200).optional(), type: z.enum(["track", "artist", "album", "playlist"]).default("track"), deviceId: z.string().optional() }),
+    run: async (a, ctx) => {
+      const dev = a.deviceId ? `?device_id=${encodeURIComponent(a.deviceId)}` : "";
+      if (!a.query) {
+        await sp(ctx.userId, `/me/player/play${dev}`, { method: "PUT", body: "{}" });
+        return { resumed: true };
+      }
+      const r = await sp<Record<string, { items: ({ uri: string; name: string } | null)[] }>>(ctx.userId, `/search?q=${encodeURIComponent(a.query)}&type=${a.type}&limit=1&market=from_token`);
+      const hit = r?.[`${a.type}s`]?.items?.find(Boolean);
+      if (!hit) return fail(`No encontré «${a.query}» en Spotify.`);
+      await sp(ctx.userId, `/me/player/play${dev}`, { method: "PUT", body: JSON.stringify(a.type === "track" ? { uris: [hit.uri] } : { context_uri: hit.uri }) });
+      return { playing: hit.name };
+    },
+  }),
+  tool({
+    name: "music_control",
+    title: "Controlar la música",
+    description: "pause, next, previous, volume (0-100), shuffle on/off, o pasar la reproducción a otro dispositivo (transfer con deviceId). Requiere Premium.",
+    write: true,
+    input: z.object({ action: z.enum(["pause", "resume", "next", "previous", "volume", "shuffle_on", "shuffle_off", "transfer"]), volume: z.number().int().min(0).max(100).optional(), deviceId: z.string().optional() }),
+    run: async (a, ctx) => {
+      const map: Record<string, [string, string, string?]> = {
+        pause: ["/me/player/pause", "PUT"],
+        resume: ["/me/player/play", "PUT", "{}"],
+        next: ["/me/player/next", "POST"],
+        previous: ["/me/player/previous", "POST"],
+        shuffle_on: ["/me/player/shuffle?state=true", "PUT"],
+        shuffle_off: ["/me/player/shuffle?state=false", "PUT"],
+        volume: [`/me/player/volume?volume_percent=${a.volume ?? 50}`, "PUT"],
+        transfer: ["/me/player", "PUT", JSON.stringify({ device_ids: [a.deviceId], play: true })],
+      };
+      if (a.action === "transfer" && !a.deviceId) return fail("Indica el deviceId (de music_now_playing).");
+      const [path, method, body] = map[a.action];
+      await sp(ctx.userId, path, { method, body });
+      return { ok: true };
     },
   }),
   // ─── Casa (Home Assistant) ─────────────────────────────────

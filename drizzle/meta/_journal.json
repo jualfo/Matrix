@@ -57,6 +57,13 @@
       "when": 1797595122561,
       "tag": "0007_mercado",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797595503508,
+      "tag": "0008_spotify",
+      "breakpoints": true
     }
   ]
 }

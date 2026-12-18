@@ -231,7 +231,7 @@ export const integrations = mysqlTable(
   {
     id: id().primaryKey(),
     userId: id("user_id").notNull(),
-    provider: mysqlEnum("provider", ["google", "github"]).notNull(),
+    provider: mysqlEnum("provider", ["google", "github", "spotify"]).notNull(),
     account: varchar("account", { length: 255 }).notNull(),
     scopes: text("scopes").notNull(),
     accessToken: text("access_token").notNull(),

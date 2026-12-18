@@ -40,9 +40,6 @@ export type MatrixModule = {
   ownNav?: boolean;
 };
 
-const soon = (id: string, labels: string[]): ModuleSection[] =>
-  labels.map((label, i) => ({ label, href: i === 0 ? `/m/${id}` : `/m/${id}?s=${encodeURIComponent(label)}` }));
-
 export const MODULES: MatrixModule[] = [
   {
     id: "inicio",
@@ -278,12 +275,17 @@ export const MODULES: MatrixModule[] = [
     id: "musica",
     label: "Música",
     icon: Music2,
-    href: "/m/musica",
-    ready: false,
+    href: "/musica",
+    ready: true,
     phase: 4,
     group: "main",
-    description: "Spotify, Apple Music y YouTube Music",
-    sections: soon("musica", ["Reproductor", "Playlists"]),
+    description: "Spotify: lo que suena, playlists, búsqueda y control de tus dispositivos",
+    sections: [
+      { label: "Reproductor", href: "/musica" },
+      { label: "Playlists", href: "/musica/playlists" },
+      { label: "Buscar", href: "/musica/buscar" },
+      { label: "Conexión", href: "/musica/conexion" },
+    ],
   },
   {
     id: "vault",

@@ -11,6 +11,8 @@ const schema = z.object({
   /** Código de instalación: se pide para crear una cuenta con correo y contraseña. Vacío = registro cerrado. */
   MATRIX_SETUP_CODE: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
+  SPOTIFY_CLIENT_ID: z.string().optional(),
+  SPOTIFY_CLIENT_SECRET: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),

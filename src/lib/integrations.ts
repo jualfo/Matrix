@@ -19,7 +19,7 @@ export const GITHUB_SCOPES = ["read:user", "user:email", "repo", "workflow", "re
 
 export async function saveIntegration(input: {
   userId: string;
-  provider: "google" | "github";
+  provider: "google" | "github" | "spotify";
   account: string;
   scopes: string[];
   accessToken: string;

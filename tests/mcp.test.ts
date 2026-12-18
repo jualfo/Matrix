@@ -18,5 +18,9 @@ describe("MCP", () => {
     const set = tools.find((t) => t.name === "dns_set")!;
     expect(set.annotations.readOnlyHint).toBe(false);
     expect(JSON.stringify(set.inputSchema)).toContain("values");
+    const create = tools.find((t) => t.name === "project_create")!;
+    expect(create.annotations.readOnlyHint).toBe(false);
+    expect(JSON.stringify(create.inputSchema)).toContain("clientRnc");
+    expect(tools.some((t) => t.name === "project_update")).toBe(true);
   });
 });

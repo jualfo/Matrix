@@ -2,7 +2,8 @@ import "server-only";
 import { and, asc, desc, eq, gte, isNull, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { TASK_PRIORITIES, TASK_STATUSES } from "@/db/schema";
+import { PROJECT_STATUSES, TASK_PRIORITIES, TASK_STATUSES } from "@/db/schema";
+import { uniqueSlugAndKey } from "@/lib/projects";
 import type { ApiCaller } from "@/lib/dev/api-auth";
 import { recordActivity } from "@/lib/activity";
 import { newId } from "@/lib/crypto";
@@ -137,6 +138,86 @@ export const TOOLS = [
     },
   }),
   tool({
+    name: "project_create",
+    title: "Crear proyecto",
+    description:
+      "Crea un proyecto (slug y clave se generan del nombre). El cliente de facturación se vincula por RNC; también sirve para registrar proyectos ya terminados con status «done».",
+    write: true,
+    input: z.object({
+      name: z.string().trim().min(2).max(120),
+      client: z.string().trim().max(120).optional().describe("nombre del cliente; si se omite y hay clientRnc, se usa el de facturación"),
+      clientRnc: z.string().trim().regex(/^\d{9}(\d{2})?$/, "RNC de 9 dígitos o cédula de 11").optional(),
+      description: z.string().max(4000).optional(),
+      status: z.enum(PROJECT_STATUSES).default("active"),
+      dueDate: ymd.optional(),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      repo: z.string().trim().max(160).optional(),
+      domain: z.string().trim().max(160).optional(),
+      server: z.string().trim().max(120).optional(),
+    }),
+    run: async (a, ctx) => {
+      if (ctx.projectId) return fail("Esta clave de API está limitada a un proyecto; no puede crear otros.");
+      const d = db();
+      let clientId: string | null = null;
+      let client = a.client ?? null;
+      if (a.clientRnc) {
+        const [c] = await d.select({ id: schema.clients.id, name: schema.clients.name }).from(schema.clients).where(eq(schema.clients.rnc, a.clientRnc)).limit(1);
+        if (!c) return fail(`No hay ningún cliente con RNC ${a.clientRnc}. Usa clients_search.`);
+        clientId = c.id;
+        client ??= c.name;
+      }
+      const { slug, key } = await uniqueSlugAndKey(a.name);
+      const id = newId();
+      await d.insert(schema.projects).values({
+        id,
+        slug,
+        key,
+        name: a.name,
+        client,
+        clientId,
+        description: a.description ?? null,
+        status: a.status,
+        dueDate: a.dueDate ?? null,
+        ...(a.color ? { color: a.color } : {}),
+        repo: a.repo ?? null,
+        domain: a.domain ?? null,
+        server: a.server ?? null,
+        createdBy: ctx.userId,
+      });
+      await recordActivity({ actorId: ctx.userId, verb: "project.created", entityType: "project", entityId: id, projectId: id, summary: `Creó el proyecto ${a.name} (vía Claude)` });
+      return { slug, key };
+    },
+  }),
+  tool({
+    name: "project_update",
+    title: "Actualizar proyecto",
+    description: "Cambia el estado, nombre, descripción, fecha límite, dominio o repositorio de un proyecto.",
+    write: true,
+    input: z.object({
+      project: z.string().describe("slug del proyecto"),
+      name: z.string().trim().min(2).max(120).optional(),
+      description: z.string().max(4000).optional(),
+      status: z.enum(PROJECT_STATUSES).optional(),
+      dueDate: ymd.nullable().optional(),
+      repo: z.string().trim().max(160).nullable().optional(),
+      domain: z.string().trim().max(160).nullable().optional(),
+    }),
+    run: async (a, ctx) => {
+      const p = await projectBySlug(a.project, ctx);
+      const patch: Partial<typeof schema.projects.$inferInsert> = {};
+      if (a.name) patch.name = a.name;
+      if (a.description !== undefined) patch.description = a.description;
+      if (a.status) patch.status = a.status;
+      if (a.dueDate !== undefined) patch.dueDate = a.dueDate;
+      if (a.repo !== undefined) patch.repo = a.repo;
+      if (a.domain !== undefined) patch.domain = a.domain;
+      if (!Object.keys(patch).length) return fail("No indicaste ningún cambio.");
+      await db().update(schema.projects).set(patch).where(eq(schema.projects.id, p.id));
+      await recordActivity({ actorId: ctx.userId, verb: "project.updated", entityType: "project", entityId: p.id, projectId: p.id, summary: `Actualizó el proyecto ${patch.name ?? p.name} (${Object.keys(patch).join(", ")}) vía Claude` });
+      return { slug: p.slug, updated: Object.keys(patch) };
+    },
+  }),
+  tool({
     name: "tasks_list",
     title: "Listar tareas",
     description: "Tareas filtradas por proyecto, estado o texto. Por defecto, las abiertas de todos los proyectos ordenadas por fecha.",
@@ -177,8 +258,10 @@ export const TOOLS = [
       priority: z.enum(TASK_PRIORITIES).default("medium"),
       dueDate: ymd.optional(),
       status: z.enum(TASK_STATUSES).default("todo"),
+      completedOn: ymd.optional().describe("solo con status «done»: día en que se terminó (para registrar trabajo pasado); por defecto, ahora"),
     }),
     run: async (a, ctx) => {
+      if (a.completedOn && a.status !== "done") return fail("completedOn solo se usa con status «done».");
       const p = await projectBySlug(a.project, ctx);
       const d = db();
       await d.update(schema.projects).set({ taskCounter: sql`${schema.projects.taskCounter} + 1` }).where(eq(schema.projects.id, p.id));
@@ -201,6 +284,7 @@ export const TOOLS = [
         dueDate: a.dueDate ?? null,
         labels: [],
         position: positionBetween(last?.position ?? null, null),
+        completedAt: a.status === "done" ? (a.completedOn ? localDayStartUtc(a.completedOn) : new Date()) : null,
         createdBy: ctx.userId,
       });
       await recordActivity({ actorId: ctx.userId, verb: "task.created", entityType: "task", entityId: id, projectId: p.id, summary: `Creó ${p.key}-${taskCounter}: ${a.title} (vía Claude)` });

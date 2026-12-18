@@ -7,7 +7,8 @@ import { db, schema } from "@/db";
 import { authorize } from "@/lib/auth";
 import { recordActivity } from "@/lib/activity";
 import { newId } from "@/lib/crypto";
-import { positionBetween, projectKey, slugify } from "@/lib/utils";
+import { positionBetween } from "@/lib/utils";
+import { uniqueSlugAndKey } from "@/lib/projects";
 import { PROJECT_STATUSES, TASK_PRIORITIES, TASK_STATUSES } from "@/db/schema";
 import { toActionError, type ActionState } from "./result";
 
@@ -39,19 +40,6 @@ async function withClientName<T extends { clientId: string | null; client: strin
   if (!input.clientId || input.client) return input;
   const [c] = await db().select({ name: schema.clients.name }).from(schema.clients).where(eq(schema.clients.id, input.clientId)).limit(1);
   return { ...input, client: c?.name ?? null };
-}
-
-async function uniqueSlugAndKey(name: string) {
-  const d = db();
-  const base = slugify(name) || "proyecto";
-  let slug = base;
-  for (let i = 2; (await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1)).length; i++)
-    slug = `${base}-${i}`;
-  const baseKey = projectKey(name);
-  let key = baseKey;
-  for (let i = 2; (await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.key, key)).limit(1)).length; i++)
-    key = `${baseKey.slice(0, 5)}${i}`;
-  return { slug, key };
 }
 
 export async function createProject(_prev: ActionState, form: FormData): Promise<ActionState> {

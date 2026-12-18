@@ -10,12 +10,15 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
+import { rncSyncInfo } from "@/lib/dgii/rnc";
+import { refreshDgiiRnc } from "@/lib/actions/billing";
+import { timeAgo } from "@/lib/utils";
 
 export const metadata = { title: "Clientes" };
 
 export default async function ClientsPage() {
   await requireUser();
-  const [clients, balances] = await Promise.all([
+  const [clients, balances, rnc] = await Promise.all([
     clientList(),
     db()
       .select({
@@ -25,18 +28,27 @@ export default async function ClientsPage() {
       .from(schema.invoices)
       .where(ne(schema.invoices.kind, "quote"))
       .groupBy(schema.invoices.clientId),
+    rncSyncInfo(),
   ]);
   const owed = new Map(balances.map((b) => [b.clientId, Number(b.owed ?? 0)]));
   return (
     <>
       <PageHeader
         title="Clientes"
+        description={rnc ? `Padrón DGII: ${rnc.rows.toLocaleString("es-DO")} contribuyentes, actualizado ${timeAgo(new Date(rnc.at))}` : "Padrón DGII sin descargar todavía"}
         actions={
+          <>
+          <form action={refreshDgiiRnc}>
+            <Button variant="outline" title="Descarga de nuevo el listado de RNC de la DGII (tarda 1–2 minutos)">
+              Actualizar padrón DGII
+            </Button>
+          </form>
           <Button asChild>
             <Link href="/facturacion/clientes/nuevo">
               <Plus /> Cliente
             </Link>
           </Button>
+          </>
         }
       />
       {clients.length === 0 ? (

@@ -413,3 +413,11 @@ export async function addSequence(_prev: ActionState, form: FormData): Promise<A
     return toActionError(err);
   }
 }
+
+/** Vuelve a descargar el padrón de RNC de la DGII en segundo plano. */
+export async function refreshDgiiRnc() {
+  await authorize("billing.manage");
+  const { syncRnc } = await import("@/lib/dgii/rnc");
+  void syncRnc(true).catch((e) => console.error("[dgii_rnc]", e));
+  revalidatePath("/facturacion/clientes");
+}

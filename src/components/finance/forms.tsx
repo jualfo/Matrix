@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import { saveEntry, saveGoal } from "@/lib/actions/finance";
 import type { ActionState } from "@/lib/actions/result";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { RncLookup } from "@/components/billing/rnc-lookup";
 import { SubmitButton } from "@/components/ui/submit";
 
 type Opts = { incomeCats: string[]; expenseCats: string[]; types: Record<string, string>; methods: Record<string, string>; projects: { id: string; name: string }[]; today: string };
@@ -12,12 +13,14 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
   const [kind, setKind] = useState(initialKind);
   const [currency, setCurrency] = useState("DOP");
   const [round, setRound] = useState(0);
+  const [supplier, setSupplier] = useState({ name: "", rnc: "" });
   return (
     <form
       key={round}
       action={async (fd) => {
         await action(fd);
         setRound((r) => r + 1);
+        setSupplier({ name: "", rnc: "" });
       }}
       className="@container grid gap-3"
     >
@@ -73,12 +76,13 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
       {kind === "expense" && (
         <details className="rounded-lg border border-border p-3">
           <summary className="cursor-pointer text-xs font-medium">Comprobante fiscal (para el 606 y el ITBIS adelantado)</summary>
+          <RncLookup className="mt-3" onPick={(h) => setSupplier({ name: h.name, rnc: h.rnc })} />
           <div className="mt-3 grid gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
             <Field label="Proveedor">
-              <Input name="supplierName" />
+              <Input name="supplierName" value={supplier.name} onChange={(e) => setSupplier((x) => ({ ...x, name: e.target.value }))} />
             </Field>
             <Field label="RNC / cédula">
-              <Input name="supplierRnc" inputMode="numeric" />
+              <Input name="supplierRnc" inputMode="numeric" value={supplier.rnc} onChange={(e) => setSupplier((x) => ({ ...x, rnc: e.target.value }))} />
             </Field>
             <Field label="NCF">
               <Input name="ncf" placeholder="B0100000001" className="uppercase" />

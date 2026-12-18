@@ -4,6 +4,7 @@ import { safeEqual } from "@/lib/crypto";
 import { checkStaleDomains, pruneChecks, runDueMonitors } from "@/lib/infra/runner";
 import { billingTick } from "@/lib/billing/tick";
 import { retryWebhooks } from "@/lib/dev/webhooks";
+import { rncSyncInfo, syncRnc } from "@/lib/dgii/rnc";
 
 /**
  * Tareas periódicas de Matrix. Llamar cada minuto desde el cron del servidor:
@@ -36,5 +37,11 @@ async function run(req: NextRequest) {
   await step("billing", () => billingTick(minute));
   await step("webhooks", () => retryWebhooks());
   if (minute === 7) await step("prune", () => pruneChecks());
+  // Padrón de la DGII: una vez al día a las 4:23 (hora RD) comprueba si cambió; se ejecuta sin bloquear el cron.
+  if (minute === 23 && new Date().getUTCHours() === 8) await step("dgii_rnc", async () => {
+    const info = await rncSyncInfo();
+    if (info && Date.now() - Date.parse(info.at) < 20 * 3600_000) return;
+    void syncRnc().catch((e) => console.error("[dgii_rnc]", e));
+  });
   return NextResponse.json({ ok: true, ms: Date.now() - started, ...out });
 }

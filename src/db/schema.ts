@@ -453,6 +453,21 @@ export const clients = mysqlTable("clients", {
   updatedAt: updatedAt(),
 });
 
+/** Padrón público de contribuyentes de la DGII (DGII_RNC.zip), para autocompletar clientes y proveedores. */
+export const dgiiRnc = mysqlTable(
+  "dgii_rnc",
+  {
+    rnc: varchar("rnc", { length: 11 }).primaryKey(),
+    name: varchar("name", { length: 255 }).notNull(),
+    commercialName: varchar("commercial_name", { length: 255 }),
+    activity: varchar("activity", { length: 160 }),
+    startDate: varchar("start_date", { length: 10 }),
+    status: varchar("status", { length: 30 }),
+    regime: varchar("regime", { length: 30 }),
+  },
+  (t) => [index("dgii_rnc_name_idx").on(t.name)],
+);
+
 export const ECF_TYPES = ["31", "32", "33", "34", "41", "43", "44", "45", "46", "47"] as const;
 export type EcfType = (typeof ECF_TYPES)[number];
 

@@ -18,13 +18,19 @@ export async function apiCaller(req: Request): Promise<ApiCaller | NextResponse>
   const auth = req.headers.get("authorization") ?? "";
   const url = new URL(req.url);
   const raw = auth.startsWith("Bearer ") ? auth.slice(7).trim() : (url.searchParams.get("key") ?? "");
-  if (!raw.startsWith("mx_")) return NextResponse.json({ error: "Falta la API key (Authorization: Bearer mx_…)" }, { status: 401 });
+  const c = await callerFromKey(raw);
+  return c ?? NextResponse.json({ error: "Falta la API key o no es válida (Authorization: Bearer mx_…)" }, { status: 401 });
+}
+
+/** Resuelve una llave mx_ sin depender de la petición (la usa también el MCP). */
+export async function callerFromKey(raw: string): Promise<ApiCaller | null> {
+  if (!raw.startsWith("mx_")) return null;
   const [key] = await db()
     .select()
     .from(schema.apiKeys)
     .where(and(eq(schema.apiKeys.keyHash, sha256Hex(raw)), isNull(schema.apiKeys.revokedAt)))
     .limit(1);
-  if (!key || (key.expiresAt && key.expiresAt < new Date())) return NextResponse.json({ error: "API key no válida" }, { status: 401 });
+  if (!key || (key.expiresAt && key.expiresAt < new Date())) return null;
   if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > 60_000)
     await db().update(schema.apiKeys).set({ lastUsedAt: new Date() }).where(eq(schema.apiKeys.id, key.id));
   return { keyId: key.id, userId: key.userId, scope: key.scope, projectId: key.projectId };

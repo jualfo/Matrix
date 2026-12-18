@@ -188,3 +188,32 @@ export function LibraryForm({
     </form>
   );
 }
+
+/** Crea una llave de lectura y escritura y muestra la URL del conector MCP para Claude. */
+export function McpConnect({ base }: { base: string }) {
+  const [state, action] = useActionState<SecretState, FormData>(createApiKey, undefined);
+  return (
+    <div className="grid gap-3">
+      <form action={action} className="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="name" value="Claude (MCP)" />
+        <input type="hidden" name="scope" value="write" />
+        <input type="hidden" name="days" value="0" />
+        <SubmitButton>Generar conector para Claude</SubmitButton>
+        <span className="text-xs text-muted-foreground">Crea una llave nueva de lectura y escritura solo para Claude; puedes revocarla abajo cuando quieras.</span>
+      </form>
+      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      {state?.secret && (
+        <>
+          <SecretOnce value={`${base}/api/mcp/k/${state.secret}`} note="URL del conector. Cópiala ahora: lleva la llave dentro y no se volverá a mostrar. No la compartas." />
+          <ol className="grid gap-1 text-xs text-muted-foreground">
+            <li>1. En Claude: Configuración › Conectores › Añadir conector personalizado.</li>
+            <li>2. Nombre «Matrix» y pega la URL. No hace falta OAuth.</li>
+            <li>
+              3. En Claude Code: <code className="text-foreground">claude mcp add --transport http matrix {base}/api/mcp --header &quot;Authorization: Bearer {state.secret.slice(0, 6)}…&quot;</code>
+            </li>
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}

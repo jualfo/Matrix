@@ -1,0 +1,488 @@
+import "server-only";
+import { and, asc, desc, eq, gte, isNull, like, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/db/schema";
+import type { ApiCaller } from "@/lib/dev/api-auth";
+import { recordActivity } from "@/lib/activity";
+import { newId } from "@/lib/crypto";
+import { positionBetween } from "@/lib/utils";
+import { buildSummary } from "@/lib/dev/summary";
+import { calendarItems, createGoogleEvent, googleCalendarAccounts } from "@/lib/calendar";
+import { addDays, localDayStartUtc, todayLocal } from "@/lib/dates";
+import { mailAccountsFor, providerFor, sendMail, splitMailId, unifiedList } from "@/lib/mail";
+import { round2 } from "@/lib/billing/money";
+import { entriesBetween, it1Helper, monthEnd, paymentsBetween } from "@/lib/finance/data";
+import { DNS_TYPES, cleanRecord, listRecords, recordKey, replaceSet, type DnsType } from "@/lib/dns/godaddy";
+import { pushHistory } from "@/lib/dns/history";
+import { findRnc, searchRnc } from "@/lib/dgii/rnc";
+
+export type ToolCtx = ApiCaller & { userName: string };
+type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
+const tool = <S extends z.ZodType>(t: Tool<S>) => t;
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha YYYY-MM-DD");
+const fail = (msg: string): never => {
+  throw new ToolError(msg);
+};
+export class ToolError extends Error {}
+
+async function projectBySlug(slug: string, ctx: ToolCtx) {
+  const [p] = await db().select().from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1);
+  if (!p || (ctx.projectId && ctx.projectId !== p.id)) return fail(`No encuentro el proyecto «${slug}». Usa projects_list para ver los slugs.`);
+  return p;
+}
+
+async function taskByKey(key: string, ctx: ToolCtx) {
+  const m = /^([A-Za-z0-9]+)-(\d+)$/.exec(key.trim());
+  if (!m) return fail("La tarea se identifica como CLAVE-NÚMERO, p. ej. MTX-12.");
+  const [row] = await db()
+    .select({ t: schema.tasks, p: schema.projects })
+    .from(schema.tasks)
+    .innerJoin(schema.projects, eq(schema.tasks.projectId, schema.projects.id))
+    .where(and(eq(schema.projects.key, m[1].toUpperCase()), eq(schema.tasks.number, Number(m[2]))))
+    .limit(1);
+  if (!row || (ctx.projectId && ctx.projectId !== row.p.id)) return fail(`No encuentro la tarea ${key}.`);
+  return row;
+}
+
+const dt = (d: Date) => d.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "medium", timeStyle: "short" });
+
+export const TOOLS = [
+  // ─── General ───────────────────────────────────────────────
+  tool({
+    name: "matrix_summary",
+    title: "Resumen del día",
+    description: "Resumen de Matrix ahora mismo: proyectos activos, tareas abiertas y vencidas, agenda de hoy, cuentas por cobrar y alertas sin leer. Empieza por aquí.",
+    input: z.object({}),
+    run: async (_a, ctx) => buildSummary(ctx.userId),
+  }),
+  tool({
+    name: "activity_recent",
+    title: "Actividad reciente",
+    description: "Últimos eventos registrados en Matrix (quién hizo qué y cuándo). Filtra por proyecto si se indica.",
+    input: z.object({ project: z.string().optional().describe("slug del proyecto"), limit: z.number().int().min(1).max(100).default(30) }),
+    run: async (a, ctx) => {
+      const conds: SQL[] = [];
+      if (a.project) conds.push(eq(schema.activityLog.projectId, (await projectBySlug(a.project, ctx)).id));
+      else if (ctx.projectId) conds.push(eq(schema.activityLog.projectId, ctx.projectId));
+      const rows = await db().select().from(schema.activityLog).where(conds.length ? and(...conds) : undefined).orderBy(desc(schema.activityLog.id)).limit(a.limit);
+      return rows.map((r) => ({ at: dt(r.createdAt), verb: r.verb, summary: r.summary }));
+    },
+  }),
+  // ─── Proyectos y tareas ────────────────────────────────────
+  tool({
+    name: "projects_list",
+    title: "Listar proyectos",
+    description: "Proyectos con su slug, clave, cliente, estado, fecha límite y conteo de tareas.",
+    input: z.object({ status: z.enum(["active", "paused", "done", "archived", "all"]).default("active") }),
+    run: async (a, ctx) => {
+      const rows = await db()
+        .select()
+        .from(schema.projects)
+        .where(a.status === "all" ? undefined : eq(schema.projects.status, a.status))
+        .orderBy(asc(schema.projects.name));
+      const counts = await db()
+        .select({ projectId: schema.tasks.projectId, status: schema.tasks.status, n: sql<number>`COUNT(*)` })
+        .from(schema.tasks)
+        .groupBy(schema.tasks.projectId, schema.tasks.status);
+      return rows
+        .filter((p) => !ctx.projectId || p.id === ctx.projectId)
+        .map((p) => ({
+          slug: p.slug,
+          key: p.key,
+          name: p.name,
+          client: p.client,
+          status: p.status,
+          dueDate: p.dueDate,
+          domain: p.domain,
+          repo: p.repo,
+          tasks: Object.fromEntries(counts.filter((c) => c.projectId === p.id).map((c) => [c.status, Number(c.n)])),
+        }));
+    },
+  }),
+  tool({
+    name: "project_get",
+    title: "Ver proyecto",
+    description: "Detalle de un proyecto: descripción, hitos, tareas, dominios y servidores.",
+    input: z.object({ project: z.string().describe("slug del proyecto") }),
+    run: async (a, ctx) => {
+      const p = await projectBySlug(a.project, ctx);
+      const d = db();
+      const [tasks, milestones, domains] = await Promise.all([
+        d.select().from(schema.tasks).where(eq(schema.tasks.projectId, p.id)).orderBy(asc(schema.tasks.status), asc(schema.tasks.position)),
+        d.select().from(schema.milestones).where(eq(schema.milestones.projectId, p.id)),
+        d.select({ name: schema.domains.name, sslExpiresAt: schema.domains.sslExpiresAt }).from(schema.domains).where(eq(schema.domains.projectId, p.id)),
+      ]);
+      return {
+        slug: p.slug,
+        key: p.key,
+        name: p.name,
+        client: p.client,
+        status: p.status,
+        description: p.description,
+        dueDate: p.dueDate,
+        repo: p.repo,
+        domains,
+        milestones: milestones.map((m) => ({ name: m.name, dueDate: m.dueDate, done: m.done })),
+        tasks: tasks.map((t) => ({ key: `${p.key}-${t.number}`, title: t.title, status: t.status, priority: t.priority, dueDate: t.dueDate, labels: t.labels })),
+      };
+    },
+  }),
+  tool({
+    name: "tasks_list",
+    title: "Listar tareas",
+    description: "Tareas filtradas por proyecto, estado o texto. Por defecto, las abiertas de todos los proyectos ordenadas por fecha.",
+    input: z.object({
+      project: z.string().optional(),
+      status: z.enum([...TASK_STATUSES, "open", "all"]).default("open"),
+      query: z.string().optional(),
+      overdue: z.boolean().optional(),
+      limit: z.number().int().min(1).max(200).default(50),
+    }),
+    run: async (a, ctx) => {
+      const conds: SQL[] = [];
+      if (a.project) conds.push(eq(schema.tasks.projectId, (await projectBySlug(a.project, ctx)).id));
+      else if (ctx.projectId) conds.push(eq(schema.tasks.projectId, ctx.projectId));
+      if (a.status === "open") conds.push(ne(schema.tasks.status, "done"));
+      else if (a.status !== "all") conds.push(eq(schema.tasks.status, a.status));
+      if (a.query) conds.push(like(schema.tasks.title, `%${a.query}%`));
+      if (a.overdue) conds.push(lte(schema.tasks.dueDate, addDays(todayLocal(), -1)));
+      const rows = await db()
+        .select({ t: schema.tasks, key: schema.projects.key, project: schema.projects.name })
+        .from(schema.tasks)
+        .innerJoin(schema.projects, eq(schema.tasks.projectId, schema.projects.id))
+        .where(and(...conds))
+        .orderBy(sql`${schema.tasks.dueDate} IS NULL`, asc(schema.tasks.dueDate))
+        .limit(a.limit);
+      return rows.map(({ t, key, project }) => ({ key: `${key}-${t.number}`, project, title: t.title, status: t.status, priority: t.priority, dueDate: t.dueDate }));
+    },
+  }),
+  tool({
+    name: "task_create",
+    title: "Crear tarea",
+    description: "Crea una tarea en un proyecto.",
+    write: true,
+    input: z.object({
+      project: z.string().describe("slug del proyecto"),
+      title: z.string().min(1).max(200),
+      description: z.string().max(8000).optional(),
+      priority: z.enum(TASK_PRIORITIES).default("medium"),
+      dueDate: ymd.optional(),
+      status: z.enum(TASK_STATUSES).default("todo"),
+    }),
+    run: async (a, ctx) => {
+      const p = await projectBySlug(a.project, ctx);
+      const d = db();
+      await d.update(schema.projects).set({ taskCounter: sql`${schema.projects.taskCounter} + 1` }).where(eq(schema.projects.id, p.id));
+      const [{ taskCounter }] = await d.select({ taskCounter: schema.projects.taskCounter }).from(schema.projects).where(eq(schema.projects.id, p.id));
+      const [last] = await d
+        .select({ position: schema.tasks.position })
+        .from(schema.tasks)
+        .where(and(eq(schema.tasks.projectId, p.id), eq(schema.tasks.status, a.status)))
+        .orderBy(desc(schema.tasks.position))
+        .limit(1);
+      const id = newId();
+      await d.insert(schema.tasks).values({
+        id,
+        projectId: p.id,
+        number: taskCounter,
+        title: a.title,
+        description: a.description ?? null,
+        priority: a.priority,
+        status: a.status,
+        dueDate: a.dueDate ?? null,
+        labels: [],
+        position: positionBetween(last?.position ?? null, null),
+        createdBy: ctx.userId,
+      });
+      await recordActivity({ actorId: ctx.userId, verb: "task.created", entityType: "task", entityId: id, projectId: p.id, summary: `Creó ${p.key}-${taskCounter}: ${a.title} (vía Claude)` });
+      return { key: `${p.key}-${taskCounter}` };
+    },
+  }),
+  tool({
+    name: "task_update",
+    title: "Actualizar tarea",
+    description: "Cambia el estado, título, prioridad, fecha o descripción de una tarea (p. ej. marcarla como hecha).",
+    write: true,
+    input: z.object({
+      task: z.string().describe("clave, p. ej. MTX-12"),
+      status: z.enum(TASK_STATUSES).optional(),
+      title: z.string().min(1).max(200).optional(),
+      priority: z.enum(TASK_PRIORITIES).optional(),
+      dueDate: ymd.nullable().optional(),
+      description: z.string().max(8000).optional(),
+    }),
+    run: async (a, ctx) => {
+      const { t, p } = await taskByKey(a.task, ctx);
+      const patch: Partial<typeof schema.tasks.$inferInsert> = {};
+      if (a.status) patch.status = a.status;
+      if (a.title) patch.title = a.title;
+      if (a.priority) patch.priority = a.priority;
+      if (a.dueDate !== undefined) patch.dueDate = a.dueDate;
+      if (a.description !== undefined) patch.description = a.description;
+      if (a.status === "done") patch.completedAt = new Date();
+      if (!Object.keys(patch).length) return fail("No indicaste ningún cambio.");
+      await db().update(schema.tasks).set(patch).where(eq(schema.tasks.id, t.id));
+      await recordActivity({ actorId: ctx.userId, verb: "task.updated", entityType: "task", entityId: t.id, projectId: p.id, summary: `Actualizó ${p.key}-${t.number} (${Object.keys(patch).join(", ")}) vía Claude` });
+      return { key: `${p.key}-${t.number}`, updated: Object.keys(patch) };
+    },
+  }),
+  // ─── Calendario ────────────────────────────────────────────
+  tool({
+    name: "calendar_list",
+    title: "Agenda",
+    description: "Eventos de Google Calendar y de Matrix, y tareas con fecha, entre dos días (hora de Santo Domingo).",
+    input: z.object({ from: ymd.optional(), days: z.number().int().min(1).max(62).default(7) }),
+    run: async (a, ctx) => {
+      const from = a.from ?? todayLocal();
+      const { items, errors } = await calendarItems(ctx.userId, localDayStartUtc(from), localDayStartUtc(addDays(from, a.days)));
+      return { items: items.map((i) => ({ title: i.title, start: i.start, end: i.end, allDay: i.allDay, source: i.source, location: i.location ?? null })), errors };
+    },
+  }),
+  tool({
+    name: "calendar_create_event",
+    title: "Crear evento",
+    description: "Crea un evento en tu Google Calendar (si está conectado) o en el calendario de Matrix. Horas en hora de Santo Domingo.",
+    write: true,
+    input: z.object({
+      title: z.string().min(1).max(200),
+      day: ymd,
+      start: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("HH:MM; sin hora = todo el día"),
+      end: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+      location: z.string().max(255).optional(),
+      notes: z.string().max(4000).optional(),
+      attendees: z.array(z.string().email()).max(20).optional(),
+      target: z.enum(["google", "matrix"]).default("google"),
+    }),
+    run: async (a, ctx) => {
+      const allDay = !a.start;
+      const startsAt = new Date(`${a.day}T${a.start ?? "00:00"}:00-04:00`);
+      let endsAt = allDay ? new Date(`${a.day}T23:59:00-04:00`) : new Date(`${a.day}T${a.end ?? a.start}:00-04:00`);
+      if (endsAt <= startsAt) endsAt = new Date(startsAt.getTime() + 3600_000);
+      const cals = a.target === "google" ? await googleCalendarAccounts(ctx.userId) : [];
+      if (cals[0]) {
+        const id = await createGoogleEvent(cals[0].id, { title: a.title, start: allDay ? a.day : startsAt.toISOString(), end: allDay ? addDays(a.day, 1) : endsAt.toISOString(), allDay, location: a.location, description: a.notes, attendees: a.attendees });
+        await recordActivity({ actorId: ctx.userId, verb: "event.created", entityType: "event", entityId: id, summary: `Creó «${a.title}» en Google Calendar (vía Claude)` });
+        return { calendar: cals[0].account, id, when: dt(startsAt) };
+      }
+      const id = newId();
+      await db().insert(schema.events).values({ id, ownerId: ctx.userId, title: a.title, startsAt, endsAt, allDay, location: a.location ?? null, notes: a.notes ?? null });
+      await recordActivity({ actorId: ctx.userId, verb: "event.created", entityType: "event", entityId: id, summary: `Creó «${a.title}» (vía Claude)` });
+      return { calendar: "Matrix", id, when: dt(startsAt) };
+    },
+  }),
+  // ─── Correo ────────────────────────────────────────────────
+  tool({
+    name: "mail_search",
+    title: "Buscar correo",
+    description: "Busca en todas tus cuentas de correo. 'query' acepta la sintaxis de Gmail (from:, subject:, is:unread, newer_than:2d…).",
+    input: z.object({
+      query: z.string().optional(),
+      folder: z.enum(["inbox", "starred", "important", "sent", "drafts", "all", "spam", "trash"]).default("inbox"),
+      unreadOnly: z.boolean().default(false),
+      limit: z.number().int().min(1).max(50).default(15),
+    }),
+    run: async (a, ctx) => {
+      const accounts = await mailAccountsFor(ctx.userId);
+      const page = await unifiedList(accounts, { folder: a.folder, query: a.query, unreadOnly: a.unreadOnly, limit: a.limit });
+      return {
+        messages: page.messages.map((m) => ({ id: m.id, from: m.from.name ? `${m.from.name} <${m.from.address}>` : m.from.address, subject: m.subject, snippet: m.snippet, date: m.date, unread: m.unread, category: m.category })),
+        errors: page.errors,
+      };
+    },
+  }),
+  tool({
+    name: "mail_read",
+    title: "Leer correo",
+    description: "Lee un correo completo por su id (de mail_search).",
+    input: z.object({ id: z.string() }),
+    run: async (a, ctx) => {
+      const { accountId, providerId } = splitMailId(a.id);
+      const acc = (await mailAccountsFor(ctx.userId)).find((x) => x.id === accountId) ?? fail("Correo no encontrado");
+      const p = providerFor(acc);
+      try {
+        const m = await p.get(providerId);
+        return { from: m.from, to: m.to, cc: m.cc, subject: m.subject, date: m.date, text: (m.text ?? "").slice(0, 20000), attachments: m.attachments?.map((x) => x.filename) };
+      } finally {
+        await p.close?.();
+      }
+    },
+  }),
+  tool({
+    name: "mail_send",
+    title: "Enviar correo",
+    description: "Envía un correo desde tu cuenta predeterminada (o la indicada). Confirma siempre con el usuario destinatario y texto antes de llamar a esta herramienta.",
+    write: true,
+    input: z.object({ to: z.string().min(3), subject: z.string().min(1).max(300), text: z.string().min(1).max(50000), cc: z.string().optional(), accountEmail: z.string().email().optional() }),
+    run: async (a, ctx) => {
+      const accounts = await mailAccountsFor(ctx.userId);
+      const acc = a.accountEmail ? (accounts.find((x) => x.email === a.accountEmail) ?? fail(`No tienes conectada ${a.accountEmail}`)) : undefined;
+      const used = await sendMail(ctx.userId, { to: a.to, cc: a.cc, subject: a.subject, text: a.text }, acc?.id);
+      await recordActivity({ actorId: ctx.userId, verb: "mail.sent", entityType: "mail", summary: `Envió «${a.subject}» a ${a.to} (vía Claude)` });
+      return { sentFrom: used.email };
+    },
+  }),
+  // ─── Facturación y finanzas ────────────────────────────────
+  tool({
+    name: "invoices_list",
+    title: "Facturas",
+    description: "Facturas por estado (emitidas pendientes de cobro por defecto), con lo pendiente en cada una.",
+    input: z.object({ status: z.enum(["issued", "paid", "draft", "void", "all"]).default("issued"), client: z.string().optional(), limit: z.number().int().min(1).max(200).default(50) }),
+    run: async (a) => {
+      const conds: SQL[] = [ne(schema.invoices.kind, "quote")];
+      if (a.status !== "all") conds.push(eq(schema.invoices.status, a.status));
+      if (a.client) conds.push(like(schema.clients.name, `%${a.client}%`));
+      const rows = await db()
+        .select({ i: schema.invoices, client: schema.clients.name })
+        .from(schema.invoices)
+        .innerJoin(schema.clients, eq(schema.invoices.clientId, schema.clients.id))
+        .where(and(...conds))
+        .orderBy(desc(schema.invoices.issueDate))
+        .limit(a.limit);
+      return rows.map(({ i, client }) => ({ number: i.encf ?? i.number, client, issueDate: i.issueDate, dueDate: i.dueDate, currency: i.currency, total: i.total, pending: round2(i.total - i.itbisWithheld - i.isrWithheld - i.amountPaid), status: i.status, ecfStatus: i.ecfStatus }));
+    },
+  }),
+  tool({
+    name: "clients_search",
+    title: "Clientes",
+    description: "Busca clientes de Matrix por nombre o RNC.",
+    input: z.object({ query: z.string().optional() }),
+    run: async (a) => {
+      const rows = await db()
+        .select()
+        .from(schema.clients)
+        .where(a.query ? or(like(schema.clients.name, `%${a.query}%`), like(schema.clients.rnc, `${a.query.replace(/\D/g, "")}%`)) : undefined)
+        .orderBy(asc(schema.clients.name))
+        .limit(50);
+      return rows.map((c) => ({ name: c.name, rnc: c.rnc, email: c.email, phone: c.phone, currency: c.currency, withholds: c.withholds }));
+    },
+  }),
+  tool({
+    name: "dgii_rnc_lookup",
+    title: "Consultar RNC (DGII)",
+    description: "Consulta el padrón de contribuyentes de la DGII por RNC, cédula o nombre: razón social, nombre comercial, actividad, estado y régimen.",
+    input: z.object({ query: z.string().min(3) }),
+    run: async (a) => {
+      const exact = await findRnc(a.query);
+      return exact ? [exact] : searchRnc(a.query, 10);
+    },
+  }),
+  tool({
+    name: "finance_summary",
+    title: "Resumen financiero",
+    description: "Ingresos (cobros + manuales), gastos y balance de un mes en pesos, más la estimación de ITBIS del IT-1.",
+    input: z.object({ month: z.string().regex(/^\d{4}-\d{2}$/).optional().describe("YYYY-MM; por defecto el actual") }),
+    run: async (a) => {
+      const ym = a.month ?? todayLocal().slice(0, 7);
+      const [pays, entries, it1] = await Promise.all([paymentsBetween(`${ym}-01`, monthEnd(ym)), entriesBetween(`${ym}-01`, monthEnd(ym)), it1Helper(ym)]);
+      const income = round2(pays.reduce((n, p) => n + p.dop, 0) + entries.filter((e) => e.kind === "income").reduce((n, e) => n + e.dop, 0));
+      const expense = round2(entries.filter((e) => e.kind === "expense").reduce((n, e) => n + e.dop, 0));
+      return { month: ym, currency: "DOP", income, expense, balance: round2(income - expense), it1Estimate: it1 };
+    },
+  }),
+  tool({
+    name: "finance_add_entry",
+    title: "Registrar gasto o ingreso",
+    description: "Registra un gasto o ingreso manual. Para gastos con comprobante fiscal incluye RNC del proveedor, NCF e ITBIS para el 606.",
+    write: true,
+    input: z.object({
+      kind: z.enum(["expense", "income"]),
+      date: ymd,
+      description: z.string().min(1).max(300),
+      category: z.string().min(1).max(60).default("Otros"),
+      amount: z.number().positive(),
+      currency: z.enum(["DOP", "USD"]).default("DOP"),
+      exchangeRate: z.number().positive().default(1),
+      supplierName: z.string().max(150).optional(),
+      supplierRnc: z.string().max(11).optional(),
+      ncf: z.string().max(13).optional(),
+      itbis: z.number().min(0).default(0),
+    }),
+    run: async (a, ctx) => {
+      const id = newId();
+      await db().insert(schema.financeEntries).values({ id, ...a, supplierName: a.supplierName ?? null, supplierRnc: a.supplierRnc?.replace(/\D/g, "") || null, ncf: a.ncf?.toUpperCase() ?? null, exchangeRate: a.currency === "USD" ? a.exchangeRate : 1, createdBy: ctx.userId });
+      await recordActivity({ actorId: ctx.userId, verb: a.kind === "income" ? "finance.income" : "finance.expense", entityType: "finance", summary: `Registró ${a.kind === "income" ? "un ingreso" : "un gasto"}: ${a.description} (vía Claude)` });
+      return { id };
+    },
+  }),
+  // ─── Infraestructura ───────────────────────────────────────
+  tool({
+    name: "infra_status",
+    title: "Estado de la infraestructura",
+    description: "Servidores, dominios (SSL y vencimiento), monitores con su último resultado y alertas sin leer.",
+    input: z.object({}),
+    run: async () => {
+      const d = db();
+      const [servers, domains, monitors, alerts] = await Promise.all([
+        d.select({ name: schema.servers.name, host: schema.servers.host, os: schema.servers.os }).from(schema.servers),
+        d.select({ name: schema.domains.name, expiresAt: schema.domains.expiresAt, sslExpiresAt: schema.domains.sslExpiresAt, sslError: schema.domains.sslError, a: sql<string>`JSON_EXTRACT(${schema.domains.dnsSnapshot}, '$.A[0]')` }).from(schema.domains).orderBy(asc(schema.domains.name)),
+        d.select({ name: schema.monitors.name, target: schema.monitors.target, status: schema.monitors.status, latencyMs: schema.monitors.lastLatencyMs, enabled: schema.monitors.enabled }).from(schema.monitors),
+        d.select({ severity: schema.alerts.severity, title: schema.alerts.title, at: schema.alerts.createdAt }).from(schema.alerts).where(isNull(schema.alerts.readAt)).orderBy(desc(schema.alerts.id)).limit(20),
+      ]);
+      return { servers, domains, monitors, alerts };
+    },
+  }),
+  tool({
+    name: "dns_list",
+    title: "Registros DNS",
+    description: "Registros DNS de un dominio en GoDaddy.",
+    input: z.object({ domain: z.string().describe("p. ej. juliojimenezdev.com"), type: z.string().optional() }),
+    run: async (a) => {
+      const rows = await listRecords(a.domain.toLowerCase());
+      return rows.filter((r) => !a.type || r.type === a.type.toUpperCase());
+    },
+  }),
+  tool({
+    name: "dns_set",
+    title: "Crear o cambiar registro DNS",
+    description:
+      "Crea o reemplaza los registros DNS de un tipo y nombre en GoDaddy (p. ej. A de 'www'). 'values' es la lista completa para ese tipo+nombre. Matrix guarda una copia de la zona antes. Confirma con el usuario antes de cambiar DNS.",
+    write: true,
+    input: z.object({
+      domain: z.string(),
+      type: z.enum(DNS_TYPES),
+      name: z.string().default("@"),
+      values: z.array(z.object({ data: z.string().min(1), ttl: z.number().int().min(600).default(3600), priority: z.number().int().optional() })).max(20),
+    }),
+    run: async (a, ctx) => {
+      const domain = a.domain.toLowerCase();
+      const [dom] = await db().select().from(schema.domains).where(eq(schema.domains.name, domain)).limit(1);
+      const current = await listRecords(domain);
+      if (dom) await pushHistory(dom.id, { at: new Date().toISOString(), by: `${ctx.userName} (Claude)`, action: `Cambió ${a.type} ${a.name}`, records: current });
+      await replaceSet(domain, a.type as DnsType, a.name, a.values.map((v) => cleanRecord({ type: a.type, name: a.name, ...v })));
+      await recordActivity({ actorId: ctx.userId, verb: "dns.record_saved", entityType: "project", entityId: dom?.id, summary: `DNS ${domain}: ${a.type} ${a.name} → ${a.values.map((v) => v.data).join(", ") || "(borrado)"} (vía Claude)` });
+      return { before: current.filter((r) => r.type === a.type && r.name === a.name).map(recordKey), after: a.values.map((v) => v.data) };
+    },
+  }),
+  tool({
+    name: "alerts_mark_read",
+    title: "Marcar alertas leídas",
+    description: "Marca como leídas todas las alertas sin leer.",
+    write: true,
+    input: z.object({}),
+    run: async () => {
+      const r = await db().update(schema.alerts).set({ readAt: new Date() }).where(isNull(schema.alerts.readAt));
+      return { ok: true, affected: (r as unknown as [{ affectedRows?: number }])[0]?.affectedRows ?? null };
+    },
+  }),
+  // ─── Reservas ──────────────────────────────────────────────
+  tool({
+    name: "bookings_list",
+    title: "Citas reservadas",
+    description: "Próximas citas reservadas por tus clientes desde tus enlaces de Reservas.",
+    input: z.object({ days: z.number().int().min(1).max(90).default(14) }),
+    run: async (a) => {
+      const now = new Date();
+      const rows = await db()
+        .select({ b: schema.bookings, t: schema.bookingTypes.name })
+        .from(schema.bookings)
+        .innerJoin(schema.bookingTypes, eq(schema.bookings.typeId, schema.bookingTypes.id))
+        .where(and(gte(schema.bookings.startsAt, now), lte(schema.bookings.startsAt, new Date(now.getTime() + a.days * 86400_000)), eq(schema.bookings.status, "confirmed")))
+        .orderBy(asc(schema.bookings.startsAt));
+      return rows.map(({ b, t }) => ({ type: t, name: b.name, email: b.email, phone: b.phone, when: dt(b.startsAt), notes: b.notes }));
+    },
+  }),
+] as const;
+
+export type AnyTool = (typeof TOOLS)[number];

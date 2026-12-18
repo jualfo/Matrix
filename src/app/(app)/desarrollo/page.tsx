@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ApiKeyForm } from "@/components/dev/forms";
+import { ApiKeyForm, McpConnect } from "@/components/dev/forms";
 import { formatDate, timeAgo } from "@/lib/utils";
 
 export const metadata = { title: "API de Matrix" };
@@ -34,6 +34,19 @@ export default async function DevPage() {
     <>
       <PageHeader title="API de Matrix" description="Conecta Home Assistant, Alexa, scripts o la propia IA a tus datos de Matrix." />
       <div className="grid gap-4">
+        <Card className="border-brand/30">
+          <CardHeader>
+            <div>
+              <CardTitle>Conectar Claude a Matrix (MCP)</CardTitle>
+              <CardDescription>
+                Claude podrá consultar y manejar Matrix desde cualquier chat: resumen del día, proyectos y tareas, correo, calendario, facturas, finanzas, padrón DGII, DNS, infraestructura y reservas.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <McpConnect base={base} />
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <div>

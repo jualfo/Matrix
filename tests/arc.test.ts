@@ -35,7 +35,6 @@ it("mantiene el estado accesible del interruptor", () => {
 });
 
 import { UserMenu } from "@/components/arc/user-menu/user-menu";
-import { TerminalDemo } from "@/components/infra/terminal-demo";
 
 it("presenta el nombre solo cuando se amplía la barra", () => {
   const user = { name: "Demo Matrix", email: "demo@example.com" };
@@ -43,13 +42,6 @@ it("presenta el nombre solo cuando se amplía la barra", () => {
   expect(compact).toContain('aria-label="Tu cuenta, Demo Matrix"');
   expect(compact).not.toContain(">Demo Matrix<");
   expect(html(h(UserMenu, { user, showName: true }))).toContain(">Demo Matrix<");
-});
-
-it("distingue la simulación de una conexión SSH", () => {
-  const view = html(h(TerminalDemo));
-  expect(view).toContain("Simulación");
-  expect(view).toContain("Copiar comandos");
-  expect(view).not.toContain("Conectar");
 });
 
 it("conserva las 90 comprobaciones del historial con barras flexibles", () => {

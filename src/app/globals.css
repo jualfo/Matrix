@@ -198,3 +198,9 @@
   --shadow-resting: 0 1px 3px #0002;
   --space-5: 1.25rem;
 }
+
+@keyframes matrix-term-load {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+.xterm .xterm-viewport { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }

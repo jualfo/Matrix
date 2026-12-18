@@ -1,4 +1,3 @@
-import { TerminalDemo } from "@/components/infra/terminal-demo";
 import Link from "next/link";
 import { asc } from "drizzle-orm";
 import { Server, Terminal } from "lucide-react";
@@ -53,7 +52,6 @@ export default async function TerminalPage({ searchParams }: { searchParams: Pro
           ))}
         </Card>
       )}
-      {!servidor && <TerminalDemo />}
     </>
   );
 }

@@ -92,7 +92,7 @@ export function MailShell({
             ))}
           </nav>
         )}
-        <nav className="mt-3 grid gap-0.5 border-t border-border pt-3">
+        <nav className="mt-3 grid grid-cols-1 gap-0.5 border-t border-border pt-3">
           <p className="px-6 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Cuentas</p>
           <Link href={mailHref({ carpeta: current === "inbox" ? undefined : current })} className={cn("flex h-8 items-center gap-3 rounded-r-full pl-6 pr-4 text-[13px] text-muted-foreground hover:bg-accent", !cuenta && "text-foreground")}>
             <span className="size-2.5 rounded-full border border-muted-foreground" /> Todas
@@ -104,7 +104,7 @@ export function MailShell({
               className={cn("flex h-8 items-center gap-3 rounded-r-full pl-6 pr-4 text-[13px] text-muted-foreground hover:bg-accent", cuenta === a.id && "bg-accent text-foreground")}
             >
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: a.color }} />
-              <span className="truncate">{a.email}</span>
+              <span title={a.email} className="truncate">{a.email}</span>
               {a.lastError && <span className="ml-auto text-destructive">!</span>}
             </Link>
           ))}

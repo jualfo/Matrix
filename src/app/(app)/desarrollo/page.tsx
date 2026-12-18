@@ -33,7 +33,7 @@ export default async function DevPage() {
   return (
     <>
       <PageHeader title="API de Matrix" description="Conecta Home Assistant, Alexa, scripts o la propia IA a tus datos de Matrix." />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4 wrap-anywhere">
         <Card className="border-brand/30">
           <CardHeader>
             <div>
@@ -54,7 +54,7 @@ export default async function DevPage() {
               <CardDescription>Se envían como «Authorization: Bearer mx_…». Solo guardamos su huella.</CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-4">
+          <CardContent className="grid grid-cols-1 gap-4 wrap-anywhere">
             <ApiKeyForm projects={projects} />
             {keys.length > 0 && (
               <div className="divide-y divide-border rounded-lg border border-border">
@@ -86,10 +86,10 @@ export default async function DevPage() {
           <CardHeader>
             <CardTitle>Endpoints</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3">
+          <CardContent className="grid grid-cols-1 gap-3">
             <div className="divide-y divide-border rounded-lg border border-border">
               {ENDPOINTS.map(([m, path, desc]) => (
-                <div key={m + path} className="grid gap-1 p-3 sm:grid-cols-[4rem_18rem_1fr] sm:items-center">
+                <div key={m + path} className="grid gap-1 p-3 lg:grid-cols-[4rem_18rem_minmax(0,1fr)] lg:items-center">
                   <Badge tone={m === "GET" ? "info" : "success"} className="w-fit">
                     {m}
                   </Badge>
@@ -98,7 +98,7 @@ export default async function DevPage() {
                 </div>
               ))}
             </div>
-            <pre className="overflow-x-auto rounded-lg bg-black/40 p-3 font-mono text-xs">{`curl -H "Authorization: Bearer mx_…" ${base}/api/v1/resumen?formato=texto`}</pre>
+            <pre className="whitespace-pre-wrap wrap-anywhere rounded-lg bg-black/40 p-3 font-mono text-xs">{`curl -H "Authorization: Bearer mx_…" ${base}/api/v1/resumen?formato=texto`}</pre>
             <p className="text-xs text-muted-foreground">
               Home Assistant: crea un sensor REST o un <code>rest_command</code> con esa URL y la cabecera; luego una automatización para que Alexa lea el resumen.
             </p>

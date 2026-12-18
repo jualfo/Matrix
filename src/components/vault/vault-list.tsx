@@ -72,18 +72,18 @@ export function VaultList({ items }: { items: Item[] }) {
           const Icon = ICON[i.kind];
           const r = revealed[i.id];
           return (
-            <div key={i.id} className="grid gap-2 p-3">
-              <div className="flex items-center gap-3">
+            <div key={i.id} className="grid grid-cols-1 gap-2 p-3">
+              <div className="flex min-w-0 items-center gap-2 lg:gap-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
                   <Icon className="size-4 text-muted-foreground" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">{i.name}</p>
+                  <p className="wrap-anywhere text-[13px] font-medium">{i.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {[i.username, i.url].filter(Boolean).join(" · ") || "—"}
                   </p>
                 </div>
-                <div className="hidden items-center gap-1.5 sm:flex">
+                <div className="hidden max-w-[28%] flex-wrap items-center gap-1.5 wrap-anywhere lg:flex">
                   {i.projectName && (
                     <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                       <span className="size-1.5 rounded-full" style={{ background: i.projectColor ?? undefined }} />
@@ -96,7 +96,7 @@ export function VaultList({ items }: { items: Item[] }) {
                     </span>
                   ))}
                 </div>
-                <span className="hidden w-24 text-right text-[11px] text-muted-foreground md:block" title="Último acceso">
+                <span className="hidden w-24 text-right text-[11px] text-muted-foreground lg:block" title="Último acceso">
                   {i.lastRevealedAt ? timeAgo(new Date(i.lastRevealedAt)) : "Nunca visto"}
                 </span>
                 <div className="flex gap-0.5">
@@ -113,7 +113,7 @@ export function VaultList({ items }: { items: Item[] }) {
                 </div>
               </div>
               {r && (
-                <div className="ml-11 grid gap-1.5">
+                <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:ml-11">
                   <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-md border border-border bg-muted/50 p-2 font-mono text-xs">{r.secret}</pre>
                   {r.notes && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{r.notes}</p>}
                 </div>

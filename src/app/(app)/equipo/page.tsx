@@ -42,9 +42,9 @@ export default async function TeamPage() {
               <Avatar name={u.name} image={u.image} />
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium">
-                  {u.name} {u.id === user.id && <span className="text-xs text-muted-foreground">(tú)</span>}
+                  {u.name} {u.id === user.id && <span className="text-xs wrap-anywhere text-muted-foreground">(tú)</span>}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs wrap-anywhere text-muted-foreground">
                   {u.email} · desde {formatDate(u.createdAt)} {u.totpEnabled ? "· 2FA activo" : "· sin 2FA"}
                 </p>
               </div>
@@ -107,7 +107,7 @@ export default async function TeamPage() {
                 ))}
               </tbody>
             </table>
-            <p className="pt-3 text-xs text-muted-foreground">Correos autorizados por configuración: {allowedEmails().join(", ") || "ninguno"}.</p>
+            <p className="pt-3 text-xs wrap-anywhere text-muted-foreground">Correos autorizados por configuración: {allowedEmails().join(", ") || "ninguno"}.</p>
           </CardContent>
         </Card>
       </div>

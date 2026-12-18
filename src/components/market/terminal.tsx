@@ -175,7 +175,7 @@ export function MarketTerminal({ items, initial, connected }: { items: W[]; init
               </div>
             )}
           </div>
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-5">
+          <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-3 gap-y-2 text-xs wrap-anywhere">
             {[
               ["Apertura", fmt(q?.open)],
               ["Máximo", fmt(q?.high)],
@@ -183,7 +183,7 @@ export function MarketTerminal({ items, initial, connected }: { items: W[]; init
               ["Cierre ant.", fmt(q?.prevClose)],
               ["Volumen", big(q?.volume)],
             ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-2 sm:block">
+              <div key={k} className="min-w-0">
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="tabular-nums">{v}</dd>
               </div>

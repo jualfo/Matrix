@@ -38,7 +38,7 @@ export default async function GithubPage({ searchParams }: { searchParams: Promi
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={r.owner.avatar_url} alt="" className="size-6 rounded-full" />
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 text-[13px] font-medium">
+                <p className="flex items-center gap-1.5 wrap-anywhere text-[13px] font-medium">
                   {r.full_name} {r.private && <Lock className="size-3 text-muted-foreground" />}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">{r.description ?? "—"}</p>
@@ -48,7 +48,7 @@ export default async function GithubPage({ searchParams }: { searchParams: Promi
                   <span className="size-1.5 rounded-full" style={{ background: p.color }} /> {p.name}
                 </span>
               ))}
-              <span className="hidden w-20 text-xs text-muted-foreground md:block">{r.language}</span>
+              <span className="hidden w-20 text-xs text-muted-foreground lg:block">{r.language}</span>
               <span className="hidden items-center gap-1 text-xs text-muted-foreground md:flex">
                 <Star className="size-3" /> {r.stargazers_count}
               </span>

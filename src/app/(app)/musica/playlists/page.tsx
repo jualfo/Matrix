@@ -21,7 +21,7 @@ export default async function PlaylistsPage() {
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {lists.map((p) => (
-          <div key={p.id} className="group grid gap-2">
+          <div key={p.id} className="group grid min-w-0 grid-cols-1 gap-2 wrap-anywhere">
             <Link href={`/musica/playlists/${p.id}`} className="block overflow-hidden rounded-xl bg-muted">
               {/* eslint-disable-next-line @next/next/no-img-element -- portada de Spotify */}
               {art(p.images, 300) ? <img src={art(p.images, 300)!} alt="" className="aspect-square w-full object-cover transition-transform group-hover:scale-105" /> : <div className="aspect-square" />}

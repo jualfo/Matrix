@@ -81,7 +81,7 @@ export function CasaDashboard() {
   if (!data) return <p className="py-16 text-center text-sm text-muted-foreground">Conectando con tu casa…</p>;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
@@ -102,9 +102,9 @@ export function CasaDashboard() {
         </p>
       )}
       {grouped.map((g) => (
-        <section key={g.name} className="grid gap-2">
+        <section key={g.name} className="grid grid-cols-1 gap-2 wrap-anywhere">
           <h2 className="text-sm font-semibold">{g.name}</h2>
-          <div className={cn("grid gap-2", filter === "camaras" ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")}>
+          <div className={cn("grid min-w-0 gap-2", filter === "camaras" ? "sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]")}>
             {g.items.map((s) => (
               <EntityCard key={s.id} s={{ ...s, state: optimistic[s.id] ?? s.state }} call={call} now={now} />
             ))}
@@ -128,18 +128,18 @@ function EntityCard({ s, call, now }: { s: St; now: number; call: (d: string, sv
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         {/* eslint-disable-next-line @next/next/no-img-element -- imagen en vivo vía proxy autenticado */}
         <img src={`/api/casa/camera/${s.id}?t=${Math.floor(now / 10000)}`} alt={s.name} className="aspect-video w-full bg-black object-cover" />
-        <p className="px-3 py-2 text-xs">{s.name}</p>
+        <p className="px-3 py-2 text-xs wrap-anywhere">{s.name}</p>
       </div>
     );
 
   if (d === "sensor" || d === "binary_sensor" || d === "weather" || d === "person")
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
+      <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px]">{s.name}</p>
+          <p className="wrap-anywhere text-[13px]">{s.name}</p>
           <p className="text-[11px] text-muted-foreground">{ago(s.changed, now)}</p>
         </div>
-        <span className={cn("shrink-0 text-sm font-medium tabular-nums", d === "binary_sensor" && on && "text-warning")}>
+        <span className={cn("max-w-[48%] shrink-0 text-right text-sm font-medium tabular-nums wrap-anywhere", d === "binary_sensor" && on && "text-warning")}>
           {d === "binary_sensor" ? (on ? "Activo" : "Normal") : `${s.state}${unit}`}
         </span>
       </div>
@@ -155,20 +155,20 @@ function EntityCard({ s, call, now }: { s: St; now: number; call: (d: string, sv
   };
 
   return (
-    <div className={cn("grid gap-2 rounded-xl border p-3 transition-colors", on ? "border-amber-400/40 bg-amber-400/10" : "border-border bg-card", unavailable && "opacity-50")}>
-      <button onClick={toggle} className="flex items-center gap-3 text-left" disabled={unavailable}>
+    <div className={cn("grid min-w-0 grid-cols-1 gap-2 rounded-xl border p-3 transition-colors", on ? "border-amber-400/40 bg-amber-400/10" : "border-border bg-card", unavailable && "opacity-50")}>
+      <button onClick={toggle} className="flex w-full min-w-0 items-center gap-3 text-left" disabled={unavailable}>
         <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", on ? "bg-amber-400 text-black" : "bg-muted text-muted-foreground")}>
           {d === "lock" ? on ? <LockOpen className="size-4" /> : <Lock className="size-4" /> : <Icon className="size-4" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium">{s.name}</span>
-          <span className="block text-[11px] text-muted-foreground">
+          <span className="block wrap-anywhere text-[13px] font-medium">{s.name}</span>
+          <span className="block wrap-anywhere text-[11px] text-muted-foreground">
             {unavailable ? "No disponible" : d === "climate" ? `${s.state} · ${String(s.attrs.current_temperature ?? "–")}°` : d === "media_player" ? String(s.attrs.media_title ?? s.state) : s.state === "on" ? "Encendido" : s.state === "off" ? "Apagado" : s.state}
           </span>
         </span>
       </button>
       {d === "light" && on && typeof s.attrs.brightness === "number" && (
-        <input type="range" min={1} max={255} defaultValue={s.attrs.brightness as number} onMouseUp={(e) => call("light", "turn_on", s.id, { brightness: Number((e.target as HTMLInputElement).value) })} className="accent-amber-400" aria-label="Brillo" />
+        <input type="range" min={1} max={255} defaultValue={s.attrs.brightness as number} onMouseUp={(e) => call("light", "turn_on", s.id, { brightness: Number((e.target as HTMLInputElement).value) })} className="w-full min-w-0 accent-amber-400" aria-label="Brillo" />
       )}
       {d === "media_player" && on && (
         <div className="flex items-center gap-1">

@@ -63,12 +63,12 @@ export default async function YouTubeMusic({ searchParams }: { searchParams: Pro
       <section className="grid gap-3">
         <h2 className="text-sm font-semibold">Tu biblioteca</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          <Link href="/musica/youtube/lista/LM" className="group grid gap-2">
+          <Link href="/musica/youtube/lista/LM" className="group grid min-w-0 grid-cols-1 gap-2 wrap-anywhere">
             <div className="grid aspect-square place-items-center rounded-xl bg-gradient-to-br from-red-600 to-rose-900 text-4xl text-white">♥</div>
             <p className="text-[13px] font-medium">Me gusta</p>
           </Link>
           {lists.map((p) => (
-            <Link key={p.id} href={`/musica/youtube/lista/${p.id}`} className="group grid gap-2">
+            <Link key={p.id} href={`/musica/youtube/lista/${p.id}`} className="group grid min-w-0 grid-cols-1 gap-2 wrap-anywhere">
               {/* eslint-disable-next-line @next/next/no-img-element -- portada de YouTube */}
               {p.thumb ? <img src={p.thumb} alt="" className="aspect-square w-full rounded-xl object-cover transition-transform group-hover:scale-105" /> : <div className="aspect-square rounded-xl bg-muted" />}
               <div>

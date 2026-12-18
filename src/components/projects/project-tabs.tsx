@@ -8,7 +8,7 @@ export function ProjectTabs({ slug }: { slug: string }) {
   const pathname = usePathname();
   const current = pathname.split("/")[3] ?? "";
   return (
-    <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1" aria-label="Secciones del proyecto">
+    <nav className="flex min-w-0 gap-1 overflow-x-auto border-b border-border" aria-label="Secciones del proyecto">
       {PROJECT_SECTIONS.map((s) => (
         <Link
           key={s.id || "resumen"}

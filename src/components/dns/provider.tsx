@@ -13,15 +13,15 @@ export function GodaddyCard({ status }: { status: { connected: true; keyHint: st
   const [imp, doImport] = useActionState<DnsState, FormData>(importGodaddyDomains, undefined);
   return (
     <Card className="mb-4">
-      <CardHeader>
+      <CardHeader className="flex-wrap">
         <div>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex flex-wrap items-center gap-2">
             Proveedor DNS · GoDaddy {status.connected ? <Badge tone="success">Conectado</Badge> : <Badge>Sin conectar</Badge>}
           </CardTitle>
           <CardDescription>Con un token de la API de GoDaddy, Matrix puede ver y cambiar los registros DNS de tus dominios.</CardDescription>
         </div>
         {status.connected && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <form action={doImport}>
               <SubmitButton size="sm" variant="outline">
                 <Download /> Importar dominios
@@ -55,7 +55,7 @@ export function GodaddyCard({ status }: { status: { connected: true; keyHint: st
               </li>
               <li>3. Copia el token (solo se muestra una vez) y pégalo aquí. Si usas una llave clásica, pega la Key y el Secret.</li>
             </ol>
-            <form action={action} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end" autoComplete="off">
+            <form action={action} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] sm:items-end" autoComplete="off">
               <Field label="Token personal (o Key clásica)">
                 <Input name="key" type="password" required autoComplete="new-password" spellCheck={false} className="font-mono" />
               </Field>

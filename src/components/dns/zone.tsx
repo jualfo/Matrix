@@ -26,7 +26,7 @@ function RecordForm({ domainId, rec, onDone, defaultName }: { domainId: string; 
     <form action={action} className="grid gap-2">
       <input type="hidden" name="domainId" value={domainId} />
       {rec && <input type="hidden" name="original" value={rec.key} />}
-      <div className="grid gap-2 sm:grid-cols-[6.5rem_9rem_1fr_6rem_6rem_auto]">
+      <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]">
         <Select name="type" value={type} onChange={(e) => setType(e.target.value)} aria-label="Tipo">
           {TYPES.map((t) => (
             <option key={t}>{t}</option>
@@ -140,16 +140,16 @@ export function DnsZone({ domainId, domain, records, history, defaultName }: { d
                   <RecordForm domainId={domainId} rec={r} onDone={() => setEditing(null)} />
                 </div>
               ) : (
-                <div key={r.key} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 px-3 py-2 text-[13px] sm:grid-cols-[4.5rem_10rem_1fr_4rem_auto]">
+                <div key={r.key} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2 text-[13px] xl:grid-cols-[4.5rem_10rem_minmax(0,1fr)_4rem_auto]">
                   <Badge tone={TONE[r.type] ?? "neutral"} className="w-fit font-mono">
                     {r.type}
                   </Badge>
-                  <span className="truncate font-mono text-xs">{r.name}</span>
-                  <span className="col-span-2 min-w-0 break-all font-mono text-xs text-muted-foreground sm:col-span-1">
+                  <span className="wrap-anywhere font-mono text-xs">{r.name}</span>
+                  <span className="col-span-2 min-w-0 break-all font-mono text-xs text-muted-foreground xl:col-span-1">
                     {r.priority != null && (r.type === "MX" || r.type === "SRV") ? <span className="mr-1.5 text-foreground">{r.priority}</span> : null}
                     {r.data}
                   </span>
-                  <span className="hidden text-xs text-muted-foreground sm:inline">{ttlLabel(r.ttl)}</span>
+                  <span className="hidden text-xs text-muted-foreground xl:inline">{ttlLabel(r.ttl)}</span>
                   {r.editable ? (
                     <div className="flex items-center justify-end gap-0.5">
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-muted-foreground" onClick={() => setEditing(r.key)} aria-label="Editar registro">

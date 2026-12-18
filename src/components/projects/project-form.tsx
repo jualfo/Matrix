@@ -57,18 +57,18 @@ export function ProjectForm({ project, clients = [] }: { project?: Project; clie
           </Field>
         )}
         <Field label="Color">
-          <div className="flex h-9 items-center gap-1.5">
+          <div className="flex min-h-9 flex-wrap items-center gap-2">
             {PROJECT_COLORS.map((c, i) => (
-              <label key={c} className="cursor-pointer">
+              <label key={c} className="cursor-pointer" title={c}>
                 <input
                   type="radio"
-                  name="color"
+                  name="color" aria-label={`Color ${c}`}
                   value={c}
                   defaultChecked={project ? project.color === c : i === 0}
                   className="peer sr-only"
                 />
                 <span
-                  className="block size-5 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground"
+                  className="block size-5 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2"
                   style={{ background: c }}
                 />
               </label>

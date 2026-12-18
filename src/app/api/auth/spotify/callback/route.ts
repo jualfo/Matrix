@@ -18,7 +18,13 @@ export async function GET(req: NextRequest) {
   if (!client) return back("error=off");
   try {
     const t = await client.validateAuthorizationCode(code, null);
-    const me = (await (await fetch("https://api.spotify.com/v1/me", { headers: { Authorization: `Bearer ${t.accessToken()}` } })).json()) as { email?: string; display_name?: string; id: string; product?: string };
+    const meRes = await fetch("https://api.spotify.com/v1/me", { headers: { Authorization: `Bearer ${t.accessToken()}` } });
+    if (!meRes.ok) {
+      const body = await meRes.text();
+      console.error("[spotify] /me", meRes.status, body.slice(0, 300));
+      return back(meRes.status === 403 ? "error=premium" : "error=token");
+    }
+    const me = (await meRes.json()) as { email?: string; display_name?: string; id: string; product?: string };
     await saveIntegration({
       userId: s.user.id,
       provider: "spotify",
@@ -30,7 +36,8 @@ export async function GET(req: NextRequest) {
     });
     await recordActivity({ actorId: s.user.id, verb: "integration.connected", entityType: "settings", summary: `Conectó Spotify (${me.display_name ?? me.id}, ${me.product ?? "plan desconocido"})` });
     return NextResponse.redirect(new URL("/musica", process.env.APP_URL));
-  } catch {
+  } catch (e) {
+    console.error("[spotify] callback", e);
     return back("error=token");
   }
 }

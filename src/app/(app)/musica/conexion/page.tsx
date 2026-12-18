@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Conexión con Spotify" };
 
-const ERRORS: Record<string, string> = { denied: "Cancelaste el permiso en Spotify.", state: "La conexión caducó; inténtalo otra vez.", off: "Falta configurar la app de Spotify en el servidor.", token: "Spotify no aceptó la conexión; inténtalo otra vez." };
+const ERRORS: Record<string, string> = { denied: "Cancelaste el permiso en Spotify.", state: "La conexión caducó; inténtalo otra vez.", off: "Falta configurar la app de Spotify en el servidor.", token: "Spotify no aceptó la conexión; inténtalo otra vez.", premium: "Spotify no da acceso a su API a esta cuenta: hoy exige Spotify Premium para apps de desarrollador." };
 
 export default async function SpotifyConn({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { user } = await requireUser();

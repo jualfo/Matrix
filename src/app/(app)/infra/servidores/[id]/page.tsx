@@ -88,7 +88,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
           </CardHeader>
           <CardContent className="grid gap-1 text-[13px]">
             {sessions.map(({ t, name }) => (
-              <p key={t.id} className="flex gap-2">
+              <p key={t.id} className="flex flex-wrap gap-2">
                 <span>{name}</span>
                 <span className="text-muted-foreground">{t.startedAt ? `entró ${timeAgo(t.startedAt)}` : "no llegó a conectar"}</span>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">{t.ip}</span>
@@ -99,7 +99,7 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
           </CardContent>
         </Card>
         <Card className="border-destructive/40 lg:col-span-2">
-          <CardContent className="flex items-center gap-3 pt-4">
+          <CardContent className="flex flex-wrap items-center gap-3 pt-4">
             <p className="text-xs text-muted-foreground">Quitar el servidor de Matrix no toca el servidor real. La credencial queda en el Vault.</p>
             <form action={deleteServer} className="ml-auto">
               <input type="hidden" name="id" value={s.id} />

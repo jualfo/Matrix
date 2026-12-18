@@ -30,7 +30,7 @@ export default async function BookingTypesPage() {
         {types.map((t) => (
           <Card key={t.id}>
             <details>
-              <summary className="flex cursor-pointer list-none items-center gap-3 p-4 text-[13px]">
+              <summary className="flex flex-wrap cursor-pointer list-none items-center gap-3 p-4 text-[13px]">
                 <span className="size-3 rounded-full" style={{ background: t.color }} />
                 <span className="font-medium">{t.name}</span>
                 <code className="font-mono text-xs text-muted-foreground">/r/{t.slug}</code>

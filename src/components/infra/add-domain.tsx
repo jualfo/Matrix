@@ -45,7 +45,7 @@ export function AddDomain({ lookups, projectId, godaddy }: { lookups: Lookups; p
       </div>
 
       {mode === "existente" && (
-        <form action={linkDomainToProject} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <form action={linkDomainToProject} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] sm:items-end">
           <Field label="Dominio">
             <Select name="domainId" required>
               {available.map((d) => (
@@ -71,7 +71,7 @@ export function AddDomain({ lookups, projectId, godaddy }: { lookups: Lookups; p
 
       {mode === "subdominio" && (
         <form action={action} className="grid gap-3">
-          <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
+          <div className="grid gap-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
             <Field label="Subdominio">
               <Input name="label" value={label} onChange={(e) => setLabel(e.target.value.toLowerCase().replace(/\s/g, ""))} placeholder="matrix" required className="font-mono" />
             </Field>

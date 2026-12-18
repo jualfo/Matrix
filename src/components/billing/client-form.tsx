@@ -32,7 +32,7 @@ export function ClientForm({ client }: { client?: Client }) {
           </p>
         )}
       </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_12rem_10rem]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Nombre o razón social">
           <Input name="name" value={name} onChange={(e) => setName(e.target.value)} required />
           {fe.name && <p className="text-xs text-destructive">{fe.name}</p>}
@@ -62,7 +62,7 @@ export function ClientForm({ client }: { client?: Client }) {
           <Input name="phone" defaultValue={client?.phone ?? ""} />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_14rem_8rem]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Dirección">
           <Input name="address" defaultValue={client?.address ?? ""} />
         </Field>

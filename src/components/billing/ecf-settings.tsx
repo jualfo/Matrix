@@ -104,7 +104,7 @@ export function ProfileForm({ p }: { p: Profile }) {
 export function CertificateForm() {
   const [state, action] = useActionState(uploadCertificate, undefined);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
+    <form action={action} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] sm:items-end">
       <Field label="Certificado (.p12 / .pfx)">
         <Input name="file" type="file" accept=".p12,.pfx" required className="pt-1.5" />
       </Field>
@@ -112,8 +112,8 @@ export function CertificateForm() {
         <Input name="password" type="password" required autoComplete="off" />
       </Field>
       <SubmitButton>Subir</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive sm:col-span-3">{state.error}</p>}
-      {state?.ok && <p className="text-xs text-success sm:col-span-3">Certificado guardado (cifrado).</p>}
+      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
+      {state?.ok && <p className="text-xs text-success col-span-full">Certificado guardado (cifrado).</p>}
     </form>
   );
 }
@@ -138,7 +138,7 @@ export function TestDgii() {
 export function SequenceForm() {
   const [state, action] = useActionState(addSequence, undefined);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem_10rem_auto] sm:items-end">
+    <form action={action} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] sm:items-end">
       <Field label="Tipo">
         <Select name="type">
           {SALES_ECF_TYPES.map((t) => (
@@ -158,7 +158,7 @@ export function SequenceForm() {
         <Input name="expiresAt" type="date" required />
       </Field>
       <SubmitButton>Registrar</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive sm:col-span-5">{state.error}</p>}
+      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
     </form>
   );
 }

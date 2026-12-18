@@ -188,8 +188,8 @@ export function InvoiceStudio({
         </Card>
 
         <Card>
-          <CardContent className="grid gap-2 pt-5">
-            <div className="hidden grid-cols-[1rem_1fr_6rem_4.5rem_7rem_6rem_6rem_7rem_2rem] gap-2 px-1 text-[11px] text-muted-foreground lg:grid">
+          <CardContent className="@container grid gap-2 pt-5">
+            <div className="hidden grid-cols-[1rem_1fr_6rem_4.5rem_7rem_6rem_6rem_7rem_2rem] gap-2 px-1 text-[11px] text-muted-foreground @4xl:grid">
               <span />
               <span>Descripción</span>
               <span>Tipo</span>
@@ -201,9 +201,9 @@ export function InvoiceStudio({
               <span />
             </div>
             {f.lines.map((l, i) => (
-              <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2 lg:grid-cols-[1rem_1fr_6rem_4.5rem_7rem_6rem_6rem_7rem_2rem] lg:items-center lg:border-0 lg:p-0">
-                <GripVertical className="hidden size-4 text-muted-foreground lg:block" />
-                <Input className="col-span-2 lg:col-span-1" value={l.description} placeholder="Desarrollo web — diciembre" onChange={(e) => setLine(i, { description: e.target.value })} />
+              <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2 @4xl:grid-cols-[1rem_1fr_6rem_4.5rem_7rem_6rem_6rem_7rem_2rem] @4xl:items-center @4xl:border-0 @4xl:p-0">
+                <GripVertical className="hidden size-4 text-muted-foreground @4xl:block" />
+                <Input className="col-span-2 @4xl:col-span-1" value={l.description} placeholder="Desarrollo web — diciembre" onChange={(e) => setLine(i, { description: e.target.value })} />
                 <Select value={l.kind} onChange={(e) => setLine(i, { kind: e.target.value as LineInput["kind"] })}>
                   <option value="service">Servicio</option>
                   <option value="good">Bien</option>
@@ -258,7 +258,7 @@ export function InvoiceStudio({
 
       <div className="grid content-start gap-4 xl:sticky xl:top-4">
         <Card>
-          <CardContent className="grid gap-2 pt-5 text-[13px]">
+          <CardContent className="@container grid gap-2 pt-5 text-[13px]">
             <Row label="Subtotal" value={money(totals.subtotal)} />
             {totals.discountTotal > 0 && <Row label="Descuentos" value={`-${money(totals.discountTotal)}`} />}
             {totals.gravado18 > 0 && <Row label="ITBIS 18%" value={money(totals.itbis18)} />}
@@ -277,7 +277,7 @@ export function InvoiceStudio({
         </Card>
         {!isQuote && (
           <Card>
-            <CardContent className="flex items-center justify-between gap-3 pt-5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5">
               <div>
                 <p className="text-[13px] font-medium">Recordatorios de pago</p>
                 <p className="text-[11px] text-muted-foreground">Correo al cliente si se vence sin pagar.</p>

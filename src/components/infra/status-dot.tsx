@@ -12,16 +12,16 @@ export function StatusDot({ status, className }: { status: "up" | "down" | "unkn
 export function UptimeBar({ checks }: { checks: { ok: boolean; createdAt: Date; latencyMs: number | null; error: string | null }[] }) {
   const list = [...checks].reverse();
   return (
-    <div className="grid gap-1">
+    <div className="grid min-w-0 grid-cols-1 gap-1">
       <span className="text-xs tabular-nums text-muted-foreground">
         {list.length ? `${(100 * list.filter(c => c.ok).length / list.length).toFixed(1)} % disponible · ${list.length} comprobaciones` : "Sin comprobaciones"}
       </span>
-      <div className="flex h-8 items-end gap-px">
+      <div className="flex h-8 min-w-0 items-end gap-px">
       {list.map((c, i) => (
         <span
           key={i}
           title={`${c.createdAt.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo" })} · ${c.ok ? `${c.latencyMs} ms` : c.error}`}
-          className={cn("w-1.5 rounded-sm", c.ok ? "bg-success/70" : "bg-destructive")}
+          className={cn("min-w-0 flex-1 rounded-sm", c.ok ? "bg-success/70" : "bg-destructive")}
           style={{ height: c.ok ? `${Math.max(20, Math.min(100, ((c.latencyMs ?? 0) / 1500) * 100))}%` : "100%" }}
         />
       ))}

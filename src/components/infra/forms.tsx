@@ -28,7 +28,7 @@ export function ServerForm({ server }: { server?: Server }) {
           <Input name="os" defaultValue={server?.os ?? ""} placeholder="Ubuntu 22.04 · CyberPanel" />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_6rem_10rem]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Host o IP">
           <Input name="host" defaultValue={server?.host} required placeholder="203.0.113.10" />
         </Field>
@@ -39,7 +39,7 @@ export function ServerForm({ server }: { server?: Server }) {
           <Input name="username" defaultValue={server?.username ?? "root"} />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Acceso">
           <Select name="authMethod" value={auth} onChange={(e) => setAuth(e.target.value as "key" | "password")}>
             <option value="key">Llave SSH</option>
@@ -133,7 +133,7 @@ export function MonitorForm({ monitor, lookups }: { monitor?: Monitor; lookups: 
   return (
     <form action={action} className="grid gap-4">
       {monitor && <input type="hidden" name="id" value={monitor.id} />}
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+      <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Nombre">
           <Input name="name" defaultValue={monitor?.name} required placeholder="Tienda La Ibérica" />
         </Field>

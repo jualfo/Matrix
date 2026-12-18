@@ -14,7 +14,7 @@ export function HoldingForm({ h }: { h?: H }) {
     return r;
   }, undefined);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[8rem_8rem_1fr_8rem_9rem_6rem_10rem_auto] sm:items-end" key={round}>
+    <form action={action} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] sm:items-end" key={round}>
       {h && <input type="hidden" name="id" value={h.id} />}
       <Field label="Símbolo">
         <Input name="symbol" defaultValue={h?.symbol} required placeholder="AAPL, BTC" />
@@ -47,7 +47,7 @@ export function HoldingForm({ h }: { h?: H }) {
         <Input name="account" defaultValue={h?.account ?? ""} placeholder="Bróker o wallet" />
       </Field>
       <SubmitButton size="sm">{h ? "Guardar" : "Añadir"}</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive sm:col-span-8">{state.error}</p>}
+      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
     </form>
   );
 }

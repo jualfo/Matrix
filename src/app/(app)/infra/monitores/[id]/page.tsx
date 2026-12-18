@@ -35,24 +35,24 @@ export default async function MonitorPage({ params }: { params: Promise<{ id: st
         }
       />
       <div className="grid gap-4">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Card className="p-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+          <Card className="min-w-0 p-2.5 sm:p-4">
             <p className="text-xs text-muted-foreground">Estado</p>
-            <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
+            <p className="mt-2 flex items-center gap-1.5 text-sm sm:text-base font-semibold">
               <StatusDot status={m.status} /> {m.status === "up" ? "Funcionando" : m.status === "down" ? "Caído" : "Sin datos"}
             </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted-foreground">Disponibilidad ({checks.length} comprobaciones)</p>
-            <p className="mt-2 text-lg font-semibold tabular-nums">{up != null ? `${up}%` : "—"}</p>
+          <Card className="min-w-0 p-2.5 sm:p-4">
+            <p className="text-xs text-muted-foreground">Disponibilidad</p>
+            <p className="mt-2 text-base sm:text-lg font-semibold tabular-nums">{up != null ? `${up}%` : "—"}</p>
           </Card>
-          <Card className="p-4">
+          <Card className="min-w-0 p-2.5 sm:p-4">
             <p className="text-xs text-muted-foreground">Respuesta media</p>
-            <p className="mt-2 text-lg font-semibold tabular-nums">{avgMs != null ? `${avgMs} ms` : "—"}</p>
+            <p className="mt-2 text-base sm:text-lg font-semibold tabular-nums">{avgMs != null ? `${avgMs} ms` : "—"}</p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-muted-foreground">Última comprobación</p>
-            <p className="mt-2 text-lg font-semibold">{m.lastCheckAt ? timeAgo(m.lastCheckAt) : "—"}</p>
+          <Card className="min-w-0 p-2.5 sm:p-4">
+            <p className="text-xs text-muted-foreground">Última revisión</p>
+            <p className="mt-2 text-base sm:text-lg font-semibold">{m.lastCheckAt ? timeAgo(m.lastCheckAt) : "—"}</p>
           </Card>
         </div>
         <Card>

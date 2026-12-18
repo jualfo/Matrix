@@ -25,7 +25,7 @@ export function BookingTypeForm({ type, calendars, onDone }: { type?: T; calenda
     <form action={action} className="grid gap-3">
       {type && <input type="hidden" name="id" value={type.id} />}
       <input type="hidden" name="availability" value={JSON.stringify(wins)} />
-      <div className="grid gap-3 sm:grid-cols-[1fr_12rem_5rem]">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
         <Field label="Nombre">
           <Input name="name" defaultValue={type?.name} required placeholder="Reunión de 30 minutos" />
         </Field>

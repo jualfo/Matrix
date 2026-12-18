@@ -51,3 +51,12 @@ it("distingue la simulación de una conexión SSH", () => {
   expect(view).toContain("Copiar comandos");
   expect(view).not.toContain("Conectar");
 });
+
+it("conserva las 90 comprobaciones del historial con barras flexibles", () => {
+  const checks = Array.from({ length: 90 }, (_, i) => ({
+    ok: i % 3 !== 0, createdAt: new Date(), latencyMs: 20, error: null,
+  }));
+  const view = html(h(UptimeBar, { checks }));
+  expect(view.match(/min-w-0 flex-1/g)).toHaveLength(90);
+  expect(view).toContain("66.7 %");
+});

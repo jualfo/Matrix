@@ -50,13 +50,13 @@ export default async function DomainsPage() {
             const ssl = d.sslExpiresAt ? daysLeft(d.sslExpiresAt) : null;
             const exp = daysUntil(d.expiresAt);
             return (
-              <Link key={d.id} href={`/infra/dominios/${d.id}`} className="grid grid-cols-[1fr_auto] items-center gap-2 p-3 hover:bg-accent/40 sm:grid-cols-[1fr_10rem_10rem_8rem]">
+              <Link key={d.id} href={`/infra/dominios/${d.id}`} className="grid grid-cols-[1fr_auto] items-center gap-2 p-3 hover:bg-accent/40 xl:grid-cols-[minmax(0,1fr)_10rem_10rem_8rem]">
                 <div className={`min-w-0 ${d.parentId ? "border-l border-border pl-4" : ""}`}>
                   <p className="text-[13px] font-medium">{d.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{[project, server, d.registrar].filter(Boolean).join(" · ") || "—"}</p>
                 </div>
-                <span className="hidden font-mono text-xs text-muted-foreground sm:block">{d.dnsSnapshot?.A?.[0] ?? d.dnsSnapshot?.CNAME?.[0] ?? "sin A"}</span>
-                <span className="hidden sm:block">
+                <span className="hidden font-mono text-xs text-muted-foreground xl:block">{d.dnsSnapshot?.A?.[0] ?? d.dnsSnapshot?.CNAME?.[0] ?? "sin A"}</span>
+                <span className="hidden xl:block">
                   {d.sslError ? (
                     <Badge tone="danger">SSL con error</Badge>
                   ) : ssl == null ? (

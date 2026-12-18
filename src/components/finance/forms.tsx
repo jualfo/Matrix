@@ -126,7 +126,7 @@ export function GoalForm() {
   const [state, action] = useActionState<ActionState, FormData>(saveGoal, undefined);
   const [metric, setMetric] = useState("income_month");
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_9rem_9rem_9rem_auto] lg:items-end">
+    <form action={action} className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] lg:items-end">
       <Field label="Meta">
         <Input name="name" required placeholder="Ingresos de diciembre" />
       </Field>
@@ -152,7 +152,7 @@ export function GoalForm() {
         <Input name="dueDate" type="date" />
       </Field>
       <SubmitButton>Añadir</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive sm:col-span-2 lg:col-span-6">{state.error}</p>}
+      {state?.error && <p className="text-xs text-destructive col-span-full">{state.error}</p>}
     </form>
   );
 }

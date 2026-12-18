@@ -59,7 +59,7 @@ export default async function SecurityPage() {
             {(["google", "github"] as const).map((p) => {
               const acc = accounts.find((a) => a.provider === p);
               return (
-                <div key={p} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+                <div key={p} className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-3 py-2">
                   <span className="text-[13px] font-medium">{p === "google" ? "Google" : "GitHub"}</span>
                   {acc ? (
                     <span className="text-xs text-muted-foreground">

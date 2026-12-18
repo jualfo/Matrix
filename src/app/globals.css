@@ -178,3 +178,13 @@
 .matrix-shell {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
+
+/* Las cuadrículas implícitas deben caber en el panel, incluso con URLs largas. */
+@layer base {
+  :where(main .grid, [role="dialog"] .grid) { grid-auto-columns: minmax(0, 1fr); }
+  :where(main, [role="dialog"]) :where(p, code, h1, h2, h3, label, dd, dt, li, summary, .bg-card) {
+    overflow-wrap: anywhere;
+  }
+  :where(main, [role="dialog"]) :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+  :where(main, [role="dialog"]) pre { max-width: 100%; overflow-x: auto; }
+}

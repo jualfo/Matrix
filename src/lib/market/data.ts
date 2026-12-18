@@ -192,7 +192,7 @@ export async function getQuotes(items: { symbol: string; kind: MarketKind; name?
         const r = j[ids[i]];
         const price = r?.usd ?? null;
         const pct = r?.usd_24h_change ?? null;
-        const q: Quote = { symbol: c.symbol.toUpperCase(), kind: "crypto", name: c.name ?? ids[i], price, changePct: pct, change: price != null && pct != null ? price - price / (1 + pct / 100) : null, currency: "USD", volume: r?.usd_24h_vol ?? null, isOpen: true, at: (r?.last_updated_at ?? 0) * 1000, via: "24 h" };
+        const q: Quote = { symbol: c.symbol.toUpperCase(), kind: "crypto", name: c.name ?? ids[i].replace(/(^|-)(\w)/g, (_m, s: string, ch: string) => (s ? " " : "") + ch.toUpperCase()), price, changePct: pct, change: price != null && pct != null ? price - price / (1 + pct / 100) : null, currency: "USD", volume: r?.usd_24h_vol ?? null, isOpen: true, at: (r?.last_updated_at ?? 0) * 1000, via: "24 h" };
         quoteCache.set(qkey("crypto", c.symbol), { at: now, q });
         out.set(qkey("crypto", c.symbol), q);
       });

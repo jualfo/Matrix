@@ -1,0 +1,16 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { EntityTable } from "@/components/casa/entities";
+import { NeedHa } from "@/components/casa/need-ha";
+
+export const metadata = { title: "Entidades · Casa" };
+
+export default function EntitiesPage() {
+  return (
+    <>
+      <PageHeader title="Entidades" description="Todo lo que Home Assistant conoce, con su estado en vivo. Toca una para controlarla, ver su historial o sus atributos." />
+      <NeedHa>
+        <EntityTable />
+      </NeedHa>
+    </>
+  );
+}

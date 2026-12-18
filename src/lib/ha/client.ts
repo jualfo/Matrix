@@ -122,3 +122,90 @@ export async function alexaSay(service: string, message: string, type: "announce
   if (!/^alexa_media(_[a-z0-9_]+)?$/.test(service)) throw new HaError("Alexa no válida");
   return callService("notify", service, { message, data: { type } });
 }
+
+// ─── Portal completo ────────────────────────────────────────────
+
+const SVC = /^[a-z0-9_]+$/;
+const ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+
+/** Llama un servicio y devuelve su respuesta (p. ej. todo.get_items, weather.get_forecasts). */
+export async function callServiceResponse<T = unknown>(domain: string, service: string, data: Record<string, unknown> = {}) {
+  if (!SVC.test(domain) || !SVC.test(service)) throw new HaError("Servicio no válido");
+  return req<{ changed_states: HaState[]; service_response: T }>(await need(), `/api/services/${domain}/${service}?return_response`, { method: "POST", body: JSON.stringify(data) });
+}
+
+export type HaServiceDef = { name?: string; description?: string; fields?: Record<string, { name?: string; description?: string; example?: unknown; required?: boolean; selector?: Record<string, unknown> }>; target?: unknown; response?: { optional?: boolean } };
+export async function haServicesFull() {
+  return req<{ domain: string; services: Record<string, HaServiceDef> }[]>(await need(), "/api/services");
+}
+
+/** Historial de estados (mínimo, sin atributos salvo el primero). */
+export async function haHistory(entityIds: string[], start: Date, end = new Date()) {
+  const ids = entityIds.filter((e) => ENTITY.test(e)).slice(0, 12);
+  if (!ids.length) return [];
+  const q = new URLSearchParams({ filter_entity_id: ids.join(","), end_time: end.toISOString(), minimal_response: "", significant_changes_only: "" });
+  return req<{ entity_id?: string; state: string; last_changed: string; attributes?: Record<string, unknown> }[][]>(await need(), `/api/history/period/${encodeURIComponent(start.toISOString())}?${q}`);
+}
+
+export type LogEntry = { when: string; name?: string; message?: string; entity_id?: string; state?: string; domain?: string; context_user_id?: string; context_event_type?: string; context_domain?: string; context_service?: string; context_entity_id?: string; context_name?: string };
+export async function haLogbook(start: Date, entityId?: string, end = new Date()) {
+  const q = new URLSearchParams({ end_time: end.toISOString() });
+  if (entityId) {
+    if (!ENTITY.test(entityId)) throw new HaError("Entidad no válida");
+    q.set("entity", entityId);
+  }
+  return req<LogEntry[]>(await need(), `/api/logbook/${encodeURIComponent(start.toISOString())}?${q}`);
+}
+
+export async function renderTemplate(template: string) {
+  const res = await req<Response>(await need(), "/api/template", { method: "POST", body: JSON.stringify({ template }), raw: true });
+  return res.text();
+}
+
+export async function fireEvent(type: string, data: Record<string, unknown>) {
+  if (!/^[a-zA-Z0-9_.]+$/.test(type)) throw new HaError("Tipo de evento no válido");
+  return req<{ message: string }>(await need(), `/api/events/${type}`, { method: "POST", body: JSON.stringify(data) });
+}
+
+export async function setEntityState(entityId: string, state: string, attributes: Record<string, unknown>) {
+  if (!ENTITY.test(entityId)) throw new HaError("Entidad no válida");
+  return req<HaState>(await need(), `/api/states/${entityId}`, { method: "POST", body: JSON.stringify({ state, attributes }) });
+}
+
+export async function haErrorLog() {
+  const res = await req<Response>(await need(), "/api/error_log", { raw: true });
+  return res.text();
+}
+
+export async function checkConfig() {
+  return req<{ result: "valid" | "invalid"; errors: string | null; warnings?: string | null }>(await need(), "/api/config/core/check_config", { method: "POST" });
+}
+
+export async function haEvents() {
+  return req<{ event: string; listener_count: number }[]>(await need(), "/api/events");
+}
+
+/** Configuración editable de automatizaciones, scripts y escenas (la misma API que usa el editor de HA). */
+export type ConfigKind = "automation" | "script" | "scene";
+const cfgId = (id: string) => {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new HaError("Identificador no válido");
+  return id;
+};
+export async function getHaConfig(kind: ConfigKind, id: string) {
+  return req<Record<string, unknown>>(await need(), `/api/config/${kind}/config/${cfgId(id)}`);
+}
+export async function saveHaConfig(kind: ConfigKind, id: string, config: Record<string, unknown>) {
+  const r = await req<{ result: string }>(await need(), `/api/config/${kind}/config/${cfgId(id)}`, { method: "POST", body: JSON.stringify(config) });
+  // Recarga para que el cambio surta efecto.
+  await callService(kind === "automation" ? "automation" : kind, "reload", {}).catch(() => null);
+  return r;
+}
+export async function deleteHaConfig(kind: ConfigKind, id: string) {
+  return req<{ result: string }>(await need(), `/api/config/${kind}/config/${cfgId(id)}`, { method: "DELETE" });
+}
+
+/** Imagen de HA (portada de un reproductor, foto de una persona, imagen de una entidad) vía Matrix. */
+export async function haImage(path: string) {
+  if (!/^\/api\/(media_player_proxy|image_proxy|camera_proxy|brands|image)\//.test(path) && !/^\/local\//.test(path)) throw new HaError("Ruta de imagen no permitida");
+  return req<Response>(await need(), path, { raw: true });
+}

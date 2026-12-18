@@ -13,7 +13,7 @@ export default async function CasaPage() {
     <>
       <PageHeader
         title="Casa"
-        description="Tu Home Assistant dentro de Matrix: se actualiza solo cada 5 segundos."
+        description="Tu Home Assistant dentro de Matrix, en vivo. Toca el icono para encender o apagar y el nombre para ver todos los controles."
         actions={
           st.url ? (
             <Button asChild variant="outline">

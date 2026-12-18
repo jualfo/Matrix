@@ -17,8 +17,8 @@ import { entriesBetween, it1Helper, monthEnd, paymentsBetween } from "@/lib/fina
 import { DNS_TYPES, cleanRecord, listRecords, recordKey, replaceSet, type DnsType } from "@/lib/dns/godaddy";
 import { pushHistory } from "@/lib/dns/history";
 import { findRnc, searchRnc } from "@/lib/dgii/rnc";
-import { alexaSay, callService, haStates } from "@/lib/ha/client";
-import { ALLOWED } from "@/lib/ha/allowed";
+import { alexaSay, callService, callServiceResponse, haStates } from "@/lib/ha/client";
+import { CRITICAL } from "@/lib/ha/allowed";
 import { planQuotas } from "@/lib/ai/quota";
 import { getQuotes } from "@/lib/market/data";
 import { portfolio, watchlist } from "@/lib/market/portfolio";
@@ -740,17 +740,27 @@ export const TOOLS = [
   tool({
     name: "home_control",
     title: "Controlar la casa",
-    description: `Ejecuta una acción de Home Assistant sobre una entidad (encender luz, apagar TV, activar escena…). Permitido: ${Object.entries(ALLOWED)
-      .map(([d, s]) => `${d}.{${s.join(",")}}`)
-      .join("; ")}. Para cerraduras y alarma confirma antes con el usuario.`,
+    description:
+      "Ejecuta cualquier servicio de Home Assistant (light.turn_on, climate.set_temperature, select.select_option, update.install, homeassistant.restart…). entity_id es opcional para servicios sin entidad. " +
+      `Los críticos (${[...CRITICAL].join(", ")}) exigen confirmed=true y SOLO tras preguntar al usuario. Con response=true devuelve la respuesta del servicio (todo.get_items, weather.get_forecasts…).`,
     write: true,
-    input: z.object({ domain: z.string(), service: z.string(), entity_id: z.string(), data: z.record(z.string(), z.unknown()).optional() }),
+    input: z.object({
+      domain: z.string().regex(/^[a-z0-9_]+$/),
+      service: z.string().regex(/^[a-z0-9_]+$/),
+      entity_id: z.union([z.string(), z.array(z.string())]).optional(),
+      data: z.record(z.string(), z.unknown()).optional(),
+      confirmed: z.boolean().optional(),
+      response: z.boolean().optional(),
+    }),
     run: async (a, ctx) => {
-      if (!ALLOWED[a.domain]?.includes(a.service)) return fail(`Acción no permitida: ${a.domain}.${a.service}`);
-      if (!a.entity_id.startsWith(`${a.domain}.`)) return fail("La entidad no corresponde al dominio.");
-      await callService(a.domain, a.service, { ...(a.data ?? {}), entity_id: a.entity_id });
-      await recordActivity({ actorId: ctx.userId, verb: "ha.service", entityType: "settings", summary: `Casa: ${a.domain}.${a.service} ${a.entity_id} (vía Claude)` });
-      return { ok: true };
+      const key = `${a.domain}.${a.service}`;
+      if (CRITICAL.has(key) && !a.confirmed) return fail(`«${key}» es una acción crítica: confirma con el usuario y repite con confirmed=true.`);
+      const data = { ...(a.data ?? {}), ...(a.entity_id ? { entity_id: a.entity_id } : {}) };
+      let response: unknown;
+      if (a.response) response = (await callServiceResponse(a.domain, a.service, data)).service_response;
+      else await callService(a.domain, a.service, data);
+      await recordActivity({ actorId: ctx.userId, verb: "ha.service", entityType: "settings", summary: `Casa: ${key} ${a.entity_id ?? ""} (vía Claude)`.slice(0, 250) });
+      return { ok: true, response };
     },
   }),
   tool({

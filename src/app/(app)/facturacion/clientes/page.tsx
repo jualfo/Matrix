@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatTaxId } from "@/lib/billing/tax-id";
 import { ne, sql } from "drizzle-orm";
 import { Plus, Users } from "lucide-react";
 import { db, schema } from "@/db";
@@ -56,13 +57,21 @@ export default async function ClientsPage() {
       ) : (
         <Card className="divide-y divide-border">
           {clients.map((c) => (
-            <Link key={c.id} href={`/facturacion/clientes/${c.id}`} className="flex items-center gap-3 p-3 hover:bg-accent/40">
+            <Link key={c.id} href={`/facturacion/clientes/${c.id}`} className="flex items-start gap-3 p-3 hover:bg-accent/40 sm:items-center">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{[c.rnc, c.email].filter(Boolean).join(" · ") || "—"}</p>
+                <p className="line-clamp-2 text-[13px] font-medium sm:line-clamp-1">{c.name}</p>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="truncate">{[c.rnc ? formatTaxId(c.rnc) : null, c.email].filter(Boolean).join(" · ") || "—"}</span>
+                  {c.withholds && <Badge className="sm:hidden">Retiene</Badge>}
+                </p>
               </div>
-              {c.withholds && <Badge>Retiene</Badge>}
-              <span className="w-32 text-right text-[13px] tabular-nums">{(owed.get(c.id) ?? 0) > 0 ? formatMoney(owed.get(c.id)!) : ""}</span>
+              {c.withholds && <Badge className="hidden sm:inline-flex">Retiene</Badge>}
+              {(owed.get(c.id) ?? 0) > 0 && (
+                <span className="shrink-0 text-right sm:w-32">
+                  <span className="block text-[13px] font-semibold tabular-nums whitespace-nowrap">{formatMoney(owed.get(c.id)!)}</span>
+                  <span className="block text-[10px] text-muted-foreground">por cobrar</span>
+                </span>
+              )}
             </Link>
           ))}
         </Card>

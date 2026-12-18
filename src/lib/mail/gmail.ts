@@ -1,7 +1,7 @@
 import "server-only";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { googleAccessToken } from "@/lib/integrations";
-import { parseAddress, type ListResult, type MailFolder, type MailFull, type MailProvider, type OutgoingMail } from "./types";
+import { parseAddress, type ListResult, type MailCategory, type MailCounts, type MailFolder, type MailFull, type MailProvider, type OutgoingMail } from "./types";
 
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
@@ -23,14 +23,50 @@ type GmailMessage = {
   payload?: Part;
 };
 
-const FOLDER_QUERY: Record<MailFolder, { labelIds?: string; q?: string }> = {
-  inbox: { labelIds: "INBOX" },
-  unread: { labelIds: "INBOX", q: "is:unread" },
-  starred: { labelIds: "STARRED" },
-  sent: { labelIds: "SENT" },
-  archive: { q: "-in:inbox -in:sent -in:trash -in:spam -in:drafts" },
-  trash: { labelIds: "TRASH" },
+const CATEGORY_LABEL: Record<MailCategory, string> = {
+  primary: "CATEGORY_PERSONAL",
+  promotions: "CATEGORY_PROMOTIONS",
+  social: "CATEGORY_SOCIAL",
+  updates: "CATEGORY_UPDATES",
+  forums: "CATEGORY_FORUMS",
 };
+
+const FOLDER_QUERY: Record<MailFolder, { labelIds?: string; q?: string; spamTrash?: boolean }> = {
+  inbox: { labelIds: "INBOX" },
+  starred: { labelIds: "STARRED" },
+  snoozed: { q: "in:snoozed" },
+  important: { labelIds: "IMPORTANT" },
+  sent: { labelIds: "SENT" },
+  drafts: { labelIds: "DRAFT" },
+  all: { q: "-in:spam -in:trash" },
+  spam: { labelIds: "SPAM", spamTrash: true },
+  trash: { labelIds: "TRASH", spamTrash: true },
+  archive: { q: "-in:inbox -in:sent -in:trash -in:spam -in:drafts" },
+  cat_social: { labelIds: "CATEGORY_SOCIAL" },
+  cat_updates: { labelIds: "CATEGORY_UPDATES" },
+  cat_forums: { labelIds: "CATEGORY_FORUMS" },
+  cat_promotions: { labelIds: "CATEGORY_PROMOTIONS" },
+  cat_purchases: { q: "category:purchases" },
+};
+
+/** Ejecuta tareas con un máximo de peticiones simultáneas (cuota de Gmail). */
+async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k]);
+      }
+    }),
+  );
+  return out;
+}
+
+/** Contadores en memoria 60 s por cuenta para no gastar cuota en cada clic. */
+const countsCache = new Map<string, { at: number; value: MailCounts }>();
+const labelNames = new Map<string, Map<string, { name: string; color?: string | null }>>();
 
 const header = (h: Header[] | undefined, name: string) => h?.find((x) => x.name.toLowerCase() === name.toLowerCase())?.value ?? "";
 const b64 = (data: string) => Buffer.from(data.replace(/-/g, "+").replace(/_/g, "/"), "base64");
@@ -47,14 +83,28 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
     return (res.status === 204 ? undefined : await res.json()) as T;
   }
 
+  async function loadLabels(force = false) {
+    if (labelNames.has(accountId) && !force) return;
+    const r = await call<{ labels: { id: string; name: string; type: string; color?: { backgroundColor?: string } }[] }>(`/labels`).catch(() => ({ labels: [] }));
+    labelNames.set(
+      accountId,
+      new Map(r.labels.filter((l) => l.type === "user").map((l) => [l.id, { name: l.name, color: l.color?.backgroundColor ?? null }])),
+    );
+  }
+
   function summary(m: GmailMessage) {
     const h = m.payload?.headers;
     const labels = m.labelIds ?? [];
     const hasAttachments = JSON.stringify(m.payload ?? {}).includes('"attachmentId"');
+    const names = labelNames.get(accountId);
+    const category = (Object.entries(CATEGORY_LABEL).find(([, l]) => labels.includes(l))?.[0] ?? (labels.includes("INBOX") ? "primary" : undefined)) as MailCategory | undefined;
     return {
       id: `${accountId}:${m.id}`,
       accountId,
       threadId: m.threadId,
+      important: labels.includes("IMPORTANT"),
+      category,
+      labels: labels.filter((l) => l.startsWith("Label_")).map((l) => names?.get(l)?.name ?? "").filter(Boolean),
       from: parseAddress(header(h, "From")),
       to: header(h, "To"),
       subject: header(h, "Subject") || "(sin asunto)",
@@ -67,21 +117,64 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
   }
 
   return {
-    async list({ folder, query, cursor, limit }): Promise<ListResult> {
+    async list({ folder, category, labelId, unreadOnly, query, cursor, limit }): Promise<ListResult> {
+      await loadLabels();
       const f = FOLDER_QUERY[folder];
       const params = new URLSearchParams({ maxResults: String(limit) });
-      if (f.labelIds) params.set("labelIds", f.labelIds);
-      const q = [f.q, query].filter(Boolean).join(" ");
+      const labels = labelId ? [labelId] : f.labelIds ? [f.labelIds] : [];
+      for (const l of labels) params.append("labelIds", l);
+      if (folder === "inbox" && category && !labelId) params.append("labelIds", CATEGORY_LABEL[category]);
+      if (f.spamTrash) params.set("includeSpamTrash", "true");
+      const q = [labelId ? undefined : f.q, unreadOnly ? "is:unread" : undefined, query].filter(Boolean).join(" ");
       if (q) params.set("q", q);
       if (cursor) params.set("pageToken", cursor);
-      const list = await call<{ messages?: { id: string }[]; nextPageToken?: string }>(`/messages?${params}`);
+      const list = await call<{ messages?: { id: string }[]; nextPageToken?: string; resultSizeEstimate?: number }>(`/messages?${params}`);
       const ids = list.messages ?? [];
-      const messages = await Promise.all(
-        ids.map((m) =>
-          call<GmailMessage>(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`),
-        ),
+      const messages = await pool(ids, 8, (m) =>
+        call<GmailMessage>(`/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date`),
       );
-      return { messages: messages.map(summary), cursor: list.nextPageToken ?? null };
+      return { messages: messages.map(summary), cursor: list.nextPageToken ?? null, total: list.resultSizeEstimate };
+    },
+
+    async counts(): Promise<MailCounts> {
+      const hit = countsCache.get(accountId);
+      if (hit && Date.now() - hit.at < 60_000) return hit.value;
+      await loadLabels(true);
+      const getLabel = (id: string) => call<{ messagesUnread?: number; messagesTotal?: number }>(`/labels/${id}`).catch(() => ({ messagesUnread: 0, messagesTotal: 0 }));
+      const estimate = (q: string) =>
+        call<{ resultSizeEstimate?: number; messages?: { id: string }[] }>(`/messages?maxResults=1&q=${encodeURIComponent(q)}`).catch(() => ({ resultSizeEstimate: 0, messages: [] }));
+      const [drafts, spam, social, updates, forums, promotions] = await Promise.all(
+        ["DRAFT", "SPAM", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS", "CATEGORY_PROMOTIONS"].map(getLabel),
+      );
+      const tabs: MailCounts["tabs"] = {};
+      await Promise.all(
+        (["primary", "promotions", "social", "updates", "forums"] as const).map(async (c) => {
+          const r = await estimate(`in:inbox category:${c === "primary" ? "primary" : c} is:unread`);
+          let preview: string | undefined;
+          if (c !== "primary" && r.messages?.[0]) {
+            const m = await call<GmailMessage>(`/messages/${r.messages[0].id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`).catch(() => null);
+            if (m) preview = `${parseAddress(header(m.payload?.headers, "From")).name}: ${header(m.payload?.headers, "Subject")}`;
+          }
+          tabs[c] = { unread: r.resultSizeEstimate ?? 0, preview };
+        }),
+      );
+      const userLabels = [...(labelNames.get(accountId) ?? new Map()).entries()];
+      const labelCounts = await pool(userLabels, 6, async ([id, l]) => ({ id, name: l.name, color: l.color, unread: (await getLabel(id)).messagesUnread ?? 0 }));
+      const value: MailCounts = {
+        inboxUnread: tabs.primary?.unread ?? 0,
+        drafts: drafts.messagesTotal ?? 0,
+        spam: spam.messagesUnread ?? 0,
+        folders: {
+          cat_social: social.messagesUnread ?? 0,
+          cat_updates: updates.messagesUnread ?? 0,
+          cat_forums: forums.messagesUnread ?? 0,
+          cat_promotions: promotions.messagesUnread ?? 0,
+        },
+        tabs,
+        labels: labelCounts.sort((a, b) => a.name.localeCompare(b.name)),
+      };
+      countsCache.set(accountId, { at: Date.now(), value });
+      return value;
     },
 
     async get(providerId): Promise<MailFull> {
@@ -137,9 +230,12 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
       if (flags.read !== undefined) (flags.read ? remove : add).push("UNREAD");
       if (flags.starred !== undefined) (flags.starred ? add : remove).push("STARRED");
       await call(`/messages/${providerId}/modify`, { method: "POST", body: JSON.stringify({ addLabelIds: add, removeLabelIds: remove }) });
+      countsCache.delete(accountId);
     },
 
     async move(providerId, to) {
+      countsCache.delete(accountId);
+      if (to === "spam") return void (await call(`/messages/${providerId}/modify`, { method: "POST", body: JSON.stringify({ addLabelIds: ["SPAM"], removeLabelIds: ["INBOX"] }) }));
       if (to === "trash") return void (await call(`/messages/${providerId}/trash`, { method: "POST" }));
       const body = to === "archive" ? { removeLabelIds: ["INBOX"] } : { addLabelIds: ["INBOX"] };
       if (to === "inbox") await call(`/messages/${providerId}/untrash`, { method: "POST" }).catch(() => {});

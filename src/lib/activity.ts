@@ -34,6 +34,13 @@ export async function recordActivity(input: ActivityInput) {
   } catch (err) {
     console.error("[activity] no se pudo registrar", input.verb, err);
   }
+  // Webhooks salientes (no bloquea ni rompe la acción).
+  try {
+    const { emitWebhookEvent } = await import("@/lib/dev/webhooks");
+    await emitWebhookEvent(input);
+  } catch (err) {
+    console.error("[webhooks]", err);
+  }
 }
 
 export const ENTITY_LABELS: Record<string, string> = {

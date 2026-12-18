@@ -1,5 +1,7 @@
 import { AlertTriangle, Mail } from "lucide-react";
 import { requireUser } from "@/lib/auth";
+import { MailShell } from "@/components/mail/mail-shell";
+import { unifiedCounts } from "@/lib/mail";
 import { mailAccountsFor } from "@/lib/mail";
 import { removeMailAccount, setDefaultMailAccount, updateMailAccount } from "@/lib/actions/mail";
 import { env } from "@/lib/env";
@@ -16,9 +18,11 @@ export default async function MailAccountsPage({ searchParams }: { searchParams:
   const { user } = await requireUser();
   const sp = await searchParams;
   const accounts = await mailAccountsFor(user.id);
+  const counts = accounts.length ? await unifiedCounts(accounts) : null;
   const googleOn = !!(env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET);
   return (
-    <>
+    <MailShell accounts={accounts} counts={counts}>
+    <div className="mx-auto max-w-4xl">
       <PageHeader title="Cuentas de correo" description="Todas aparecen juntas en la bandeja unificada." />
       {sp.conectado && <p className="mb-3 rounded-md border border-success/30 bg-success/10 px-3 py-2 text-xs text-success">Cuenta de Google conectada (Gmail y Calendar).</p>}
       {sp.error && <p className="mb-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">No se pudo conectar la cuenta de Google.</p>}
@@ -105,6 +109,7 @@ export default async function MailAccountsPage({ searchParams }: { searchParams:
           </CardContent>
         </Card>
       </div>
-    </>
+    </div>
+    </MailShell>
   );
 }

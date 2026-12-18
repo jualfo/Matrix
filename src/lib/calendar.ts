@@ -14,6 +14,12 @@ export type CalItem = {
   href?: string;
   location?: string | null;
   account?: string;
+  notes?: string | null;
+  /** Se puede editar desde Matrix (eventos propios y de Google Calendar). */
+  editable?: boolean;
+  /** Enlace externo (p. ej. abrir en Google Calendar). */
+  externalUrl?: string;
+  projectId?: string | null;
 };
 
 const TZ = "America/Santo_Domingo";
@@ -21,6 +27,7 @@ const TZ = "America/Santo_Domingo";
 type GEvent = {
   id: string;
   summary?: string;
+  description?: string;
   location?: string;
   htmlLink?: string;
   status?: string;
@@ -73,6 +80,9 @@ export async function calendarItems(userId: string, from: Date, to: Date): Promi
       allDay: e.allDay,
       color: color ?? "#64748b",
       location: e.location,
+      notes: e.notes,
+      projectId: e.projectId,
+      editable: true,
       href: slug ? `/proyectos/${slug}` : undefined,
     })),
     ...tasks.map(({ t, key, color, slug }) => ({
@@ -140,9 +150,11 @@ async function googleItems(userId: string, from: Date, to: Date, errors: string[
             end: e.end.dateTime ?? e.end.date ?? "",
             allDay: !e.start.dateTime,
             color: "#3b82f6",
-            href: e.htmlLink,
+            externalUrl: e.htmlLink,
             location: e.location,
+            notes: e.description ?? null,
             account: acc.account,
+            editable: true,
           }));
       } catch (err) {
         errors.push(`${acc.account}: ${err instanceof Error ? err.message : "error"}`);
@@ -153,13 +165,64 @@ async function googleItems(userId: string, from: Date, to: Date, errors: string[
   return out.flat();
 }
 
-export async function createGoogleEvent(integrationId: string, ev: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string }) {
+export async function createGoogleEvent(
+  integrationId: string,
+  ev: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; attendees?: string[] },
+): Promise<string> {
   const token = await googleAccessToken(integrationId);
   const when = (v: string) => (ev.allDay ? { date: v.slice(0, 10) } : { dateTime: v, timeZone: TZ });
-  const res = await fetch("https://www.googleapis.com/calendar/v3/calendars/primary/events", {
+  const q = ev.attendees?.length ? "?sendUpdates=all" : "";
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events${q}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ summary: ev.title, location: ev.location, description: ev.description, start: when(ev.start), end: when(ev.end) }),
+    body: JSON.stringify({
+      summary: ev.title,
+      location: ev.location,
+      description: ev.description,
+      start: when(ev.start),
+      end: when(ev.end),
+      attendees: ev.attendees?.map((email) => ({ email })),
+    }),
   });
   if (!res.ok) throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  return ((await res.json()) as { id: string }).id;
+}
+
+/** Huecos ocupados del calendario principal (freeBusy). */
+export async function googleBusy(integrationId: string, from: Date, to: Date): Promise<{ start: number; end: number }[]> {
+  const token = await googleAccessToken(integrationId);
+  const res = await fetch("https://www.googleapis.com/calendar/v3/freeBusy", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ timeMin: from.toISOString(), timeMax: to.toISOString(), timeZone: TZ, items: [{ id: "primary" }] }),
+  });
+  if (!res.ok) throw new Error(`Google Calendar ${res.status}`);
+  const data = (await res.json()) as { calendars: Record<string, { busy?: { start: string; end: string }[] }> };
+  return (data.calendars.primary?.busy ?? []).map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }));
+}
+
+type GoogleEventInput = { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string };
+
+function googleTimes(ev: GoogleEventInput) {
+  const when = (v: string) => (ev.allDay ? { date: v.slice(0, 10) } : { dateTime: v, timeZone: TZ });
+  return { start: when(ev.start), end: when(ev.end) };
+}
+
+export async function updateGoogleEvent(integrationId: string, eventId: string, ev: GoogleEventInput) {
+  const token = await googleAccessToken(integrationId);
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: ev.title, location: ev.location ?? "", description: ev.description ?? "", ...googleTimes(ev) }),
+  });
+  if (!res.ok) throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 160)}`);
+}
+
+export async function deleteGoogleEvent(integrationId: string, eventId: string) {
+  const token = await googleAccessToken(integrationId);
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok && res.status !== 410) throw new Error(`Google Calendar ${res.status}`);
 }

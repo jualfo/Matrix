@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowLeft, Download, Forward, Reply, ReplyAll } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { mailAccount, providerFor, splitMailId } from "@/lib/mail";
+import { MailShell } from "@/components/mail/mail-shell";
+import { unifiedCounts } from "@/lib/mail";
+import { mailAccount, mailAccountsFor, providerFor, splitMailId } from "@/lib/mail";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MailBody } from "@/components/mail/mail-body";
@@ -24,10 +26,13 @@ export default async function MailMessagePage({ params, searchParams }: { params
   } finally {
     await p.close?.();
   }
+  const all = await mailAccountsFor(user.id);
+  const counts = await unifiedCounts(all);
   const reply = new URLSearchParams({ reply: id });
   const date = new Date(m.date).toLocaleString("es-DO", { dateStyle: "full", timeStyle: "short", timeZone: "America/Santo_Domingo" });
 
   return (
+    <MailShell accounts={all} counts={counts}>
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="ghost" size="sm">
@@ -84,5 +89,6 @@ export default async function MailMessagePage({ params, searchParams }: { params
         <MailBody html={m.html} text={m.text} />
       </Card>
     </div>
+    </MailShell>
   );
 }

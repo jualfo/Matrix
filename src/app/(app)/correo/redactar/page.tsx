@@ -1,4 +1,6 @@
 import { requireUser } from "@/lib/auth";
+import { MailShell } from "@/components/mail/mail-shell";
+import { unifiedCounts } from "@/lib/mail";
 import { mailAccount, mailAccountsFor, providerFor, splitMailId } from "@/lib/mail";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,6 +24,7 @@ export default async function ComposePage({
   const { user } = await requireUser();
   const sp = await searchParams;
   const accounts = await mailAccountsFor(user.id);
+  const counts = accounts.length ? await unifiedCounts(accounts) : null;
   if (!accounts.length) redirect("/correo/cuentas");
   let defaults: ComposerDefaults = { to: sp.to, subject: sp.subject, body: sp.body };
   const sourceId = sp.reply ?? sp.reenviar;
@@ -63,13 +66,15 @@ export default async function ComposePage({
     }
   }
   return (
-    <>
+    <MailShell accounts={accounts} counts={counts}>
+    <div className="mx-auto max-w-4xl">
       <PageHeader title={sp.reply ? "Responder" : sp.reenviar ? "Reenviar" : "Nuevo correo"} />
       <Card>
         <CardContent className="pt-4">
           <Composer accounts={accounts.map((a) => ({ id: a.id, email: a.email, label: a.label, isDefault: a.isDefault }))} defaults={defaults} />
         </CardContent>
       </Card>
-    </>
+    </div>
+    </MailShell>
   );
 }

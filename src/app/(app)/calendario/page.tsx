@@ -102,7 +102,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <p className={cn("text-[13px] capitalize", d === today && "font-semibold text-brand")}>{formatDayLong(d)}</p>
                 <div className="grid gap-1">
                   {byDay.get(d)!.map((it) => (
-                    <EventChip key={it.id + d} item={it} />
+                    <EventChip key={it.id + d} item={it} projects={projects} />
                   ))}
                 </div>
               </div>
@@ -111,14 +111,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-border bg-muted/30 text-[11px] text-muted-foreground">
+          <div className="grid min-w-0 grid-cols-[repeat(7,minmax(0,1fr))] border-b border-border bg-muted/30 text-[11px] text-muted-foreground">
             {DOW.map((d) => (
               <div key={d} className="px-2 py-1.5">
                 {d}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7">
+          <div className="grid grid-cols-[repeat(7,minmax(0,1fr))]">
             {Array.from({ length: days }, (_, i) => addDays(from, i)).map((d) => {
               const list = byDay.get(d) ?? [];
               const outside = view === "mes" && d.slice(0, 7) !== anchor.slice(0, 7);
@@ -126,7 +126,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <div
                   key={d}
                   className={cn(
-                    "grid content-start gap-1 border-b border-r border-border p-1.5",
+                    "flex min-w-0 flex-col gap-1 overflow-hidden border-b border-r border-border p-1.5",
                     view === "semana" ? "min-h-[60vh]" : "min-h-28",
                     weekdayMon(d) === 6 && "border-r-0",
                     outside && "bg-muted/20 opacity-60",
@@ -136,7 +136,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     {Number(d.slice(8))}
                   </span>
                   {(view === "mes" ? list.slice(0, 4) : list).map((it) => (
-                    <EventChip key={it.id} item={it} compact={view === "mes"} />
+                    <EventChip key={it.id} item={it} compact={view === "mes"} projects={projects} />
                   ))}
                   {view === "mes" && list.length > 4 && (
                     <Link href={link(d, "agenda")} className="px-1 text-[10px] text-muted-foreground">

@@ -3,7 +3,19 @@
 Centro de control personal de Julio: proyectos, infraestructura, finanzas, correo e IA en un solo sistema.
 La parte funcional se construye aquí; el diseño final se hará con los componentes de **Arc** ([uiarc.dev](https://uiarc.dev)).
 
-## Estado: Fase 2 — Operación diaria
+## Estado: Fase 3 — IA, desarrollo, finanzas y reservas
+
+| Módulo | Qué hace |
+| --- | --- |
+| IA 360 | Chat con **Claude, ChatGPT (Codex) y Gemini usando tus suscripciones** (no créditos de API): los CLIs oficiales corren en el servidor como un usuario sin privilegios y sin herramientas. Conversaciones, contexto de Matrix o de un proyecto, prompts guardados y uso |
+| Desarrollo | API REST `/api/v1` con llaves `mx_` (resumen para Alexa/Home Assistant, proyectos, tareas, facturas, alertas, agenda), webhooks firmados con reintentos, webhook tester, librería de APIs e integraciones |
+| Finanzas | Cobros de facturas + ingresos/gastos manuales, gráfico de 12 meses, gastos por categoría, metas automáticas, ayuda del IT-1 y TXT de los formatos 606 y 607 |
+| Reservas | Tipos de cita con disponibilidad semanal, página pública `/r/<enlace>` que descuenta tus huecos ocupados de Google Calendar, cita con invitación, correo de confirmación y enlace para cancelar |
+| Archivos | Pestaña de cada proyecto: carpetas, subida por arrastre, vista previa de imágenes, PDF, vídeo y código |
+| Correo | Vista tipo Gmail: Principal, Promociones, Social, Notificaciones y Foros; carpetas con iconos y contadores, etiquetas, acciones en lote y paginación |
+| Calendario | Los eventos ya no se salen de su día; al pulsarlos se ven y editan (también los de Google) sin salir de Matrix |
+
+### Fase 2 — Operación diaria
 
 | Módulo | Qué hace |
 | --- | --- |
@@ -138,6 +150,25 @@ La guardia de comandos peligrosos es una red de seguridad (sigue lo que escribes
 5. Al emitir, Matrix asigna el e-NCF, firma el XML, lo envía y consulta el estado. Una factura emitida no se edita: se corrige con nota de crédito (E34).
 
 > La integración usa la librería abierta [`dgii-ecf`](https://www.npmjs.com/package/dgii-ecf) para la firma y los servicios de la DGII. Antes de producción valida cada tipo de comprobante en el ambiente de certificación: la DGII rechaza un e-CF con datos fuera de formato y aun así consume el e-NCF.
+
+## Configuración de la Fase 3
+
+### IA con tus suscripciones
+```bash
+useradd -m -s /bin/bash matrixai && chmod 750 /home/matrixai
+mkdir -p /opt/matrix-ai && cd /opt/matrix-ai && npm i @anthropic-ai/claude-code @openai/codex @google/gemini-cli
+sudo -iu matrixai /opt/matrix-ai/node_modules/.bin/claude        # /login con tu cuenta Pro/Max
+sudo -iu matrixai /opt/matrix-ai/node_modules/.bin/codex login --device-auth
+sudo -iu matrixai env NO_BROWSER=true /opt/matrix-ai/node_modules/.bin/gemini
+```
+Matrix (como root en PM2) lanza cada CLI con el uid de `AI_RUN_USER`. La página **IA › Conexiones** muestra el estado y estos pasos.
+
+### API y webhooks
+`Authorization: Bearer mx_…` (crea la llave en **Desarrollo**). Cada webhook lleva `X-Matrix-Signature: sha256=<HMAC del cuerpo con el secreto>`.
+Home Assistant: un `rest_command`/sensor REST con `GET /api/v1/resumen?formato=texto` y una automatización que lo lea en Alexa.
+
+### Archivos
+`MATRIX_FILES_DIR` debe estar fuera de `public/` y en el backup. En OpenLiteSpeed sube el límite de cuerpo de la petición si quieres archivos mayores de 100 MB.
 
 ## Scripts
 

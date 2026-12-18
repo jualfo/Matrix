@@ -5,7 +5,7 @@ import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { MailAccount } from "@/db/schema";
 import { open } from "@/lib/vault";
-import type { ListResult, MailFolder, MailFull, MailProvider, MailSummary, OutgoingMail } from "./types";
+import { guessCategory, type ListResult, type MailCategory, type MailCounts, type MailFolder, type MailFull, type MailProvider, type MailSummary, type OutgoingMail } from "./types";
 
 /** Id del mensaje en IMAP: "<carpeta>|<uid>" codificado. */
 const encodeId = (box: string, uid: number) => Buffer.from(`${box}|${uid}`).toString("base64url");
@@ -34,17 +34,26 @@ export function imapProvider(account: MailAccount): MailProvider {
     return client;
   }
 
-  async function folderPath(folder: MailFolder | "archive" | "trash" | "inbox"): Promise<string | null> {
+  /** Carpeta IMAP para cada carpeta de Matrix. Las de categoría se sacan de la bandeja con heurísticas. */
+  async function folderPath(folder: MailFolder): Promise<string | null> {
     const c = await connect();
     boxes ??= await c.list();
-    const use: Record<string, string> = { sent: "\\Sent", trash: "\\Trash", archive: "\\Archive" };
-    if (folder === "inbox" || folder === "unread") return "INBOX";
-    if (folder === "starred") return "INBOX";
+    if (["inbox", "starred", "important", "cat_social", "cat_updates", "cat_forums", "cat_promotions", "cat_purchases"].includes(folder)) return "INBOX";
+    const use: Record<string, string> = { sent: "\\Sent", trash: "\\Trash", archive: "\\Archive", drafts: "\\Drafts", spam: "\\Junk", all: "\\All" };
     const special = boxes.find((b) => b.specialUse === use[folder]);
     if (special) return special.path;
-    const byName: Record<string, RegExp> = { sent: /^(sent|enviados|sent items|inbox\.sent)$/i, trash: /^(trash|papelera|deleted|inbox\.trash)$/i, archive: /^(archive|archivo|inbox\.archive)$/i };
+    const byName: Record<string, RegExp> = {
+      sent: /^(inbox\.)?(sent|enviados|sent items|sent messages)$/i,
+      trash: /^(inbox\.)?(trash|papelera|deleted|deleted items)$/i,
+      archive: /^(inbox\.)?(archive|archivo)$/i,
+      drafts: /^(inbox\.)?(drafts|borradores)$/i,
+      spam: /^(inbox\.)?(spam|junk|correo no deseado)$/i,
+    };
+    if (folder === "all") return "INBOX";
     return boxes.find((b) => byName[folder]?.test(b.path) || byName[folder]?.test(b.name))?.path ?? null;
   }
+
+  const CAT_FOLDER: Partial<Record<MailFolder, MailCategory>> = { cat_social: "social", cat_updates: "updates", cat_forums: "forums", cat_promotions: "promotions" };
 
   function toSummary(box: string, m: FetchMessageObject): MailSummary {
     const from = m.envelope?.from?.[0];
@@ -60,42 +69,68 @@ export function imapProvider(account: MailAccount): MailProvider {
       unread: !flags.has("\\Seen"),
       starred: flags.has("\\Flagged"),
       hasAttachments: JSON.stringify(m.bodyStructure ?? {}).includes('"disposition":"attachment"'),
+      category: m.headers ? categoryFromHeaders(m.headers, from?.address ?? "") : undefined,
     };
   }
 
   return {
-    async list({ folder, query, cursor, limit }): Promise<ListResult> {
+    async list({ folder, category, unreadOnly, query, cursor, limit }): Promise<ListResult> {
+      if (folder === "snoozed") return { messages: [], cursor: null, total: 0 };
       const c = await connect();
       const box = await folderPath(folder);
-      if (!box) return { messages: [], cursor: null };
+      if (!box) return { messages: [], cursor: null, total: 0 };
+      const wanted = folder === "inbox" ? category : CAT_FOLDER[folder];
       const lock = await c.getMailboxLock(box);
       try {
         const criteria: Record<string, unknown> = {};
-        if (folder === "unread") criteria.seen = false;
-        if (folder === "starred") criteria.flagged = true;
+        if (unreadOnly) criteria.seen = false;
+        if (folder === "starred" || folder === "important") criteria.flagged = true;
         if (query) criteria.or = [{ subject: query }, { from: query }, { to: query }, { body: query }];
-        const all = Object.keys(criteria).length ? ((await c.search(criteria, { uid: true })) || []) : null;
-        let uids: number[];
-        if (all) {
-          uids = all.sort((a, b) => b - a);
-        } else {
-          // Sin filtro: recorremos por UID descendente.
-          const res = (await c.search({ all: true }, { uid: true })) || [];
-          uids = res.sort((a, b) => b - a);
-        }
-        const start = cursor ? uids.findIndex((u) => u < Number(cursor)) : 0;
-        const page = start < 0 ? [] : uids.slice(start, start + limit);
-        if (!page.length) return { messages: [], cursor: null };
+        const found = (await c.search(Object.keys(criteria).length ? criteria : { all: true }, { uid: true })) || [];
+        const uids = found.sort((a, b) => b - a);
+        let start = cursor ? uids.findIndex((u) => u < Number(cursor)) : 0;
+        if (start < 0) return { messages: [], cursor: null, total: uids.length };
         const messages: MailSummary[] = [];
-        for await (const m of c.fetch(page, { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true }, { uid: true })) {
-          messages.push(toSummary(box, m));
+        let lastScanned = 0;
+        // Con categoría se revisan las cabeceras por lotes hasta llenar la página (máx. 400 correos).
+        const scanLimit = wanted ? 400 : limit;
+        while (messages.length < limit && start < uids.length && lastScanned < scanLimit) {
+          const batch = uids.slice(start, start + (wanted ? 60 : limit));
+          start += batch.length;
+          lastScanned += batch.length;
+          for await (const m of c.fetch(
+            batch,
+            { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true, headers: ["list-unsubscribe", "list-id", "precedence", "auto-submitted"] },
+            { uid: true },
+          )) {
+            const sum = toSummary(box, m);
+            if (!wanted || (sum.category ?? "primary") === wanted) messages.push(sum);
+          }
         }
         messages.sort((a, b) => b.date.localeCompare(a.date));
-        const last = page[page.length - 1];
-        return { messages, cursor: uids.length > start + limit ? String(last) : null };
+        const page = messages.slice(0, limit);
+        const lastUid = uids[start - 1];
+        return { messages: page, cursor: start < uids.length ? String(lastUid) : null, total: wanted ? undefined : uids.length };
       } finally {
         lock.release();
       }
+    },
+
+    async counts(): Promise<MailCounts> {
+      const c = await connect();
+      const status = async (f: MailFolder, what: "unseen" | "messages") => {
+        const path = await folderPath(f);
+        if (!path) return 0;
+        try {
+          const st = await c.status(path, { unseen: true, messages: true });
+          if (!st) return 0;
+          return (what === "unseen" ? st.unseen : st.messages) ?? 0;
+        } catch {
+          return 0;
+        }
+      };
+      const [inboxUnread, drafts, spam] = await Promise.all([status("inbox", "unseen"), status("drafts", "messages"), status("spam", "messages")]);
+      return { inboxUnread, drafts, spam, folders: {}, tabs: { primary: { unread: inboxUnread } }, labels: [] };
     },
 
     async get(providerId): Promise<MailFull> {
@@ -225,4 +260,16 @@ export async function testImapAccount(account: MailAccount) {
     auth: { user: account.username || account.email, pass: account.password ? open(account.password) : "" },
   });
   await t.verify();
+}
+
+function categoryFromHeaders(raw: Buffer, from: string): MailCategory {
+  const text = raw.toString("utf8").toLowerCase();
+  const get = (name: string) => text.match(new RegExp(`^${name}:\\s*(.+)$`, "m"))?.[1] ?? null;
+  return guessCategory({
+    from,
+    listUnsubscribe: text.includes("list-unsubscribe:"),
+    listId: get("list-id"),
+    precedence: get("precedence"),
+    autoSubmitted: get("auto-submitted"),
+  });
 }

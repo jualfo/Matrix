@@ -3,6 +3,7 @@ import { env } from "@/lib/env";
 import { safeEqual } from "@/lib/crypto";
 import { checkStaleDomains, pruneChecks, runDueMonitors } from "@/lib/infra/runner";
 import { billingTick } from "@/lib/billing/tick";
+import { retryWebhooks } from "@/lib/dev/webhooks";
 
 /**
  * Tareas periódicas de Matrix. Llamar cada minuto desde el cron del servidor:
@@ -33,6 +34,7 @@ async function run(req: NextRequest) {
   await step("monitors", () => runDueMonitors());
   if (minute % 10 === 0) await step("domains", () => checkStaleDomains());
   await step("billing", () => billingTick(minute));
+  await step("webhooks", () => retryWebhooks());
   if (minute === 7) await step("prune", () => pruneChecks());
   return NextResponse.json({ ok: true, ms: Date.now() - started, ...out });
 }

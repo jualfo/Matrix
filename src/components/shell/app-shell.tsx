@@ -62,7 +62,7 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
         </nav>
 
         {/* Nivel 2: panel contextual del módulo */}
-        {panelOpen && (
+        {panelOpen && !active.ownNav && (
           <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60 md:flex">
             <div className="flex h-12 items-center justify-between px-3">
               <span className="text-sm font-semibold">{project ? project.name : active.label}</span>
@@ -125,7 +125,7 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
-            {!panelOpen && (
+            {!panelOpen && !active.ownNav && (
               <button onClick={() => setPanelOpen(true)} className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Mostrar panel">
                 <PanelLeft className="size-4" />
               </button>
@@ -148,7 +148,7 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
             </Link>
           </header>
           <main className="flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-6xl px-6 py-6">{children}</div>
+            {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-6 py-6">{children}</div>}
           </main>
         </div>
       </div>

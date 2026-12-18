@@ -19,6 +19,9 @@ const schema = z.object({
   TERMINAL_WS_URL: z.string().optional(),
   ALERT_EMAIL: z.string().email().optional(),
   ALERT_WEBHOOK_URL: z.string().url().optional(),
+  /** Fase 3 */
+  MATRIX_FILES_DIR: z.string().default("./storage/files"),
+  MATRIX_MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(2048).default(100),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 

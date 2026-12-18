@@ -35,6 +35,8 @@ export type MatrixModule = {
   group: "main" | "work" | "money" | "system";
   description: string;
   sections: ModuleSection[];
+  /** El módulo trae su propia navegación (p. ej. Correo): sin panel contextual y a todo el ancho. */
+  ownNav?: boolean;
 };
 
 const soon = (id: string, labels: string[]): ModuleSection[] =>
@@ -59,12 +61,18 @@ export const MODULES: MatrixModule[] = [
     id: "ia",
     label: "IA 360",
     icon: Bot,
-    href: "/m/ia",
-    ready: false,
+    href: "/ia",
+    ready: true,
     phase: 3,
     group: "main",
     description: "Asistente con acceso a todo Matrix",
-    sections: soon("ia", ["Chat", "Agentes", "Prompts", "Uso y costes"]),
+    sections: [
+      { label: "Chat", href: "/ia" },
+      { label: "Prompts", href: "/ia/prompts" },
+      { label: "Uso", href: "/ia/uso" },
+      { label: "Conexiones", href: "/ia/conexiones" },
+    ],
+    ownNav: true,
   },
   {
     id: "proyectos",
@@ -92,6 +100,7 @@ export const MODULES: MatrixModule[] = [
     phase: 2,
     group: "work",
     description: "Centro de correos unificado",
+    ownNav: true,
     sections: [
       { label: "Bandeja unificada", href: "/correo" },
       { label: "No leídos", href: "/correo?carpeta=unread" },
@@ -122,12 +131,15 @@ export const MODULES: MatrixModule[] = [
     id: "reservas",
     label: "Reservas",
     icon: CalendarClock,
-    href: "/m/reservas",
-    ready: false,
+    href: "/reservas",
+    ready: true,
     phase: 3,
     group: "work",
     description: "Disponibilidad y citas",
-    sections: soon("reservas", ["Próximas", "Disponibilidad", "Tipos de cita"]),
+    sections: [
+      { label: "Próximas citas", href: "/reservas" },
+      { label: "Tipos de cita", href: "/reservas/tipos" },
+    ],
   },
   {
     id: "equipo",
@@ -165,12 +177,18 @@ export const MODULES: MatrixModule[] = [
     id: "desarrollo",
     label: "Desarrollo",
     icon: Code2,
-    href: "/m/desarrollo",
-    ready: false,
+    href: "/desarrollo",
+    ready: true,
     phase: 3,
     group: "system",
     description: "APIs, webhooks e integraciones",
-    sections: soon("desarrollo", ["Librería de APIs", "API keys", "Webhooks", "Webhook tester", "Integraciones"]),
+    sections: [
+      { label: "API de Matrix y llaves", href: "/desarrollo" },
+      { label: "Webhooks", href: "/desarrollo/webhooks" },
+      { label: "Webhook tester", href: "/desarrollo/tester" },
+      { label: "Librería de APIs", href: "/desarrollo/librerias" },
+      { label: "Integraciones", href: "/desarrollo/integraciones" },
+    ],
   },
   {
     id: "github",
@@ -210,12 +228,17 @@ export const MODULES: MatrixModule[] = [
     id: "finanzas",
     label: "Finanzas",
     icon: Landmark,
-    href: "/m/finanzas",
-    ready: false,
+    href: "/finanzas",
+    ready: true,
     phase: 3,
     group: "money",
     description: "Ingresos, gastos e impuestos",
-    sections: soon("finanzas", ["Resumen", "Ingresos", "Gastos", "Impuestos (DGII)", "Metas"]),
+    sections: [
+      { label: "Resumen", href: "/finanzas" },
+      { label: "Ingresos y gastos", href: "/finanzas/movimientos" },
+      { label: "Impuestos (DGII)", href: "/finanzas/impuestos" },
+      { label: "Metas", href: "/finanzas/metas" },
+    ],
   },
   {
     id: "mercado",

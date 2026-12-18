@@ -32,7 +32,7 @@ export default async function ProjectCalendar({ params }: { params: Promise<{ sl
             <p className="text-[13px] capitalize">{formatDayLong(d)}</p>
             <div className="grid gap-1">
               {byDay.get(d)!.map((it) => (
-                <EventChip key={it.id} item={it} />
+                <EventChip key={it.id} item={it} projects={projects} />
               ))}
             </div>
           </div>

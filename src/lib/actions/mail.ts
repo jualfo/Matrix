@@ -164,3 +164,35 @@ export async function sendComposed(_prev: ActionState, form: FormData): Promise<
 function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+
+export type BulkMailAction = "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "inbox";
+
+/** Acción sobre varios correos (de una o varias cuentas). */
+export async function bulkMail(ids: string[], action: BulkMailAction): Promise<{ error?: string }> {
+  const { user } = await authorize();
+  const list = z.array(z.string().min(3)).max(100).parse(ids);
+  const byAccount = new Map<string, string[]>();
+  for (const id of list) {
+    const { accountId, providerId } = splitMailId(id);
+    byAccount.set(accountId, [...(byAccount.get(accountId) ?? []), providerId]);
+  }
+  try {
+    for (const [accountId, pids] of byAccount) {
+      const acc = await mailAccount(user.id, accountId);
+      const p = providerFor(acc);
+      try {
+        for (const pid of pids) {
+          if (action === "read" || action === "unread") await p.setFlags(pid, { read: action === "read" });
+          else if (action === "star" || action === "unstar") await p.setFlags(pid, { starred: action === "star" });
+          else await p.move(pid, action);
+        }
+      } finally {
+        await p.close?.();
+      }
+    }
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Error" };
+  }
+  revalidatePath("/correo", "layout");
+  return {};
+}

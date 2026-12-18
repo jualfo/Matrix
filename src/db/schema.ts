@@ -559,6 +559,261 @@ export const payments = mysqlTable(
   (t) => [index("payments_invoice_idx").on(t.invoiceId)],
 );
 
+// ═══════════════════════════ FASE 3 ═══════════════════════════════
+
+// ─── IA 360 (con las suscripciones del usuario vía CLIs) ──────────
+export const AI_PROVIDERS = ["claude", "codex", "gemini"] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+
+export const aiConversations = mysqlTable(
+  "ai_conversations",
+  {
+    id: id().primaryKey(),
+    userId: id("user_id").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    provider: mysqlEnum("provider", AI_PROVIDERS).notNull().default("claude"),
+    model: varchar("model", { length: 80 }),
+    projectId: varchar("project_id", { length: 26 }),
+    /** Añadir al contexto el resumen de Matrix (proyectos, tareas, cobros, alertas…). */
+    useContext: boolean("use_context").notNull().default(true),
+    pinned: boolean("pinned").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("ai_conv_user_idx").on(t.userId, t.updatedAt)],
+);
+
+export const aiMessages = mysqlTable(
+  "ai_messages",
+  {
+    id: id().primaryKey(),
+    conversationId: id("conversation_id").notNull(),
+    role: mysqlEnum("role", ["user", "assistant"]).notNull(),
+    content: mediumtext("content").notNull(),
+    provider: mysqlEnum("provider", AI_PROVIDERS),
+    model: varchar("model", { length: 80 }),
+    inputTokens: int("input_tokens"),
+    outputTokens: int("output_tokens"),
+    /** Coste equivalente que informa la CLI (con suscripción no se cobra aparte). */
+    costUsd: decimal("cost_usd", { precision: 10, scale: 4, mode: "number" }),
+    durationMs: int("duration_ms"),
+    error: varchar("error", { length: 500 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_msg_conv_idx").on(t.conversationId, t.createdAt), index("ai_msg_created_idx").on(t.createdAt)],
+);
+
+export const aiPrompts = mysqlTable("ai_prompts", {
+  id: id().primaryKey(),
+  userId: id("user_id").notNull(),
+  title: varchar("title", { length: 120 }).notNull(),
+  body: text("body").notNull(),
+  createdAt: createdAt(),
+});
+
+// ─── Desarrollo: API de Matrix, webhooks, receptor de pruebas, librería ─
+export const API_SCOPES = ["read", "write"] as const;
+export const apiKeys = mysqlTable(
+  "api_keys",
+  {
+    id: id().primaryKey(),
+    userId: id("user_id").notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    /** Primeros caracteres para reconocerla (mx_live_abcd…). */
+    prefix: varchar("prefix", { length: 16 }).notNull(),
+    keyHash: varchar("key_hash", { length: 64 }).notNull(),
+    scope: mysqlEnum("scope", API_SCOPES).notNull().default("read"),
+    projectId: varchar("project_id", { length: 26 }),
+    lastUsedAt: datetime("last_used_at", { mode: "date" }),
+    revokedAt: datetime("revoked_at", { mode: "date" }),
+    expiresAt: datetime("expires_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("api_keys_hash_uq").on(t.keyHash)],
+);
+
+export const webhooks = mysqlTable("webhooks", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  url: varchar("url", { length: 500 }).notNull(),
+  /** Eventos (verbos del registro de actividad) o "*" para todos. */
+  events: json("events").$type<string[]>().notNull(),
+  /** Secreto para firmar (HMAC-SHA256), cifrado. */
+  secret: text("secret").notNull(),
+  projectId: varchar("project_id", { length: 26 }),
+  enabled: boolean("enabled").notNull().default(true),
+  failures: int("failures").notNull().default(0),
+  lastDeliveryAt: datetime("last_delivery_at", { mode: "date" }),
+  createdAt: createdAt(),
+});
+
+export const webhookDeliveries = mysqlTable(
+  "webhook_deliveries",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    webhookId: id("webhook_id").notNull(),
+    event: varchar("event", { length: 60 }).notNull(),
+    payload: json("payload").$type<Record<string, unknown>>().notNull(),
+    statusCode: int("status_code"),
+    ok: boolean("ok").notNull().default(false),
+    attempts: int("attempts").notNull().default(0),
+    response: varchar("response", { length: 1000 }),
+    durationMs: int("duration_ms"),
+    nextAttemptAt: datetime("next_attempt_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("deliveries_hook_idx").on(t.webhookId, t.createdAt), index("deliveries_retry_idx").on(t.ok, t.nextAttemptAt)],
+);
+
+/** Receptores de prueba: URLs que guardan todo lo que les llega. */
+export const hookBins = mysqlTable(
+  "hook_bins",
+  {
+    id: id().primaryKey(),
+    name: varchar("name", { length: 120 }).notNull(),
+    token: varchar("token", { length: 40 }).notNull(),
+    responseStatus: int("response_status").notNull().default(200),
+    responseBody: text("response_body"),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("hook_bins_token_uq").on(t.token)],
+);
+
+export const hookRequests = mysqlTable(
+  "hook_requests",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    binId: id("bin_id").notNull(),
+    method: varchar("method", { length: 10 }).notNull(),
+    path: varchar("path", { length: 500 }).notNull(),
+    query: text("query"),
+    headers: json("headers").$type<Record<string, string>>().notNull(),
+    body: mediumtext("body"),
+    ip: varchar("ip", { length: 64 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("hook_requests_bin_idx").on(t.binId, t.id)],
+);
+
+export const apiLibrary = mysqlTable("api_library", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  category: varchar("category", { length: 60 }),
+  baseUrl: varchar("base_url", { length: 300 }),
+  docsUrl: varchar("docs_url", { length: 300 }),
+  dashboardUrl: varchar("dashboard_url", { length: 300 }),
+  authType: varchar("auth_type", { length: 40 }),
+  /** Credencial en el Vault. */
+  vaultItemId: varchar("vault_item_id", { length: 26 }),
+  projectId: varchar("project_id", { length: 26 }),
+  notes: text("notes"),
+  createdAt: createdAt(),
+});
+
+// ─── Finanzas ──────────────────────────────────────────────────────
+export const financeEntries = mysqlTable(
+  "finance_entries",
+  {
+    id: id().primaryKey(),
+    kind: mysqlEnum("kind", ["income", "expense"]).notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    description: varchar("description", { length: 300 }).notNull(),
+    category: varchar("category", { length: 60 }).notNull(),
+    amount: money("amount"),
+    currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+    exchangeRate: decimal("exchange_rate", { precision: 10, scale: 4, mode: "number" }).notNull().default(1),
+    /** Gastos con comprobante (para el 606). */
+    supplierName: varchar("supplier_name", { length: 150 }),
+    supplierRnc: varchar("supplier_rnc", { length: 11 }),
+    ncf: varchar("ncf", { length: 19 }),
+    itbis: money("itbis"),
+    /** Tipo de bienes y servicios del 606 (01–11). */
+    expenseType: varchar("expense_type", { length: 2 }),
+    paymentMethod: varchar("payment_method", { length: 2 }),
+    projectId: varchar("project_id", { length: 26 }),
+    notes: text("notes"),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("finance_date_idx").on(t.date), index("finance_kind_idx").on(t.kind, t.date)],
+);
+
+export const goals = mysqlTable("goals", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 160 }).notNull(),
+  /** income_month: ingresos del mes; income_year; savings (manual); custom (manual). */
+  metric: mysqlEnum("metric", ["income_month", "income_year", "billing_month", "custom"]).notNull().default("custom"),
+  target: money("target"),
+  current: money("current"),
+  dueDate: date("due_date", { mode: "string" }),
+  createdAt: createdAt(),
+});
+
+// ─── Reservas ──────────────────────────────────────────────────────
+export const bookingTypes = mysqlTable(
+  "booking_types",
+  {
+    id: id().primaryKey(),
+    slug: varchar("slug", { length: 80 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    description: text("description"),
+    durationMin: int("duration_min").notNull().default(30),
+    bufferMin: int("buffer_min").notNull().default(10),
+    minNoticeHours: int("min_notice_hours").notNull().default(4),
+    maxDaysAhead: int("max_days_ahead").notNull().default(30),
+    /** Ventanas por día de la semana (0=lunes): [{day, start:"09:00", end:"17:00"}]. */
+    availability: json("availability").$type<{ day: number; start: string; end: string }[]>().notNull(),
+    location: varchar("location", { length: 255 }),
+    color: varchar("color", { length: 16 }).notNull().default("#22c55e"),
+    /** Calendario de Google donde se crea la cita y del que se leen los huecos ocupados. */
+    integrationId: varchar("integration_id", { length: 26 }),
+    ownerId: id("owner_id").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("booking_types_slug_uq").on(t.slug)],
+);
+
+export const bookings = mysqlTable(
+  "bookings",
+  {
+    id: id().primaryKey(),
+    typeId: id("type_id").notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    email: varchar("email", { length: 255 }).notNull(),
+    phone: varchar("phone", { length: 40 }),
+    notes: text("notes"),
+    startsAt: datetime("starts_at", { mode: "date" }).notNull(),
+    endsAt: datetime("ends_at", { mode: "date" }).notNull(),
+    status: mysqlEnum("status", ["confirmed", "cancelled"]).notNull().default("confirmed"),
+    /** Token para que el invitado cancele desde su correo. */
+    cancelToken: varchar("cancel_token", { length: 40 }).notNull(),
+    googleEventId: varchar("google_event_id", { length: 200 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("bookings_time_idx").on(t.startsAt), uniqueIndex("bookings_cancel_uq").on(t.cancelToken)],
+);
+
+// ─── Archivos de proyecto ─────────────────────────────────────────
+export const files = mysqlTable(
+  "files",
+  {
+    id: id().primaryKey(),
+    projectId: varchar("project_id", { length: 26 }),
+    folder: varchar("folder", { length: 200 }).notNull().default(""),
+    name: varchar("name", { length: 255 }).notNull(),
+    mimeType: varchar("mime_type", { length: 120 }).notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    /** Ruta en disco relativa a MATRIX_FILES_DIR. */
+    storageKey: varchar("storage_key", { length: 300 }).notNull(),
+    sha256: varchar("sha256", { length: 64 }).notNull(),
+    uploadedBy: id("uploaded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("files_project_idx").on(t.projectId, t.folder)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Project = typeof projects.$inferSelect;
@@ -574,3 +829,8 @@ export type Client = typeof clients.$inferSelect;
 export type Invoice = typeof invoices.$inferSelect;
 export type InvoiceLine = typeof invoiceLines.$inferSelect;
 export type CalendarEvent = typeof events.$inferSelect;
+export type AiConversation = typeof aiConversations.$inferSelect;
+export type AiMessage = typeof aiMessages.$inferSelect;
+export type FinanceEntry = typeof financeEntries.$inferSelect;
+export type BookingType = typeof bookingTypes.$inferSelect;
+export type FileRow = typeof files.$inferSelect;

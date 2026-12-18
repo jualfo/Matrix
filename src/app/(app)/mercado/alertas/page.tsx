@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -25,12 +26,12 @@ export default async function MarketAlertsPage() {
             </span>
             {a.note && <span className="text-xs text-muted-foreground">{a.note}</span>}
             {a.triggeredAt && <span className="text-xs text-muted-foreground">{a.triggeredAt.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" })}</span>}
-            <form action={deleteMarketAlert} className="ml-auto">
+            <DeleteForm title="Eliminar alerta" action={deleteMarketAlert} className="ml-auto">
               <input type="hidden" name="id" value={a.id} />
               <Button size="sm" variant="ghost" className="text-muted-foreground">
                 Borrar
               </Button>
-            </form>
+            </DeleteForm>
           </div>
         ))}
         {!rows.length && <p className="p-8 text-center text-sm text-muted-foreground">Sin alertas.</p>}

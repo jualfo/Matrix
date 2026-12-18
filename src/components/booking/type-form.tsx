@@ -1,4 +1,5 @@
 "use client";
+import { ColorField } from "@/components/ui/color";
 import { useActionState, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { saveBookingType } from "@/lib/actions/booking";
@@ -32,9 +33,7 @@ export function BookingTypeForm({ type, calendars, onDone }: { type?: T; calenda
         <Field label="Dirección /r/…">
           <Input name="slug" defaultValue={type?.slug} placeholder="reunion" />
         </Field>
-        <Field label="Color">
-          <Input name="color" type="color" defaultValue={type?.color ?? "#22c55e"} className="h-9 p-1" />
-        </Field>
+        <ColorField initial={type?.color ?? "#22c55e"} />
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <Field label="Duración (min)">

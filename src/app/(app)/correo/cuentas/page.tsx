@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { AlertTriangle, Mail } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { MailShell } from "@/components/mail/mail-shell";
@@ -70,12 +71,12 @@ export default async function MailAccountsPage({ searchParams }: { searchParams:
                         <a href="/api/connect/google">Reconectar</a>
                       </Button>
                     )}
-                    <form action={removeMailAccount} className="ml-auto">
+                    <DeleteForm title="Quitar cuenta de correo" action={removeMailAccount} className="ml-auto">
                       <input type="hidden" name="id" value={a.id} />
                       <Button size="sm" variant="ghost" className="text-destructive">
                         Quitar
                       </Button>
-                    </form>
+                    </DeleteForm>
                   </div>
                 </div>
               </details>

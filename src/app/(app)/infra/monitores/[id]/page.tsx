@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { RefreshCw } from "lucide-react";
@@ -70,12 +71,12 @@ export default async function MonitorPage({ params }: { params: Promise<{ id: st
           </CardHeader>
           <CardContent>
             <MonitorForm monitor={m} lookups={lookups} />
-            <form action={deleteMonitor} className="mt-4 border-t border-border pt-3">
+            <DeleteForm title="Eliminar monitor" action={deleteMonitor} className="mt-4 border-t border-border pt-3">
               <input type="hidden" name="id" value={m.id} />
               <Button variant="ghost" size="sm" className="text-destructive">
                 Eliminar monitor
               </Button>
-            </form>
+            </DeleteForm>
           </CardContent>
         </Card>
       </div>

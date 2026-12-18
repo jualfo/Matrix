@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { deleteHolding } from "@/lib/actions/market";
@@ -66,12 +67,12 @@ export default async function PortfolioPage() {
                     {r.pnlPct != null && <span className="block text-[11px]">{r.pnlPct >= 0 ? "+" : ""}{r.pnlPct.toFixed(2)}%</span>}
                   </td>
                   <td className="p-3 text-right">
-                    <form action={deleteHolding}>
+                    <DeleteForm title="Eliminar posición" action={deleteHolding}>
                       <input type="hidden" name="id" value={r.id} />
                       <Button size="sm" variant="ghost" className="text-muted-foreground">
                         Quitar
                       </Button>
-                    </form>
+                    </DeleteForm>
                   </td>
                 </tr>
               ))}

@@ -1,4 +1,5 @@
 "use client";
+import { ColorField } from "@/components/ui/color";
 import { useActionState, useState } from "react";
 import { addImapAccount } from "@/lib/actions/mail";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -63,7 +64,7 @@ export function ImapForm() {
           <Input name="smtpPort" key={`p-${preset}`} type="number" defaultValue={smtpPort} required />
         </Field>
       </div>
-      <input type="hidden" name="color" value="#8b5cf6" />
+      <ColorField initial="#8b5cf6" />
       {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
       <div className="flex justify-end">
         <SubmitButton>Probar y conectar</SubmitButton>

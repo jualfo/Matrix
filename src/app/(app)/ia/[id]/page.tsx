@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { Pin, Trash2 } from "lucide-react";
@@ -33,12 +34,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
             <Pin className={conv.pinned ? "fill-current" : ""} />
           </Button>
         </form>
-        <form action={deleteConversation}>
+        <DeleteForm title="Eliminar conversación" action={deleteConversation}>
           <input type="hidden" name="id" value={id} />
           <Button size="icon-sm" variant="ghost" aria-label="Borrar conversación" className="hover:text-destructive">
             <Trash2 />
           </Button>
-        </form>
+        </DeleteForm>
       </div>
       <Chat
         key={id}

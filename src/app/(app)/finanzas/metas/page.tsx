@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { db, schema } from "@/db";
 import { todayLocal } from "@/lib/dates";
 import { goalCurrent } from "@/lib/finance/data";
@@ -33,12 +34,12 @@ export default async function GoalsPage() {
                 <div className="flex-1">
                   <GoalBar name={g.name} current={current} target={g.target} dueDate={g.dueDate} />
                 </div>
-                <form action={deleteGoal}>
+                <DeleteForm title="Eliminar meta" action={deleteGoal}>
                   <input type="hidden" name="id" value={g.id} />
                   <Button size="sm" variant="ghost" className="text-muted-foreground">
                     Quitar
                   </Button>
-                </form>
+                </DeleteForm>
               </div>
             ))}
             {!vals.length && <p className="text-sm text-muted-foreground">Sin metas todavía.</p>}

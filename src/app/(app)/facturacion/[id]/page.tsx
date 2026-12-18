@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -125,12 +126,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           </form>
         )}
         {isDraft && !inv.encf && (
-          <form action={deleteDraft}>
+          <DeleteForm title="Eliminar borrador" action={deleteDraft}>
             <input type="hidden" name="id" value={inv.id} />
             <Button variant="ghost" className="text-destructive">
               <Trash2 /> Borrar
             </Button>
-          </form>
+          </DeleteForm>
         )}
       </div>
 
@@ -217,12 +218,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                     <span>{formatDate(p.paidOn)}</span>
                     <span className="text-xs text-muted-foreground">{p.method}</span>
                     <span className="ml-auto tabular-nums">{money(p.amount)}</span>
-                    <form action={deletePayment}>
+                    <DeleteForm title="Eliminar pago" action={deletePayment}>
                       <input type="hidden" name="id" value={p.id} />
                       <button className="text-muted-foreground hover:text-destructive" aria-label="Borrar cobro">
                         <Trash2 className="size-3.5" />
                       </button>
-                    </form>
+                    </DeleteForm>
                   </div>
                 ))}
               </CardContent>

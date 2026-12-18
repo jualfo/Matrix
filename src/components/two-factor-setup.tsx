@@ -1,9 +1,10 @@
 "use client";
+import { TokenInput } from "@/components/ui/otp";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, Copy, Loader2 } from "lucide-react";
 import { confirmTotpSetup, startTotpSetup } from "@/lib/actions/two-factor";
-import { Input } from "@/components/ui/input";
+
 import { SubmitButton } from "@/components/ui/submit";
 import { Button } from "@/components/ui/button";
 import { BackupCodes } from "./backup-codes";
@@ -62,17 +63,7 @@ export function TwoFactorSetup({ done }: { done: string }) {
         {setup.manual}
         {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       </button>
-      <Input
-        name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="[0-9 ]{6,7}"
-        maxLength={7}
-        placeholder="000000"
-        required
-        autoFocus
-        className="h-11 text-center font-mono text-lg tracking-[0.4em]"
-      />
+      <TokenInput />
       {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
       <SubmitButton>Activar</SubmitButton>
     </form>

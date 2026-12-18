@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -154,12 +155,12 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
           </CardHeader>
           <CardContent>
             <DomainForm domain={d} lookups={lookups} />
-            <form action={deleteDomain} className="mt-4 border-t border-border pt-3">
+            <DeleteForm title="Quitar dominio" action={deleteDomain} className="mt-4 border-t border-border pt-3">
               <input type="hidden" name="id" value={d.id} />
               <Button variant="ghost" size="sm" className="text-destructive">
                 Quitar de Matrix
               </Button>
-            </form>
+            </DeleteForm>
           </CardContent>
         </Card>
       </div>

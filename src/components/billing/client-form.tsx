@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useState } from "react";
 import { RncLookup, type RncHit } from "./rnc-lookup";
 import { saveClient } from "@/lib/actions/billing";
@@ -59,7 +60,7 @@ export function ClientForm({ client }: { client?: Client }) {
           <Input name="ccEmails" defaultValue={client?.ccEmails ?? ""} />
         </Field>
         <Field label="Teléfono">
-          <Input name="phone" defaultValue={client?.phone ?? ""} />
+          <PhoneInput name="phone" label="Teléfono" hideLabel defaultCountry="DO" preferredCountries={["DO","US","ES"]} defaultValue={client?.phone ?? ""} />
         </Field>
       </div>
       <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))]">

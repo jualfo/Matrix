@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { asc, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -65,12 +66,12 @@ export default async function TeamPage() {
                       Cambiar
                     </Button>
                   </form>
-                  <form action={removeMember}>
+                  <DeleteForm title="Quitar miembro" action={removeMember}>
                     <input type="hidden" name="id" value={u.id} />
                     <Button size="sm" variant="ghost" className="text-destructive">
                       Quitar acceso
                     </Button>
-                  </form>
+                  </DeleteForm>
                 </div>
               ) : (
                 <Badge>{ROLE_LABELS[u.role]}</Badge>

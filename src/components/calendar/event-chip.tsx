@@ -1,4 +1,6 @@
 "use client";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { EventPeriod } from "@/components/ui/period";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -45,6 +47,7 @@ export function EventChip({ item, compact, projects = [] }: { item: CalItem; com
 
 function EventDialog({ item, projects, onClose }: { item: CalItem; projects: { id: string; name: string }[]; onClose: () => void }) {
   const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
   const [allDay, setAllDay] = useState(item.allDay);
   const [deleting, startDelete] = useTransition();
@@ -70,6 +73,14 @@ function EventDialog({ item, projects, onClose }: { item: CalItem; projects: { i
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <ConfirmDelete title="Eliminar evento" open={confirming} onClose={() => setConfirming(false)}
+        detail={item.source === "google" ? "También se eliminará de Google Calendar. Mantén pulsado para confirmar." : undefined}
+        onConfirm={() => startDelete(async () => {
+          const r = await deleteCalendarItem(item.id);
+          if (r.error) return setError(r.error);
+          onClose();
+          router.refresh();
+        })} />
       <DialogContent title={editing ? "Editar evento" : item.title} description={SOURCE[item.source] + (item.account ? ` · ${item.account}` : "")} className="max-w-lg">
         {!editing ? (
           <div className="grid gap-3 text-[13px]">
@@ -116,15 +127,7 @@ function EventDialog({ item, projects, onClose }: { item: CalItem; projects: { i
                   variant="ghost"
                   className="ml-auto text-destructive"
                   disabled={deleting}
-                  onClick={() =>
-                    startDelete(async () => {
-                      if (!confirm("¿Borrar este evento?" + (item.source === "google" ? " También se borra de Google Calendar." : ""))) return;
-                      const r = await deleteCalendarItem(item.id);
-                      if (r.error) return setError(r.error);
-                      onClose();
-                      router.refresh();
-                    })
-                  }
+                  onClick={() => setConfirming(true)}
                 >
                   {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />} Borrar
                 </Button>
@@ -138,12 +141,7 @@ function EventDialog({ item, projects, onClose }: { item: CalItem; projects: { i
               <Input name="title" defaultValue={item.title} required autoFocus />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Desde (día)">
-                <Input type="date" name="day" defaultValue={startDay} required />
-              </Field>
-              <Field label="Hasta (día)">
-                <Input type="date" name="endDay" defaultValue={endDay} />
-              </Field>
+              <EventPeriod start={startDay} end={endDay} />
             </div>
             {!allDay && (
               <div className="grid gap-3 sm:grid-cols-2">

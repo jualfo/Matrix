@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useMemo, useState } from "react";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
 import { bookSlot, type BookState } from "@/lib/actions/booking";
@@ -73,7 +74,7 @@ export function BookingPicker({ slug, name, description, duration, location, col
             <Input name="email" type="email" required autoComplete="email" />
           </Field>
           <Field label="Teléfono (opcional)">
-            <Input name="phone" type="tel" autoComplete="tel" />
+            <PhoneInput name="phone" label="Teléfono" hideLabel defaultCountry="DO" preferredCountries={["DO","US","ES"]} />
           </Field>
           <Field label="¿Algo que deba saber?">
             <Textarea name="notes" rows={3} />

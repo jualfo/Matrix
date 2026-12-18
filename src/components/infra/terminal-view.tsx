@@ -1,11 +1,12 @@
 "use client";
+import { TokenInput } from "@/components/ui/otp";
 import "@xterm/xterm/css/xterm.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, Plug, PlugZap } from "lucide-react";
 import { openTerminal } from "@/lib/actions/infra";
 import { confirmStepUp } from "@/lib/actions/vault";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { cn } from "@/lib/utils";
 
 export type Status = "idle" | "auth" | "connecting" | "ready" | "closed" | "error";
@@ -150,7 +151,7 @@ export function TerminalSession({ serverId, visible, autoConnect, onStatus }: { 
           >
             <p className="text-sm font-medium">Confirma con tu código 2FA</p>
             <p className="text-xs text-muted-foreground">Abrir una terminal es una acción sensible. Valdrá 15 minutos.</p>
-            <Input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={7} autoFocus className="text-center font-mono tracking-[0.3em]" />
+            <TokenInput value={code} onChange={setCode} />
             {message && <p className="text-xs text-destructive">{message}</p>}
             <Button type="submit">Confirmar</Button>
           </form>

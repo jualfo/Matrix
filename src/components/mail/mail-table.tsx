@@ -1,4 +1,6 @@
 "use client";
+import { SwipeActions, SwipeActionsRow } from "@/components/arc/swipe-actions/swipe-actions";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -39,6 +41,7 @@ export function MailTable({
   showCategory?: boolean;
 }) {
   const router = useRouter();
+  const [trash, setTrash] = useState<string[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +71,10 @@ export function MailTable({
   const anyUnread = rows.some((m) => selected.has(m.id) && m.unread);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card/40">
-      <div className="flex h-12 items-center gap-1 border-b border-border px-3">
+    <div className="@container min-w-0">
+      <ConfirmDelete title={trash.length === 1 ? "Mover a la papelera" : `Mover ${trash.length} correos a la papelera`}
+        open={trash.length > 0} onClose={() => setTrash([])} onConfirm={() => run(trash, "trash")} />
+      <div className="flex min-h-11 flex-wrap items-center gap-1 py-1">
         <input
           type="checkbox"
           aria-label="Seleccionar todo"
@@ -89,7 +94,7 @@ export function MailTable({
             <ToolBtn label="Marcar como spam" onClick={() => run(sel, "spam")}>
               <OctagonAlert />
             </ToolBtn>
-            <ToolBtn label="Eliminar" onClick={() => run(sel, "trash")}>
+            <ToolBtn label="Eliminar" onClick={() => setTrash(sel)}>
               <Trash2 />
             </ToolBtn>
             <span className="mx-1 h-5 w-px bg-border" />
@@ -130,21 +135,23 @@ export function MailTable({
       {rows.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">No hay correos aquí.</p>
       ) : (
-        <ul>
+        <SwipeActions label="Mensajes">
           {rows.map((m) => {
             const acc = accounts[m.accountId];
             const isSel = selected.has(m.id);
             const href = `/correo/${encodeURIComponent(m.id)}?back=${encodeURIComponent(back)}`;
             return (
-              <li
-                key={m.id}
-                className={cn(
-                  "group relative flex items-center gap-1 border-b border-border/60 py-2 pl-1 pr-3 text-[13px] transition-colors md:h-11 md:py-0 md:hover:z-10 md:hover:shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border),0_1px_3px_rgba(0,0,0,.35)]",
-                  m.unread ? "bg-card" : "bg-muted/25",
-                  isSel && "bg-sky-500/15",
-                )}
-              >
-                <span className="w-1 shrink-0 self-stretch rounded-r" style={{ background: acc?.color ?? "transparent" }} title={acc?.email} />
+              <SwipeActionsRow key={m.id} label={m.subject || m.from.address}
+                fullSwipe={false}
+                leading={[
+                  { label: m.unread ? "Leer" : "Sin leer", icon: m.unread ? <MailOpen /> : <Mail />, tone: "accent",
+                    keepRow: true, onSelect: () => run([m.id], m.unread ? "read" : "unread") },
+                ]}
+                trailing={[
+                  { label: "Archivar", icon: <Archive />, keepRow: true, onSelect: () => run([m.id], "archive") },
+                  { label: "Papelera", icon: <Trash2 />, tone: "danger", keepRow: true, onSelect: () => setTrash([m.id]) },
+                ]}>
+                <div className={cn("flex min-w-0 items-center gap-2 rounded-lg text-[13px] @lg:gap-3", isSel && "bg-accent")}>
                 <input
                   type="checkbox"
                   aria-label="Seleccionar"
@@ -157,62 +164,39 @@ export function MailTable({
                       return n;
                     })
                   }
-                  className="mx-2 hidden size-4 shrink-0 accent-sky-500 md:block"
+                  className="hidden size-4 shrink-0 accent-brand @lg:block"
                 />
-                <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last self-start rounded-full p-1.5 hover:bg-accent md:order-none md:self-auto">
+                <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last rounded-lg p-1 hover:bg-accent">
                   <Star className={cn("size-4", m.starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
                 </button>
-                <span className="hidden p-1.5 md:inline" aria-label={m.important ? "Importante" : undefined}>
-                  <ChevronsRight className={cn("size-4", m.important ? "text-amber-400" : "text-muted-foreground/40")} />
-                </span>
-                {/* Móvil: dos líneas como la app de Gmail */}
-                <Link href={href} className="ml-2 grid min-w-0 flex-1 gap-0.5 md:hidden">
-                  <span className="flex items-baseline gap-2">
-                    <span className={cn("min-w-0 flex-1 truncate text-sm", m.unread ? "font-bold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
-                    <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", m.unread ? "font-bold" : "text-muted-foreground")}>
-                      {m.hasAttachments && <Paperclip className="size-3" />}
-                      {when(m.date)}
+                <Link href={href} draggable={false} className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2">
+                  <span className="relative hidden size-9 shrink-0 place-items-center rounded-full bg-muted font-semibold @sm:grid"
+                    title={acc?.email}>
+                    {(m.from.name || m.from.address || "?").slice(0,1).toUpperCase()}
+                    <span className="absolute right-0 bottom-0 size-2.5 rounded-full border-2 border-card" style={{ background: acc?.color }} />
+                  </span>
+                  <span className="grid min-w-0 flex-1 grid-cols-1 gap-1">
+                    <span className="flex items-center gap-1.5">
+                      {m.unread && <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-label="Sin leer" />}
+                      <span className={cn("min-w-0 flex-1 truncate", m.unread ? "font-semibold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
+                      {m.important && <ChevronsRight className="size-4 text-amber-500" aria-label="Importante" />}
+                      {m.hasAttachments && <Paperclip className="size-3 text-muted-foreground" aria-label="Adjunto" />}
+                      <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{when(m.date)}</span>
                     </span>
-                  </span>
-                  <span className={cn("truncate", m.unread && "font-semibold")}>{m.subject || "(sin asunto)"}</span>
-                  {m.snippet && <span className="line-clamp-1 text-xs text-muted-foreground">{m.snippet}</span>}
-                </Link>
-                <Link href={href} className="hidden min-w-0 flex-1 items-center gap-3 md:flex">
-                  <span className={cn("w-44 shrink-0 truncate", m.unread ? "font-bold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
-                    {showCategory && m.category && m.category !== "primary" && (
-                      <span className="shrink-0 rounded px-1.5 py-px text-[11px]" style={{ background: `${TAB_META[m.category].color}26`, color: TAB_META[m.category].color }}>
-                        {TAB_META[m.category].label}
-                      </span>
-                    )}
-                    {m.labels?.slice(0, 2).map((l) => (
-                      <span key={l} className="shrink-0 rounded bg-muted px-1.5 py-px text-[11px] text-muted-foreground">
-                        {l}
-                      </span>
-                    ))}
-                    <span className={cn("truncate", m.unread && "font-bold")}>{m.subject}</span>
-                    {m.snippet && <span className="truncate text-muted-foreground">- {m.snippet}</span>}
+                    <span className={cn("truncate", m.unread && "font-semibold")}>{m.subject || "(sin asunto)"}</span>
+                    {m.snippet && <span className="truncate text-xs text-muted-foreground">{m.snippet}</span>}
+                    {(!!m.labels?.length || (showCategory && m.category && m.category !== "primary")) &&
+                      <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+                        {showCategory && m.category && m.category !== "primary" && <span>{TAB_META[m.category].label}</span>}
+                        {m.labels?.slice(0,2).map(l => <span key={l} className="truncate rounded-md bg-muted px-1.5">{l}</span>)}
+                      </span>}
                   </span>
                 </Link>
-                <span className={cn("hidden shrink-0 items-center gap-1.5 pl-2 text-xs md:flex md:group-hover:hidden", m.unread ? "font-bold" : "text-muted-foreground")}>
-                  {m.hasAttachments && <Paperclip className="size-3.5" />}
-                  {when(m.date)}
-                </span>
-                <span className="hidden shrink-0 items-center gap-0.5 md:group-hover:flex">
-                  <ToolBtn label="Archivar" onClick={() => run([m.id], "archive")}>
-                    <Archive />
-                  </ToolBtn>
-                  <ToolBtn label="Eliminar" onClick={() => run([m.id], "trash")}>
-                    <Trash2 />
-                  </ToolBtn>
-                  <ToolBtn label={m.unread ? "Marcar como leído" : "Marcar como no leído"} onClick={() => run([m.id], m.unread ? "read" : "unread")}>
-                    {m.unread ? <MailOpen /> : <Mail />}
-                  </ToolBtn>
-                </span>
-              </li>
+                </div>
+              </SwipeActionsRow>
             );
           })}
-        </ul>
+        </SwipeActions>
       )}
     </div>
   );

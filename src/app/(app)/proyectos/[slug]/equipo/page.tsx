@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { and, eq, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getProjectBySlug } from "@/lib/queries";
@@ -29,13 +30,13 @@ export default async function ProjectTeam({ params }: { params: Promise<{ slug: 
               <p className="text-[13px] font-medium">{u.name}</p>
               <p className="text-xs text-muted-foreground">{m.role}</p>
             </div>
-            <form action={removeProjectMember}>
+            <DeleteForm title="Quitar miembro del proyecto" action={removeProjectMember}>
               <input type="hidden" name="projectId" value={p.id} />
               <input type="hidden" name="userId" value={u.id} />
               <Button size="sm" variant="ghost">
                 Quitar
               </Button>
-            </form>
+            </DeleteForm>
           </div>
         ))}
         {!members.length && <p className="text-xs text-muted-foreground">Nadie asignado todavía.</p>}

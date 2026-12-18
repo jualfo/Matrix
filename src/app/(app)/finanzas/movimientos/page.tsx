@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { asc, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -80,12 +81,12 @@ export default async function MovementsPage({ searchParams }: { searchParams: Pr
                     {formatMoney(r.amount)}
                   </span>
                   {r.id ? (
-                    <form action={deleteEntry}>
+                    <DeleteForm title="Eliminar movimiento" action={deleteEntry}>
                       <input type="hidden" name="id" value={r.id} />
                       <Button size="sm" variant="ghost" className="h-7 px-2 text-muted-foreground" aria-label="Borrar">
                         ×
                       </Button>
-                    </form>
+                    </DeleteForm>
                   ) : (
                     <span className="w-9" />
                   )}

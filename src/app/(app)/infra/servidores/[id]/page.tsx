@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
@@ -101,12 +102,12 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
         <Card className="border-destructive/40 lg:col-span-2">
           <CardContent className="flex flex-wrap items-center gap-3 pt-4">
             <p className="text-xs text-muted-foreground">Quitar el servidor de Matrix no toca el servidor real. La credencial queda en el Vault.</p>
-            <form action={deleteServer} className="ml-auto">
+            <DeleteForm title="Eliminar servidor de Matrix" action={deleteServer} className="ml-auto">
               <input type="hidden" name="id" value={s.id} />
               <Button variant="ghost" size="sm" className="text-destructive">
                 Quitar servidor
               </Button>
-            </form>
+            </DeleteForm>
           </CardContent>
         </Card>
       </div>

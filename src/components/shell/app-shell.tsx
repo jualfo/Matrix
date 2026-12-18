@@ -3,7 +3,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Bell, ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
+import { Notifications } from "./notifications";
+import type { NotificationItem } from "@/components/arc/notification-center/notification-center";
+import { ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
 import { cn } from "@/lib/utils";
@@ -21,10 +23,11 @@ type Props = {
   terminal?: boolean;
   projects: PaletteProject[];
   alerts?: number;
+  notifications: NotificationItem[];
   children: React.ReactNode;
 };
 
-export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, servers = [], terminal = false, children }: Props) {
+export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -170,14 +173,7 @@ export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, s
               <span className="truncate">Buscar o ejecutar un comando…</span>
               <span className="ml-auto hidden sm:inline-flex"><Kbd keys="mod+k" /></span>
             </button>
-            <Link href="/infra/alertas" className="relative ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent" aria-label={`${alerts} alertas sin leer`}>
-              <Bell className="size-4" />
-              {alerts > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white">
-                  {alerts > 99 ? "99+" : alerts}
-                </span>
-              )}
-            </Link>
+            <div className="ml-auto flex shrink-0"><Notifications items={notifications} count={alerts} /></div>
           </header>
           <YtProvider>
             <TerminalProvider servers={servers} enabled={terminal}>

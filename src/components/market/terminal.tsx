@@ -1,4 +1,5 @@
 "use client";
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, Loader2, Plus, Search, Trash2, Wallet } from "lucide-react";
 import type { MarketKind } from "@/db/schema";
@@ -116,12 +117,12 @@ export function MarketTerminal({ items, initial, connected }: { items: W[]; init
                         <span className={cn("block text-[11px]", (x?.changePct ?? 0) >= 0 ? "text-success" : "text-destructive")}>{x?.error && x.price == null ? "—" : pct(x?.changePct)}</span>
                       </span>
                     </button>
-                    <form action={removeWatch} className="hidden group-hover:block">
+                    <DeleteForm title="Quitar del seguimiento" action={removeWatch} className="hidden group-hover:block">
                       <input type="hidden" name="id" value={w.id} />
                       <button className="rounded p-1 text-muted-foreground hover:text-destructive" aria-label={`Quitar ${w.symbol}`}>
                         <Trash2 className="size-3.5" />
                       </button>
-                    </form>
+                    </DeleteForm>
                   </div>
                 );
               })}

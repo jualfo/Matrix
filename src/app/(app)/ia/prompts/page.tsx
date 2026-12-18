@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -27,12 +28,12 @@ export default async function PromptsPage() {
             <Card key={p.id}>
               <CardContent className="grid gap-2 pt-5">
                 <PromptForm prompt={p} />
-                <form action={deletePrompt} className="flex justify-end">
+                <DeleteForm title="Eliminar prompt" action={deletePrompt} className="flex justify-end">
                   <input type="hidden" name="id" value={p.id} />
                   <Button size="sm" variant="ghost" className="text-destructive">
                     Borrar
                   </Button>
-                </form>
+                </DeleteForm>
               </CardContent>
             </Card>
           ))}

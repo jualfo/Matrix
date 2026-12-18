@@ -188,3 +188,13 @@
   :where(main, [role="dialog"]) :where(input, select, textarea) { min-width: 0; max-width: 100%; }
   :where(main, [role="dialog"]) pre { max-width: 100%; overflow-x: auto; }
 }
+
+:root, .dark {
+  --accent-subtle: var(--accent);
+  --border-subtle: var(--border);
+  --control-height-sm: 2rem;
+  --duration-considered: 480ms;
+  --radius-surface: var(--radius);
+  --shadow-resting: 0 1px 3px #0002;
+  --space-5: 1.25rem;
+}

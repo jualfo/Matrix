@@ -1,4 +1,5 @@
 "use client";
+import { ColorField } from "@/components/ui/color";
 import { useActionState } from "react";
 import { createProject, updateProject } from "@/lib/actions/projects";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -56,25 +57,7 @@ export function ProjectForm({ project, clients = [] }: { project?: Project; clie
             </Select>
           </Field>
         )}
-        <Field label="Color">
-          <div className="flex min-h-9 flex-wrap items-center gap-2">
-            {PROJECT_COLORS.map((c, i) => (
-              <label key={c} className="cursor-pointer" title={c}>
-                <input
-                  type="radio"
-                  name="color" aria-label={`Color ${c}`}
-                  value={c}
-                  defaultChecked={project ? project.color === c : i === 0}
-                  className="peer sr-only"
-                />
-                <span
-                  className="block size-5 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:ring-2"
-                  style={{ background: c }}
-                />
-              </label>
-            ))}
-          </div>
-        </Field>
+        <ColorField initial={project?.color ?? PROJECT_COLORS[0]} palette={PROJECT_COLORS} />
       </div>
       <details className="group rounded-lg border border-border p-3" open={!!project}>
         <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Conexiones (repo, dominio, servidor)</summary>

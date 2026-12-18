@@ -277,7 +277,7 @@ export async function markAlertsRead(form: FormData) {
   await authorize();
   const id = form.get("id");
   const d = db();
-  if (id) await d.update(schema.alerts).set({ readAt: new Date() }).where(eq(schema.alerts.id, Number(id)));
+  if (id) await d.update(schema.alerts).set({ readAt: form.get("read") === "false" ? null : new Date() }).where(eq(schema.alerts.id, Number(id)));
   else await d.update(schema.alerts).set({ readAt: new Date() }).where(isNull(schema.alerts.readAt));
   revalidatePath("/", "layout");
 }

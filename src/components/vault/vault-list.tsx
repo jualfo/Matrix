@@ -1,10 +1,12 @@
 "use client";
+import { TokenInput } from "@/components/ui/otp";
+import { HoldToConfirm } from "@/components/arc/hold-to-confirm/hold-to-confirm";
 import { useState, useTransition } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, Loader2, Lock, Server, StickyNote, Terminal, Trash2, Code2 } from "lucide-react";
 import { confirmStepUp, deleteVaultItem, revealVaultItem, type RevealResult } from "@/lib/actions/vault";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { timeAgo } from "@/lib/utils";
 import type { VaultKind } from "@/db/schema";
@@ -124,9 +126,9 @@ export function VaultList({ items }: { items: Item[] }) {
       </Card>
       <Dialog open={!!deleting} onOpenChange={open => { if (!open && !saving) setDeleting(null); }}>
         <DialogContent title="Eliminar del Vault" description={`Se eliminará «${deleting?.name ?? ""}». Esta acción no se puede deshacer.`}>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={saving} onClick={() => setDeleting(null)}>Cancelar</Button>
-            <Button variant="destructive" disabled={saving} onClick={() => {
+            <HoldToConfirm tone="danger" label="Mantén para eliminar" confirmedLabel="Eliminando…" disabled={saving} onConfirm={() => {
               if (!deleting) return;
               const id = deleting.id;
               startDelete(async () => {
@@ -142,7 +144,7 @@ export function VaultList({ items }: { items: Item[] }) {
                   setDeleting(null);
                 }
               });
-            }}>{saving ? "Eliminando…" : "Eliminar"}</Button>
+            }} />
           </div>
         </DialogContent>
       </Dialog>
@@ -180,16 +182,7 @@ function StepUpDialog({ open, onClose, onConfirmed }: { open: boolean; onClose: 
           }}
           className="grid gap-3"
         >
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={7}
-            placeholder="000000"
-            autoFocus
-            className="h-11 text-center font-mono text-lg tracking-[0.4em]"
-          />
+          <TokenInput value={code} onChange={setCode} />
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button type="submit" disabled={pending}>
             {pending && <Loader2 className="animate-spin" />} Confirmar

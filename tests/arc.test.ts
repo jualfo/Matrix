@@ -60,3 +60,29 @@ it("conserva las 90 comprobaciones del historial con barras flexibles", () => {
   expect(view.match(/min-w-0 flex-1/g)).toHaveLength(90);
   expect(view).toContain("66.7 %");
 });
+
+import { TokenInput } from "@/components/ui/otp";
+import { parsePhoneNumber } from "@/components/arc/phone-input/phone-input";
+import { EventPeriod } from "@/components/ui/period";
+import { ColorField } from "@/components/ui/color";
+
+it("conserva ceros iniciales y el autocompletado de OTP", () => {
+  const view = html(h(TokenInput, { value: "012345" }));
+  expect(view).toContain('name="code" value="012345"');
+  expect(view.match(/inputMode="numeric"/gi)).toHaveLength(6);
+  expect(view).toContain("one-time-code");
+});
+
+it.each(["809", "829", "849"])("identifica el prefijo dominicano %s", area => {
+  expect(parsePhoneNumber("+1" + area + "5550123")?.country.iso).toBe("DO");
+});
+
+it("mantiene fechas locales aunque cambie el año", () => {
+  const view = html(h(EventPeriod, { start: "2026-12-31", end: "2027-01-01" }));
+  expect(view).toContain('name="day" value="2026-12-31"');
+  expect(view).toContain('name="endDay" value="2027-01-01"');
+});
+
+it("envía el color inicial del proyecto como RGB hexadecimal", () => {
+  expect(html(h(ColorField, { initial: "#abcdef" }))).toContain('name="color" value="#abcdef"');
+});

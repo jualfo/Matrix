@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { getProjectBySlug } from "@/lib/queries";
 import { clientList } from "@/lib/billing/queries";
 import { requireUser } from "@/lib/auth";
@@ -33,11 +34,11 @@ export default async function ProjectSettings({ params }: { params: Promise<{ sl
             </div>
           </CardHeader>
           <CardContent>
-            <form action={deleteProject} className="flex flex-wrap items-center gap-2">
+            <DeleteForm title="Eliminar proyecto para siempre" action={deleteProject} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={p.id} />
               <Input name="confirm" placeholder={`Escribe ${p.slug} para confirmar`} className="max-w-xs" required pattern={p.slug.replace(/[-]/g, "\\-")} />
               <Button variant="destructive">Eliminar para siempre</Button>
-            </form>
+            </DeleteForm>
           </CardContent>
         </Card>
       )}

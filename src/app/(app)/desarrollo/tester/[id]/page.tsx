@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -38,12 +39,12 @@ export default async function BinPage({ params }: { params: Promise<{ id: string
               <input type="hidden" name="id" value={b.id} />
               <Button variant="outline">Vaciar</Button>
             </form>
-            <form action={deleteBin}>
+            <DeleteForm title="Eliminar receptor" action={deleteBin}>
               <input type="hidden" name="id" value={b.id} />
               <Button variant="ghost" className="text-destructive">
                 Borrar
               </Button>
-            </form>
+            </DeleteForm>
           </>
         }
       />

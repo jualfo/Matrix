@@ -1,4 +1,5 @@
 "use client";
+import { EventPeriod } from "@/components/ui/period";
 import { useActionState, useState } from "react";
 import { Plus } from "lucide-react";
 import { createEvent } from "@/lib/actions/calendar";
@@ -38,10 +39,8 @@ export function NewEvent({
           <Field label="Título">
             <Input name="title" required autoFocus />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Día">
-              <Input type="date" name="day" defaultValue={day} required />
-            </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <EventPeriod start={day} end={day} />
             {!allDay && (
               <>
                 <Field label="Desde">

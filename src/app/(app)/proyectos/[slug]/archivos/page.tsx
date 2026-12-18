@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { and, desc, eq, like, or } from "drizzle-orm";
 import { Download, File, FileCode, FileImage, FileText, Folder, FolderPlus, Film, Music, X } from "lucide-react";
@@ -131,12 +132,12 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
                 <span>
                   {viewing.mimeType} · {size(viewing.size)} · sha256 {viewing.sha256.slice(0, 12)}…
                 </span>
-                <form action={deleteFile} className="ml-auto">
+                <DeleteForm title="Eliminar archivo" action={deleteFile} className="ml-auto">
                   <input type="hidden" name="id" value={viewing.id} />
                   <Button size="sm" variant="ghost" className="text-destructive">
                     Borrar
                   </Button>
-                </form>
+                </DeleteForm>
               </div>
             </CardContent>
           </Card>

@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { asc, eq, ne } from "drizzle-orm";
 import { BookOpen, ExternalLink, KeyRound } from "lucide-react";
 import { db, schema } from "@/db";
@@ -47,12 +48,12 @@ export default async function LibraryPage() {
                       {r.projectId && <Badge tone="neutral">{projects.find((p) => p.id === r.projectId)?.name}</Badge>}
                     </div>
                   </div>
-                  <form action={deleteLibraryEntry}>
+                  <DeleteForm title="Eliminar entrada" action={deleteLibraryEntry}>
                     <input type="hidden" name="id" value={r.id} />
                     <Button size="sm" variant="ghost" className="text-muted-foreground">
                       Quitar
                     </Button>
-                  </form>
+                  </DeleteForm>
                 </CardHeader>
                 <CardContent className="grid gap-1.5 text-xs">
                   {r.baseUrl && <code className="truncate font-mono text-muted-foreground">{r.baseUrl}</code>}

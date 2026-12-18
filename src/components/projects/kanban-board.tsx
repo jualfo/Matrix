@@ -1,7 +1,8 @@
 "use client";
+import { HoldToConfirm } from "@/components/arc/hold-to-confirm/hold-to-confirm";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import { useActionState, useMemo, useOptimistic, useState, useTransition } from "react";
-import { CalendarDays, Flag, Plus, Search, Trash2 } from "lucide-react";
+import { CalendarDays, Flag, Plus, Search } from "lucide-react";
 import { createTask, deleteTask, moveTask, updateTask } from "@/lib/actions/projects";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -251,21 +252,15 @@ function TaskDialog({
             <Input name="labels" defaultValue={task?.labels.join(", ")} placeholder="diseño, backend" />
           </Field>
           {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {task && (
-              <Button
-                type="submit"
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                formAction={async (fd) => {
-                  if (!confirm("¿Eliminar esta tarea?")) return;
+              <HoldToConfirm tone="danger" label="Mantén para eliminar" confirmedLabel="Eliminando…"
+                onConfirm={async () => {
+                  const fd = new FormData();
+                  fd.set("id", task.id);
                   await deleteTask(fd);
                   onClose();
-                }}
-              >
-                <Trash2 /> Eliminar
-              </Button>
+                }} />
             )}
             <SubmitButton className="ml-auto">{task ? "Guardar" : "Crear tarea"}</SubmitButton>
           </div>

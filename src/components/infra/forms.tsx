@@ -1,4 +1,5 @@
 "use client";
+import { MorphSelect } from "@/components/arc/morph-select/morph-select";
 import { useActionState, useState } from "react";
 import { saveDomain, saveMonitor, saveServer } from "@/lib/actions/infra";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -138,11 +139,7 @@ export function MonitorForm({ monitor, lookups }: { monitor?: Monitor; lookups: 
           <Input name="name" defaultValue={monitor?.name} required placeholder="Tienda La Ibérica" />
         </Field>
         <Field label="Tipo">
-          <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as Monitor["kind"])}>
-            <option value="http">Web (HTTP)</option>
-            <option value="tcp">Puerto (TCP)</option>
-            <option value="ssl">Certificado SSL</option>
-          </Select>
+          <MorphSelect name="kind" label="Tipo" hideLabel value={kind} onValueChange={v => setKind(v as Monitor["kind"])} items={[{value:"http",label:"Web (HTTP)"},{value:"tcp",label:"Puerto (TCP)"},{value:"ssl",label:"Certificado SSL"}]} />
         </Field>
       </div>
       <Field label={kind === "http" ? "URL" : kind === "tcp" ? "Host:puerto" : "Dominio"}>
@@ -150,13 +147,7 @@ export function MonitorForm({ monitor, lookups }: { monitor?: Monitor; lookups: 
       </Field>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Cada">
-          <Select name="intervalSec" defaultValue={String(monitor?.intervalSec ?? 300)}>
-            <option value="60">1 minuto</option>
-            <option value="300">5 minutos</option>
-            <option value="900">15 minutos</option>
-            <option value="3600">1 hora</option>
-            <option value="86400">1 día</option>
-          </Select>
+          <MorphSelect name="intervalSec" label="Cada" hideLabel defaultValue={String(monitor?.intervalSec ?? 300)} items={[{value:"60",label:"1 minuto"},{value:"300",label:"5 minutos"},{value:"900",label:"15 minutos"},{value:"3600",label:"1 hora"},{value:"86400",label:"1 día"}]} />
         </Field>
         {kind === "http" && (
           <>

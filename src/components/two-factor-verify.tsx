@@ -1,4 +1,5 @@
 "use client";
+import { TokenInput } from "@/components/ui/otp";
 import { useActionState, useState } from "react";
 import { verifyTwoFactor } from "@/lib/actions/two-factor";
 import { Input } from "@/components/ui/input";
@@ -13,16 +14,7 @@ export function TwoFactorVerify({ next }: { next: string }) {
       {backup ? (
         <Input name="code" placeholder="xxxx-xxxx-xx" autoComplete="off" required autoFocus className="h-11 text-center font-mono" />
       ) : (
-        <Input
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={7}
-          placeholder="000000"
-          required
-          autoFocus
-          className="h-11 text-center font-mono text-lg tracking-[0.4em]"
-        />
+        <TokenInput />
       )}
       {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
       <SubmitButton>Verificar</SubmitButton>

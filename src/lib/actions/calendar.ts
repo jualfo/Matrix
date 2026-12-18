@@ -21,6 +21,7 @@ export async function createEvent(_prev: ActionState, form: FormData): Promise<A
     const input = z
       .object({
         title: z.string().trim().min(1, "Ponle un título").max(200),
+        endDay: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
         day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige el día"),
         start: z.string().optional(),
         end: z.string().optional(),
@@ -32,8 +33,10 @@ export async function createEvent(_prev: ActionState, form: FormData): Promise<A
       })
       .parse(Object.fromEntries(form));
     const allDay = input.allDay === "on" || !input.start;
+    const endDay = input.endDay || input.day;
+    if (endDay < input.day) return { error: "La fecha final debe ser igual o posterior a la inicial." };
     const startsAt = localToDate(input.day, allDay ? undefined : input.start);
-    let endsAt = allDay ? localToDate(input.day, "23:59") : localToDate(input.day, input.end || input.start);
+    let endsAt = allDay ? localToDate(endDay, "23:59") : localToDate(endDay, input.end || input.start);
     if (endsAt <= startsAt) endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
 
     if (input.target !== "matrix") {
@@ -46,7 +49,7 @@ export async function createEvent(_prev: ActionState, form: FormData): Promise<A
       await createGoogleEvent(integ.id, {
         title: input.title,
         start: allDay ? input.day : startsAt.toISOString(),
-        end: allDay ? new Date(startsAt.getTime() + 86400000).toISOString().slice(0, 10) : endsAt.toISOString(),
+        end: allDay ? addDays(endDay, 1) : endsAt.toISOString(),
         allDay,
         location: input.location,
         description: input.notes,
@@ -102,6 +105,7 @@ export async function updateCalendarItem(_prev: ActionState, form: FormData): Pr
       .parse(Object.fromEntries(form));
     const allDay = input.allDay === "on" || !input.start;
     const endDay = input.endDay || input.day;
+    if (endDay < input.day) return { error: "La fecha final debe ser igual o posterior a la inicial." };
     const startsAt = localToDate(input.day, allDay ? undefined : input.start);
     let endsAt = allDay ? localToDate(endDay, "23:59") : localToDate(endDay, input.end || input.start);
     if (endsAt <= startsAt) endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);

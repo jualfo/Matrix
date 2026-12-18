@@ -1,4 +1,5 @@
 "use client";
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { useActionState, useEffect, useState } from "react";
 import { History, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteDnsRecord, restoreDnsBackup, saveDnsRecord, type DnsState } from "@/lib/actions/dns";
@@ -67,7 +68,7 @@ function DeleteButton({ domainId, rec }: { domainId: string; rec: Rec }) {
       </Button>
     );
   return (
-    <form action={action} className="flex items-center gap-1">
+    <DeleteForm title="Eliminar registro DNS" action={action} className="flex items-center gap-1">
       <input type="hidden" name="domainId" value={domainId} />
       <input type="hidden" name="key" value={rec.key} />
       <SubmitButton size="sm" variant="destructive" className="h-7 px-2 text-xs">
@@ -77,7 +78,7 @@ function DeleteButton({ domainId, rec }: { domainId: string; rec: Rec }) {
         No
       </Button>
       {state?.error && <span className="text-xs text-destructive">{state.error}</span>}
-    </form>
+    </DeleteForm>
   );
 }
 

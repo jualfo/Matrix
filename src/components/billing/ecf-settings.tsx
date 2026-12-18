@@ -1,4 +1,5 @@
 "use client";
+import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useState, useTransition } from "react";
 import { CheckCircle2, Loader2, PlugZap, XCircle } from "lucide-react";
 import { addSequence, saveBillingProfile, testDgii, uploadCertificate } from "@/lib/actions/billing";
@@ -54,7 +55,7 @@ export function ProfileForm({ p }: { p: Profile }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-4">
         <Field label="Teléfono">
-          <Input name="telefono" defaultValue={p.telefono} placeholder="809-000-0000" />
+          <PhoneInput name="telefono" label="Teléfono" hideLabel defaultCountry="DO" preferredCountries={["DO","US","ES"]} defaultValue={p.telefono} />
         </Field>
         <Field label="Correo">
           <Input name="correo" defaultValue={p.correo} />

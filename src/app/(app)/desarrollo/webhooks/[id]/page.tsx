@@ -1,3 +1,4 @@
+import { DeleteForm } from "@/components/ui/confirm-delete";
 import { notFound } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -30,12 +31,12 @@ export default async function WebhookPage({ params }: { params: Promise<{ id: st
               <input type="hidden" name="id" value={h.id} />
               <Button variant="outline">{h.enabled ? "Pausar" : "Activar"}</Button>
             </form>
-            <form action={deleteWebhook}>
+            <DeleteForm title="Eliminar webhook" action={deleteWebhook}>
               <input type="hidden" name="id" value={h.id} />
               <Button variant="ghost" className="text-destructive">
                 Borrar
               </Button>
-            </form>
+            </DeleteForm>
           </>
         }
       />

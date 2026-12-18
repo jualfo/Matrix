@@ -31,8 +31,8 @@ export function SecretOnce({ value, note }: { value: string; note: string }) {
 export function ApiKeyForm({ projects }: { projects: { id: string; name: string }[] }) {
   const [state, action] = useActionState<SecretState, FormData>(createApiKey, undefined);
   return (
-    <div className="grid gap-3">
-      <form action={action} className="grid gap-3 sm:grid-cols-[1fr_10rem_12rem_8rem_auto] sm:items-end">
+    <div className="@container grid grid-cols-1 gap-3">
+      <form action={action} className="grid grid-cols-1 gap-3 @md:grid-cols-2 @md:items-end @4xl:grid-cols-[minmax(0,1fr)_10rem_12rem_8rem_auto]">
         <Field label="Nombre">
           <Input name="name" required placeholder="Home Assistant" />
         </Field>
@@ -78,9 +78,9 @@ export const EVENT_GROUPS: { label: string; events: string[] }[] = [
 export function WebhookForm({ projects }: { projects: { id: string; name: string }[] }) {
   const [state, action] = useActionState<SecretState, FormData>(createWebhook, undefined);
   return (
-    <div className="grid gap-3">
+    <div className="@container grid grid-cols-1 gap-3">
       <form action={action} className="grid gap-3">
-        <div className="grid gap-3 sm:grid-cols-[14rem_1fr_12rem]">
+        <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-[14rem_minmax(0,1fr)_12rem]">
           <Field label="Nombre">
             <Input name="name" required placeholder="Avisos a Home Assistant" />
           </Field>
@@ -193,7 +193,7 @@ export function LibraryForm({
 export function McpConnect({ base }: { base: string }) {
   const [state, action] = useActionState<SecretState, FormData>(createApiKey, undefined);
   return (
-    <div className="grid gap-3">
+    <div className="@container grid grid-cols-1 gap-3">
       <form action={action} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="name" value="Claude (MCP)" />
         <input type="hidden" name="scope" value="write" />

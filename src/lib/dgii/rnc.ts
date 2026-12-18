@@ -1,6 +1,8 @@
 import "server-only";
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -32,7 +34,15 @@ const clip = (v: string | undefined, n: number) => {
  * Descarga el padrón de la DGII (~800 000 contribuyentes) y lo carga en la base de datos.
  * Solo vuelve a cargar si el archivo cambió desde la última vez (o si se fuerza).
  */
-export async function syncRnc(force = false): Promise<SyncInfo & { skipped?: boolean }> {
+let running: Promise<SyncInfo & { skipped?: boolean }> | null = null;
+
+/** Una sola carga a la vez: si ya hay una en marcha, se espera a esa. */
+export function syncRnc(force = false) {
+  running ??= doSync(force).finally(() => (running = null));
+  return running;
+}
+
+async function doSync(force: boolean): Promise<SyncInfo & { skipped?: boolean }> {
   const t0 = Date.now();
   const prev = await rncSyncInfo();
   // La DGII rechaza clientes sin un User-Agent de navegador.
@@ -60,7 +70,8 @@ export async function syncRnc(force = false): Promise<SyncInfo & { skipped?: boo
     };
     const txt = await find(dir);
     if (!txt) throw new Error("El zip de la DGII no trae el TXT esperado.");
-    const text = new TextDecoder("latin1").decode(await readFile(txt));
+    // Se lee línea a línea: el TXT pesa >100 MB y cargarlo entero dispara la memoria del proceso.
+    const lines = createInterface({ input: createReadStream(txt, { encoding: "latin1" }), crlfDelay: Infinity });
     const d = db();
     let batch: (typeof schema.dgiiRnc.$inferInsert)[] = [];
     let rows = 0;
@@ -82,14 +93,14 @@ export async function syncRnc(force = false): Promise<SyncInfo & { skipped?: boo
       rows += batch.length;
       batch = [];
     };
-    for (const line of text.split(/\r?\n/)) {
+    for await (const line of lines) {
       const f = line.split("|");
       const rnc = (f[0] ?? "").replace(/\D/g, "");
       if (rnc.length !== 9 && rnc.length !== 11) continue;
       const name = clip(f[1], 255);
       if (!name) continue;
       batch.push({ rnc, name, commercialName: clip(f[2], 255), activity: clip(f[3], 160), startDate: clip(f[8], 10), status: clip(f[9], 30), regime: clip(f[10], 30) });
-      if (batch.length >= 2000) await flush();
+      if (batch.length >= 3000) await flush();
     }
     await flush();
     const info: SyncInfo = { at: new Date().toISOString(), rows, ms: Date.now() - t0, lastModified };

@@ -99,7 +99,7 @@ export function MailTable({
             <ToolBtn label="Destacar" onClick={() => run(sel, "star")}>
               <Star />
             </ToolBtn>
-            <span className="ml-2 text-xs text-muted-foreground">{sel.length} seleccionados</span>
+            <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">{sel.length} seleccionados</span>
           </>
         )}
         <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
@@ -139,12 +139,12 @@ export function MailTable({
               <li
                 key={m.id}
                 className={cn(
-                  "group relative flex h-11 items-center gap-1 border-b border-border/60 pl-1 pr-3 text-[13px] transition-colors hover:z-10 hover:shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border),0_1px_3px_rgba(0,0,0,.35)]",
+                  "group relative flex items-center gap-1 border-b border-border/60 py-2 pl-1 pr-3 text-[13px] transition-colors md:h-11 md:py-0 md:hover:z-10 md:hover:shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border),0_1px_3px_rgba(0,0,0,.35)]",
                   m.unread ? "bg-card" : "bg-muted/25",
                   isSel && "bg-sky-500/15",
                 )}
               >
-                <span className="h-full w-1 shrink-0 rounded-r" style={{ background: acc?.color ?? "transparent" }} title={acc?.email} />
+                <span className="w-1 shrink-0 self-stretch rounded-r" style={{ background: acc?.color ?? "transparent" }} title={acc?.email} />
                 <input
                   type="checkbox"
                   aria-label="Seleccionar"
@@ -157,15 +157,27 @@ export function MailTable({
                       return n;
                     })
                   }
-                  className="mx-2 size-4 shrink-0 accent-sky-500"
+                  className="mx-2 hidden size-4 shrink-0 accent-sky-500 md:block"
                 />
-                <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="rounded-full p-1.5 hover:bg-accent">
+                <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last self-start rounded-full p-1.5 hover:bg-accent md:order-none md:self-auto">
                   <Star className={cn("size-4", m.starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
                 </button>
-                <span className="p-1.5" aria-label={m.important ? "Importante" : undefined}>
+                <span className="hidden p-1.5 md:inline" aria-label={m.important ? "Importante" : undefined}>
                   <ChevronsRight className={cn("size-4", m.important ? "text-amber-400" : "text-muted-foreground/40")} />
                 </span>
-                <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+                {/* Móvil: dos líneas como la app de Gmail */}
+                <Link href={href} className="ml-2 grid min-w-0 flex-1 gap-0.5 md:hidden">
+                  <span className="flex items-baseline gap-2">
+                    <span className={cn("min-w-0 flex-1 truncate text-sm", m.unread ? "font-bold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
+                    <span className={cn("flex shrink-0 items-center gap-1 text-[11px]", m.unread ? "font-bold" : "text-muted-foreground")}>
+                      {m.hasAttachments && <Paperclip className="size-3" />}
+                      {when(m.date)}
+                    </span>
+                  </span>
+                  <span className={cn("truncate", m.unread && "font-semibold")}>{m.subject || "(sin asunto)"}</span>
+                  {m.snippet && <span className="line-clamp-1 text-xs text-muted-foreground">{m.snippet}</span>}
+                </Link>
+                <Link href={href} className="hidden min-w-0 flex-1 items-center gap-3 md:flex">
                   <span className={cn("w-44 shrink-0 truncate", m.unread ? "font-bold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
                     {showCategory && m.category && m.category !== "primary" && (
@@ -182,11 +194,11 @@ export function MailTable({
                     {m.snippet && <span className="truncate text-muted-foreground">- {m.snippet}</span>}
                   </span>
                 </Link>
-                <span className={cn("flex shrink-0 items-center gap-1.5 pl-2 text-xs group-hover:hidden", m.unread ? "font-bold" : "text-muted-foreground")}>
+                <span className={cn("hidden shrink-0 items-center gap-1.5 pl-2 text-xs md:flex md:group-hover:hidden", m.unread ? "font-bold" : "text-muted-foreground")}>
                   {m.hasAttachments && <Paperclip className="size-3.5" />}
                   {when(m.date)}
                 </span>
-                <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
+                <span className="hidden shrink-0 items-center gap-0.5 md:group-hover:flex">
                   <ToolBtn label="Archivar" onClick={() => run([m.id], "archive")}>
                     <Archive />
                   </ToolBtn>

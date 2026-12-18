@@ -19,7 +19,7 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
         await action(fd);
         setRound((r) => r + 1);
       }}
-      className="grid gap-3"
+      className="@container grid gap-3"
     >
       <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
         {(["expense", "income"] as const).map((k) => (
@@ -29,11 +29,11 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
           </label>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-[9rem_1fr_12rem]">
+      <div className="grid gap-3 @md:grid-cols-2 @3xl:grid-cols-[9rem_1fr_12rem]">
         <Field label="Fecha">
           <Input name="date" type="date" defaultValue={o.today} required />
         </Field>
-        <Field label="Descripción">
+        <Field label="Descripción" className="@md:col-span-2 @3xl:col-span-1">
           <Input name="description" required placeholder={kind === "expense" ? "Renovación VPS Hostinger" : "Venta de plantilla"} />
         </Field>
         <Field label="Categoría">
@@ -44,7 +44,7 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
           </Select>
         </Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
         <Field label="Monto total">
           <Input name="amount" type="number" step="0.01" min="0" required />
         </Field>
@@ -73,7 +73,7 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
       {kind === "expense" && (
         <details className="rounded-lg border border-border p-3">
           <summary className="cursor-pointer text-xs font-medium">Comprobante fiscal (para el 606 y el ITBIS adelantado)</summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 @md:grid-cols-2 @3xl:grid-cols-3">
             <Field label="Proveedor">
               <Input name="supplierName" />
             </Field>
@@ -122,7 +122,7 @@ export function GoalForm() {
   const [state, action] = useActionState<ActionState, FormData>(saveGoal, undefined);
   const [metric, setMetric] = useState("income_month");
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-[1fr_14rem_9rem_9rem_9rem_auto] sm:items-end">
+    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_9rem_9rem_9rem_auto] lg:items-end">
       <Field label="Meta">
         <Input name="name" required placeholder="Ingresos de diciembre" />
       </Field>
@@ -148,7 +148,7 @@ export function GoalForm() {
         <Input name="dueDate" type="date" />
       </Field>
       <SubmitButton>Añadir</SubmitButton>
-      {state?.error && <p className="text-xs text-destructive sm:col-span-6">{state.error}</p>}
+      {state?.error && <p className="text-xs text-destructive sm:col-span-2 lg:col-span-6">{state.error}</p>}
     </form>
   );
 }

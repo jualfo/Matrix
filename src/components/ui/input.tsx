@@ -20,9 +20,9 @@ export function Label({ className, ...props }: React.ComponentProps<"label">) {
   return <label className={cn("text-xs font-medium text-muted-foreground", className)} {...props} />;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className="grid gap-1.5">
+    <div className={cn("grid min-w-0 gap-1.5", className)}>
       <Label>{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { Bell, ChevronLeft, PanelLeft, Search } from "lucide-react";
+import { Bell, ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
 import { cn } from "@/lib/utils";
@@ -29,51 +29,9 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
   const project = projectMatch ? projects.find((p) => p.slug === projectMatch[1]) : undefined;
 
   const groups = ["main", "work", "money", "system"] as const;
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  return (
-    <Tooltip.Provider delayDuration={150}>
-      <div className="flex h-dvh overflow-hidden">
-        {/* Nivel 1: riel de módulos */}
-        <nav className="flex w-14 shrink-0 flex-col items-center gap-1 border-r border-border bg-sidebar py-3" aria-label="Módulos">
-          <Link href="/" className="mb-2 grid size-9 place-items-center rounded-lg bg-brand/15 font-mono text-sm font-bold text-brand">
-            M
-          </Link>
-          {groups.map((g, gi) => (
-            <div key={g} className="flex flex-col items-center gap-1">
-              {gi > 0 && <div className="my-1 h-px w-6 bg-border" />}
-              {MODULES.filter((m) => m.group === g && m.id !== "ajustes").map((m) => (
-                <RailItem key={m.id} href={m.href} label={m.label} active={active.id === m.id} ready={m.ready}>
-                  <m.icon className="size-[18px]" />
-                </RailItem>
-              ))}
-            </div>
-          ))}
-          <div className="mt-auto flex flex-col items-center gap-1">
-            {(() => {
-              const s = MODULES.find((m) => m.id === "ajustes")!;
-              return (
-                <RailItem href={s.href} label={s.label} active={active.id === "ajustes"} ready>
-                  <s.icon className="size-[18px]" />
-                </RailItem>
-              );
-            })()}
-            <UserMenu user={user} />
-          </div>
-        </nav>
-
-        {/* Nivel 2: panel contextual del módulo */}
-        {panelOpen && !active.ownNav && (
-          <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60 md:flex">
-            <div className="flex h-12 items-center justify-between px-3">
-              <span className="text-sm font-semibold">{project ? project.name : active.label}</span>
-              <button
-                onClick={() => setPanelOpen(false)}
-                className="rounded p-1 text-muted-foreground hover:bg-accent"
-                aria-label="Ocultar panel"
-              >
-                <PanelLeft className="size-4" />
-              </button>
-            </div>
+  const panelNav = (
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
               {project ? (
                 <>
@@ -120,13 +78,63 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
                 </>
               )}
             </nav>
+  );
+
+  return (
+    <Tooltip.Provider delayDuration={150}>
+      <div className="flex h-dvh overflow-hidden">
+        {/* Nivel 1: riel de módulos */}
+        <nav className="hidden w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-sidebar py-3 md:flex" aria-label="Módulos">
+          <Link href="/" className="mb-2 grid size-9 place-items-center rounded-lg bg-brand/15 font-mono text-sm font-bold text-brand">
+            M
+          </Link>
+          {groups.map((g, gi) => (
+            <div key={g} className="flex flex-col items-center gap-1">
+              {gi > 0 && <div className="my-1 h-px w-6 bg-border" />}
+              {MODULES.filter((m) => m.group === g && m.id !== "ajustes").map((m) => (
+                <RailItem key={m.id} href={m.href} label={m.label} active={active.id === m.id} ready={m.ready}>
+                  <m.icon className="size-[18px]" />
+                </RailItem>
+              ))}
+            </div>
+          ))}
+          <div className="mt-auto flex flex-col items-center gap-1">
+            {(() => {
+              const s = MODULES.find((m) => m.id === "ajustes")!;
+              return (
+                <RailItem href={s.href} label={s.label} active={active.id === "ajustes"} ready>
+                  <s.icon className="size-[18px]" />
+                </RailItem>
+              );
+            })()}
+            <UserMenu user={user} />
+          </div>
+        </nav>
+
+        {/* Nivel 2: panel contextual del módulo */}
+        {panelOpen && !active.ownNav && (
+          <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60 md:flex">
+            <div className="flex h-12 items-center justify-between px-3">
+              <span className="text-sm font-semibold">{project ? project.name : active.label}</span>
+              <button
+                onClick={() => setPanelOpen(false)}
+                className="rounded p-1 text-muted-foreground hover:bg-accent"
+                aria-label="Ocultar panel"
+              >
+                <PanelLeft className="size-4" />
+              </button>
+            </div>
+            {panelNav}
           </aside>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:px-4">
+            <button onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-muted-foreground hover:bg-accent md:hidden" aria-label="Abrir menú">
+              <Menu className="size-5" />
+            </button>
             {!panelOpen && !active.ownNav && (
-              <button onClick={() => setPanelOpen(true)} className="rounded p-1 text-muted-foreground hover:bg-accent" aria-label="Mostrar panel">
+              <button onClick={() => setPanelOpen(true)} className="hidden rounded p-1 text-muted-foreground hover:bg-accent md:block" aria-label="Mostrar panel">
                 <PanelLeft className="size-4" />
               </button>
             )}
@@ -135,8 +143,8 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
               className="flex h-8 w-full max-w-md items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-left text-xs text-muted-foreground hover:bg-muted"
             >
               <Search className="size-3.5" />
-              Buscar o ejecutar un comando…
-              <Kbd className="ml-auto">⌘K</Kbd>
+              <span className="truncate">Buscar o ejecutar un comando…</span>
+              <Kbd className="ml-auto hidden sm:inline-flex">⌘K</Kbd>
             </button>
             <Link href="/infra/alertas" className="relative ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent" aria-label={`${alerts} alertas sin leer`}>
               <Bell className="size-4" />
@@ -148,10 +156,51 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
             </Link>
           </header>
           <main className="flex-1 overflow-y-auto">
-            {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-6 py-6">{children}</div>}
+            {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
           </main>
         </div>
       </div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menú">
+          <button className="absolute inset-0 bg-black/60" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />
+          <div
+            className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col overflow-y-auto border-r border-border bg-background pb-6"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a")) setMobileOpen(false);
+            }}
+          >
+            <div className="flex h-12 items-center justify-between border-b border-border px-4">
+              <Link href="/" className="font-mono text-sm font-bold text-brand">
+                MATRIX
+              </Link>
+              <button onClick={() => setMobileOpen(false)} className="rounded p-1.5 text-muted-foreground" aria-label="Cerrar menú">
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1 p-3">
+              {MODULES.map((m) => (
+                <Link
+                  key={m.id}
+                  href={m.href}
+                  className={cn("flex flex-col items-center gap-1 rounded-lg p-2 text-center text-[11px] text-muted-foreground", active.id === m.id && "bg-accent text-foreground", !m.ready && "opacity-50")}
+                >
+                  <m.icon className="size-5" />
+                  <span className="line-clamp-1">{m.label}</span>
+                </Link>
+              ))}
+            </div>
+            {!active.ownNav && (
+              <div className="border-t border-border pt-3">
+                <p className="px-4 pb-2 text-xs font-semibold">{project ? project.name : active.label}</p>
+                {panelNav}
+              </div>
+            )}
+            <div className="mt-auto flex items-center gap-2 border-t border-border px-4 pt-3 text-xs text-muted-foreground">
+              <UserMenu user={user} /> {user.name}
+            </div>
+          </div>
+        </div>
+      )}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} projects={projects} />
     </Tooltip.Provider>
   );

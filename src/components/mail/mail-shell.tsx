@@ -114,7 +114,7 @@ export function MailShell({
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <form action="/correo" className="flex items-center gap-2 px-4 pt-3">
+        <form action="/correo" className="flex items-center gap-2 px-3 pt-3 md:px-4">
           {cuenta && <input type="hidden" name="cuenta" value={cuenta} />}
           <div className="relative w-full max-w-3xl">
             <Search className="absolute left-4 top-3 size-4 text-muted-foreground" />
@@ -125,11 +125,36 @@ export function MailShell({
               className="h-11 w-full rounded-full border border-transparent bg-muted/60 pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-border focus:bg-background"
             />
           </div>
-          <Link href="/correo/redactar" className="ml-auto rounded-full bg-sky-500/15 p-2.5 text-sky-200 md:hidden" aria-label="Redactar">
-            <PenSquare className="size-5" />
-          </Link>
         </form>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3">{children}</div>
+        {/* Móvil: carpetas en una tira deslizable */}
+        <nav className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] md:hidden" aria-label="Carpetas">
+          {(["inbox", "starred", "important", "sent", "drafts", "all", "spam", "trash"] as MailFolder[]).map((f) => {
+            const meta = FOLDER_META[f];
+            const n = count(f);
+            const active = current === f && !etiqueta;
+            return (
+              <Link
+                key={f}
+                href={mailHref({ carpeta: f === "inbox" ? undefined : f, cuenta })}
+                className={cn("flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground", active && "border-sky-500/40 bg-sky-500/20 font-medium text-foreground")}
+              >
+                <meta.icon className="size-3.5" />
+                {meta.label}
+                {!!n && <span className="tabular-nums">{n > 999 ? "999+" : n}</span>}
+              </Link>
+            );
+          })}
+          <Link href="/correo/cuentas" className="flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground">
+            <Settings className="size-3.5" /> Cuentas
+          </Link>
+        </nav>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 pt-3 md:px-4 md:pb-6">{children}</div>
+        <Link
+          href="/correo/redactar"
+          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-2xl bg-sky-500 px-5 py-3.5 text-sm font-medium text-white shadow-lg md:hidden"
+        >
+          <PenSquare className="size-5" /> Redactar
+        </Link>
       </div>
     </div>
   );

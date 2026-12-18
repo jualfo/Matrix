@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** Pestañas de la bandeja: Principal, Promociones, Social, Notificaciones, Foros. */
 export function CategoryTabs({ current, counts, cuenta }: { current: MailCategory; counts: UnifiedCounts | null; cuenta?: string }) {
   return (
-    <div className="mb-0 grid grid-cols-5 overflow-x-auto rounded-t-2xl border border-b-0 border-border bg-card/40">
+    <div className="mb-0 flex overflow-x-auto rounded-t-2xl border border-b-0 border-border bg-card/40 [scrollbar-width:none] md:grid md:grid-cols-5">
       {MAIL_CATEGORIES.map((c) => {
         const meta = TAB_META[c];
         const t = counts?.tabs[c];
@@ -16,7 +16,7 @@ export function CategoryTabs({ current, counts, cuenta }: { current: MailCategor
           <Link
             key={c}
             href={mailHref({ tab: c === "primary" ? undefined : c, cuenta })}
-            className={cn("relative flex min-w-32 items-center gap-2.5 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50", active && "text-foreground")}
+            className={cn("relative flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm md:min-w-32 md:gap-2.5 md:py-3 text-muted-foreground transition-colors hover:bg-accent/50", active && "text-foreground")}
           >
             <meta.icon className="size-5 shrink-0" style={active ? { color: meta.color } : undefined} />
             <div className="min-w-0 flex-1">
@@ -30,7 +30,7 @@ export function CategoryTabs({ current, counts, cuenta }: { current: MailCategor
                       {t.unread > 999 ? "999+" : t.unread}
                     </span>
                   )}
-                  {t?.preview && <span className="truncate text-muted-foreground">{t.preview}</span>}
+                  {t?.preview && <span className="hidden truncate text-muted-foreground md:inline">{t.preview}</span>}
                 </p>
               )}
             </div>

@@ -14,6 +14,7 @@ import { CommandPalette, type PaletteProject } from "./command-palette";
 import { UserMenu } from "./user-menu";
 import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
 import { YtProvider } from "@/components/music/yt-dock";
+import { MobileNav, type MobileIa } from "./mobile-nav";
 
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
@@ -24,10 +25,11 @@ type Props = {
   projects: PaletteProject[];
   alerts?: number;
   notifications: NotificationItem[];
+  ia?: MobileIa;
   children: React.ReactNode;
 };
 
-export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, children }: Props) {
+export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -204,25 +206,7 @@ export function AppShell({ initialExpanded, theme, user, projects, alerts = 0, n
             <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
               <UserMenu user={user} theme={theme} onNavigate={() => setMobileOpen(false)} /> <span className="truncate">{user.name}</span>
             </div>
-            <div className="grid grid-cols-3 gap-1 p-3 sm:grid-cols-4">
-              {MODULES.map((m) => (
-                <Link
-                  key={m.id}
-                  href={m.href}
-                  className={cn("flex flex-col items-center gap-1 rounded-lg p-2 text-center text-[11px] text-muted-foreground", active.id === m.id && "bg-accent text-foreground", !m.ready && "opacity-50")}
-                >
-                  <m.icon className="size-5" />
-                  <span className="wrap-anywhere">{m.label}</span>
-                </Link>
-              ))}
-            </div>
-            {(!active.ownNav || active.sections.length > 0) && (
-              <div className="border-t border-border pt-3">
-                <p className="px-4 pb-2 text-xs font-semibold">{project ? project.name : active.label}</p>
-                {panelNav}
-              </div>
-            )}
-
+            <MobileNav projects={projects} ia={ia} />
           </div>
         </div>
       )}

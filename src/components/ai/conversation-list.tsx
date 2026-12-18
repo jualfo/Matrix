@@ -168,7 +168,7 @@ const { currentId, renaming, setRenaming, act, setConfirmDelete, setNewSection, 
         </Link>
         <M.Trigger asChild>
           <button
-            className={cn("absolute right-1 grid size-6 place-items-center rounded-md bg-accent text-muted-foreground opacity-0 hover:bg-background hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100", (menu || current) && "opacity-100")}
+            className={cn("absolute right-1 grid size-6 place-items-center rounded-md bg-accent text-muted-foreground opacity-0 hover:bg-background hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100", (menu || current) && "opacity-100")}
             aria-label={`Opciones de ${c.title}`}
           >
             <MoreHorizontal className="size-4" />

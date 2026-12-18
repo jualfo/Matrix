@@ -2,7 +2,7 @@ import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { Copy, Download, FileCode2, FileMinus, Pencil, Trash2 } from "lucide-react";
+import { Copy, Download, FileCode2, FileMinus, Pencil, Trash2, Receipt } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { copyInvoice, deleteDraft, deletePayment, voidInvoice } from "@/lib/actions/billing";
@@ -83,6 +83,11 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         <Button asChild variant="outline">
           <a href={`/api/facturacion/${inv.id}/pdf`} target="_blank" rel="noreferrer">
             <Download /> PDF
+          </a>
+        </Button>
+        <Button asChild variant="outline">
+          <a href={`/api/facturacion/${inv.id}/pdf?formato=termica`} target="_blank" rel="noreferrer">
+            <Receipt /> Térmica 80 mm
           </a>
         </Button>
         {inv.signedXml && (

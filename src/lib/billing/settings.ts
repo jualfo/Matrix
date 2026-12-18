@@ -27,6 +27,11 @@ export type BillingSettings = {
   certificatePassword: string | null;
   certificateInfo: { subject: string; issuer: string; validTo: string } | null;
   reminderDays: number[];
+  /** Factura impresa: logo SVG (vacío = assets/billing/logo.svg), nombre con el que se firma y sello de tinta. */
+  logoSvg: string;
+  firmaNombre: string;
+  sello: boolean;
+  selloCentro: string;
 };
 
 export const DEFAULT_BILLING: BillingSettings = {
@@ -50,6 +55,10 @@ export const DEFAULT_BILLING: BillingSettings = {
   certificatePassword: null,
   certificateInfo: null,
   reminderDays: [3, 7, 15],
+  logoSvg: "",
+  firmaNombre: "",
+  sello: true,
+  selloCentro: "",
 };
 
 const KEY = { scope: "workspace" as const, ownerId: "workspace", key: "billing" };

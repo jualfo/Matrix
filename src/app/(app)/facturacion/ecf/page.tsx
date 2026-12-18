@@ -25,7 +25,7 @@ export default async function EcfSettingsPage() {
     { done: seqs.some((q) => q.active), text: "Secuencias e-NCF autorizadas en la Oficina Virtual de la DGII" },
     { done: s.ecfEnvironment !== "TesteCF", text: "Pasar el proceso de certificación de la DGII (CerteCF) y cambiar a Producción" },
   ];
-  const { certificate: _c, certificatePassword: _p, certificateInfo, reminderDays: _r, ...profile } = s;
+  const { certificate: _c, certificatePassword: _p, certificateInfo, reminderDays: _r, logoSvg, ...profile } = s;
   void _c;
   void _p;
   void _r;
@@ -60,7 +60,7 @@ export default async function EcfSettingsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <ProfileForm p={profile} />
+            <ProfileForm p={{ ...profile, hasLogo: !!logoSvg }} />
           </CardContent>
         </Card>
         <Card>

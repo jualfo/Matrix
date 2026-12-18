@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   partialPrefetching: false,
   poweredByHeader: false,
-  serverExternalPackages: ["mysql2", "imapflow", "mailparser", "nodemailer", "ssh2", "dgii-ecf", "pdfkit", "node-forge", "xml-crypto"],
+  serverExternalPackages: ["mysql2", "imapflow", "mailparser", "nodemailer", "ssh2", "dgii-ecf", "pdfkit", "fontkit", "sharp", "node-forge", "xml-crypto"],
   experimental: {
     // Adjuntos de correo, certificados .p12 y logos de factura.
     serverActions: { bodySizeLimit: "25mb" },

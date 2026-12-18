@@ -49,3 +49,15 @@ describe("DNS GoDaddy", async () => {
     expect(recordKey({ type: "TXT", name: "@", data: "v=spf1" })).toBe("TXT|@|v=spf1");
   });
 });
+
+import { amountInWords, integerToWords } from "@/lib/billing/words";
+describe("monto en letras", () => {
+  it("escribe montos como en las facturas", () => {
+    expect(amountInWords(40000)).toBe("Cuarenta mil pesos dominicanos con 00/100");
+    expect(amountInWords(1)).toBe("Un peso dominicano con 00/100");
+    expect(amountInWords(21500.5)).toBe("Veintiún mil quinientos pesos dominicanos con 50/100");
+    expect(amountInWords(1_000_000)).toBe("Un millón de pesos dominicanos con 00/100");
+    expect(integerToWords(2_345_678)).toBe("dos millones trescientos cuarenta y cinco mil seiscientos setenta y ocho");
+    expect(amountInWords(100, "USD")).toBe("Cien dólares estadounidenses con 00/100");
+  });
+});

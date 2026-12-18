@@ -332,7 +332,19 @@ export async function saveBillingProfile(_prev: ActionState, form: FormData): Pr
     const f = Object.fromEntries(form);
     const rnc = String(f.rnc ?? "").replace(/\D/g, "");
     if (rnc && !validTaxId(rnc)) return { error: "RNC o cédula no válido." };
+    const logo = form.get("logo");
+    let logoSvg: string | undefined;
+    if (logo instanceof File && logo.size) {
+      if (logo.size > 200_000) return { error: "El logo SVG es demasiado grande (máx. 200 KB)." };
+      logoSvg = await logo.text();
+      if (!/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/i.test(logoSvg)) return { error: "El logo debe ser un archivo SVG." };
+      if (/<script|on\w+\s*=|<foreignObject|xlink:href\s*=\s*"(?!#)|href\s*=\s*"(?!#)/i.test(logoSvg)) return { error: "El SVG trae scripts o enlaces externos; usa uno limpio." };
+    }
     await saveBillingSettings({
+      ...(logoSvg ? { logoSvg } : {}),
+      firmaNombre: String(f.firmaNombre ?? "").trim().slice(0, 40),
+      selloCentro: String(f.selloCentro ?? "").trim().slice(0, 28),
+      sello: f.sello === "on",
       rnc,
       razonSocial: String(f.razonSocial ?? "").trim(),
       nombreComercial: String(f.nombreComercial ?? "").trim(),

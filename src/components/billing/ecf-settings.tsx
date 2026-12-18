@@ -25,6 +25,10 @@ type Profile = {
   defaultTerms: string;
   paymentInfo: string;
   ecfEnvironment: string;
+  firmaNombre: string;
+  sello: boolean;
+  selloCentro: string;
+  hasLogo: boolean;
 };
 
 export function ProfileForm({ p }: { p: Profile }) {
@@ -93,6 +97,23 @@ export function ProfileForm({ p }: { p: Profile }) {
           <Textarea name="paymentInfo" defaultValue={p.paymentInfo} rows={3} placeholder="Banco Popular · Cuenta corriente 000000000 · Julio A. Jiménez" />
         </Field>
       </div>
+      <fieldset className="grid gap-4 rounded-lg border border-border p-3">
+        <legend className="px-1 text-xs font-medium text-muted-foreground">Factura impresa (PDF)</legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Firma (nombre manuscrito)" hint="Vacío: tu nombre y primer apellido">
+            <Input name="firmaNombre" defaultValue={p.firmaNombre} placeholder="Julio Jiménez" />
+          </Field>
+          <Field label="Texto central del sello" hint="Vacío: municipio · R.D.">
+            <Input name="selloCentro" defaultValue={p.selloCentro} maxLength={28} />
+          </Field>
+          <Field label="Logo (SVG)" hint={p.hasLogo ? "Ya tienes un logo propio; sube otro para cambiarlo" : "Sin subir: se usa el logo por defecto"}>
+            <Input name="logo" type="file" accept=".svg,image/svg+xml" className="pt-1.5" />
+          </Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="sello" defaultChecked={p.sello} className="size-4" /> Estampar el sello azul junto a la firma
+        </label>
+      </fieldset>
       {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
       {state?.ok && <p className="text-xs text-success">Guardado.</p>}
       <div className="flex justify-end">

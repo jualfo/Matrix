@@ -77,7 +77,10 @@ export async function dashboardData() {
   const weekAgo = new Date(Date.now() - 7 * 86400000);
   const [[active], [open], [doneWeek], overdue, upcoming] = await Promise.all([
     d.select({ n: count() }).from(schema.projects).where(eq(schema.projects.status, "active")),
-    d.select({ n: count() }).from(schema.tasks).where(ne(schema.tasks.status, "done")),
+    d.select({
+      n: count(),
+      late: sql<number>`count(case when ${schema.tasks.dueDate} < ${today} then 1 end)`.mapWith(Number),
+    }).from(schema.tasks).where(ne(schema.tasks.status, "done")),
     d.select({ n: count() }).from(schema.tasks).where(and(isNotNull(schema.tasks.completedAt), gte(schema.tasks.completedAt, weekAgo))),
     d
       .select({ task: schema.tasks, projectSlug: schema.projects.slug, projectKey: schema.projects.key, projectColor: schema.projects.color })
@@ -97,6 +100,7 @@ export async function dashboardData() {
   return {
     activeProjects: Number(active.n),
     openTasks: Number(open.n),
+    overdueTotal: open.late,
     doneThisWeek: Number(doneWeek.n),
     overdue,
     upcoming,

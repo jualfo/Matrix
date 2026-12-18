@@ -26,6 +26,8 @@ type Item = {
 };
 
 export function VaultList({ items }: { items: Item[] }) {
+  const [deleting, setDeleting] = useState<Item | null>(null);
+  const [saving, startDelete] = useTransition();
   const [revealed, setRevealed] = useState<Record<string, { secret: string; notes: string | null }>>({});
   const [pending, setPending] = useState<string | null>(null);
   const [stepUpFor, setStepUpFor] = useState<{ id: string; then: "reveal" | "copy" | "delete" } | null>(null);
@@ -104,21 +106,10 @@ export function VaultList({ items }: { items: Item[] }) {
                   <Button variant="ghost" size="icon-sm" onClick={() => run(i.id, "copy")} aria-label="Copiar">
                     {copied === i.id ? <Check className="text-success" /> : <Copy />}
                   </Button>
-                  <form
-                    action={async (fd) => {
-                      if (!confirm(`¿Eliminar «${i.name}» del Vault? No se puede deshacer.`)) return;
-                      try {
-                        await deleteVaultItem(fd);
-                      } catch {
-                        setStepUpFor({ id: i.id, then: "delete" });
-                      }
-                    }}
-                  >
-                    <input type="hidden" name="id" value={i.id} />
-                    <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label="Eliminar">
-                      <Trash2 />
-                    </Button>
-                  </form>
+                  <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setDeleting(i)} aria-label={`Eliminar ${i.name}`}>
+                    <Trash2 />
+                  </Button>
                 </div>
               </div>
               {r && (
@@ -131,13 +122,38 @@ export function VaultList({ items }: { items: Item[] }) {
           );
         })}
       </Card>
+      <Dialog open={!!deleting} onOpenChange={open => { if (!open && !saving) setDeleting(null); }}>
+        <DialogContent title="Eliminar del Vault" description={`Se eliminará «${deleting?.name ?? ""}». Esta acción no se puede deshacer.`}>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={saving} onClick={() => setDeleting(null)}>Cancelar</Button>
+            <Button variant="destructive" disabled={saving} onClick={() => {
+              if (!deleting) return;
+              const id = deleting.id;
+              startDelete(async () => {
+                setError(null);
+                try {
+                  const fd = new FormData();
+                  fd.set("id", id);
+                  const result = await deleteVaultItem(fd);
+                  if (result.stepUp) setStepUpFor({ id, then: "delete" });
+                } catch {
+                  setError("No se pudo eliminar el elemento.");
+                } finally {
+                  setDeleting(null);
+                }
+              });
+            }}>{saving ? "Eliminando…" : "Eliminar"}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <StepUpDialog
         open={!!stepUpFor}
         onClose={() => setStepUpFor(null)}
         onConfirmed={() => {
           const s = stepUpFor;
           setStepUpFor(null);
-          if (s && s.then !== "delete") run(s.id, s.then);
+          if (s?.then === "delete") setDeleting(items.find(item => item.id === s.id) ?? null);
+          else if (s) run(s.id, s.then);
         }}
       />
     </>

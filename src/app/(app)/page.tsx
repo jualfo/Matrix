@@ -1,3 +1,4 @@
+import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, CheckCircle2, FolderKanban, ListTodo } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -20,8 +21,8 @@ export default async function HomePage() {
   const stats = [
     { label: "Proyectos activos", value: data.activeProjects, icon: FolderKanban, href: "/proyectos?estado=active" },
     { label: "Tareas abiertas", value: data.openTasks, icon: ListTodo, href: "/proyectos" },
-    { label: "Hechas esta semana", value: data.doneThisWeek, icon: CheckCircle2, href: "/actividad?tipo=task" },
-    { label: "Vencidas", value: data.overdue.length, icon: AlertTriangle, href: "#vencidas", danger: data.overdue.length > 0 },
+    { label: "Hechas en 7 días", value: data.doneThisWeek, icon: CheckCircle2, href: "/actividad?tipo=task" },
+    { label: "Vencidas", value: data.overdueTotal, icon: AlertTriangle, href: data.overdueTotal ? "#vencidas" : "/proyectos", danger: data.overdue.length > 0 },
   ];
   const upcomingModules = MODULES.filter((m) => !m.ready).sort((a, b) => a.phase - b.phase);
 
@@ -39,12 +40,12 @@ export default async function HomePage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <Link key={s.label} href={s.href}>
-            <Card className="p-4 transition-colors hover:bg-accent/40">
+            <Card className="h-full p-4 transition hover:border-ring/50 hover:shadow-sm motion-safe:hover:-translate-y-0.5">
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="text-xs">{s.label}</span>
                 <s.icon className={`size-4 ${s.danger ? "text-destructive" : ""}`} />
               </div>
-              <p className={`mt-2 text-2xl font-semibold tabular-nums ${s.danger ? "text-destructive" : ""}`}>{s.value}</p>
+              <p className={`mt-2 text-2xl font-semibold tabular-nums ${s.danger ? "text-destructive" : ""}`}><AnimatedCounter value={s.value} animateOnView locale="es-DO" /></p>
             </Card>
           </Link>
         ))}
@@ -52,6 +53,18 @@ export default async function HomePage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="grid gap-4 lg:col-span-2">
+          {data.openTasks > 0 && (
+            <Card className="grid gap-3 p-4">
+              <CardTitle>Plazos de tareas abiertas</CardTitle>
+              <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <div className="h-full bg-destructive" style={{ width: `${100 * data.overdueTotal / data.openTasks}%` }} />
+              </div>
+              <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+                <span>{data.overdueTotal} vencidas</span>
+                <span>{data.openTasks - data.overdueTotal} sin vencer o sin fecha</span>
+              </div>
+            </Card>
+          )}
           {data.overdue.length > 0 && (
             <Card id="vencidas">
               <CardHeader>
@@ -61,6 +74,9 @@ export default async function HomePage() {
               </CardHeader>
               <CardContent>
                 <TaskRows rows={data.overdue} />
+                {data.overdueTotal > data.overdue.length && (
+                  <p className="mt-2 text-xs text-muted-foreground">Se muestran las {data.overdue.length} más antiguas de {data.overdueTotal}.</p>
+                )}
               </CardContent>
             </Card>
           )}
@@ -78,7 +94,7 @@ export default async function HomePage() {
               )}
             </CardContent>
           </Card>
-          <Card>
+          {upcomingModules.length > 0 && <Card>
             <CardHeader>
               <CardTitle>Lo que viene en Matrix</CardTitle>
             </CardHeader>
@@ -91,7 +107,7 @@ export default async function HomePage() {
                 </Link>
               ))}
             </CardContent>
-          </Card>
+          </Card>}
         </div>
         <Card>
           <CardHeader>

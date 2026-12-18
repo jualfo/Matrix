@@ -2,7 +2,8 @@
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/actions/result";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Dices, Eye, EyeOff, Plus } from "lucide-react";
+import { PasswordField } from "@/components/arc/password-field/password-field";
+import { Dices, Plus } from "lucide-react";
 import { createVaultItem, generatePasswordAction } from "@/lib/actions/vault";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ export function NewVaultItem({ projects, defaultKind }: { projects: { id: string
   const [open, setOpen] = useState(params.get("nuevo") === "1");
   const [kind, setKind] = useState<VaultKind>(defaultKind ?? "password");
   const [secret, setSecret] = useState("");
-  const [show, setShow] = useState(false);
+
   const [state, action] = useActionState(async (prev: ActionState, fd: FormData) => {
     const r = await createVaultItem(prev, fd);
     if (r?.ok) {
@@ -70,23 +71,16 @@ export function NewVaultItem({ projects, defaultKind }: { projects: { id: string
               </Field>
             </div>
           )}
-          <Field label={kind === "note" ? "Nota" : kind === "ssh_key" ? "Llave privada" : kind === "api_key" ? "Key" : "Contraseña"}>
-            {multiline ? (
+          {multiline ? (
+            <Field label={kind === "note" ? "Nota" : "Llave privada"}>
               <Textarea name="secret" value={secret} onChange={(e) => setSecret(e.target.value)} required rows={6} className="font-mono text-xs" spellCheck={false} />
+            </Field>
             ) : (
-              <div className="flex gap-2">
-                <Input
-                  name="secret"
-                  type={show ? "text" : "password"}
-                  value={secret}
-                  onChange={(e) => setSecret(e.target.value)}
-                  required
-                  className="font-mono"
-                  spellCheck={false}
-                />
-                <Button type="button" variant="outline" size="icon" onClick={() => setShow(!show)} aria-label={show ? "Ocultar" : "Mostrar"}>
-                  {show ? <EyeOff /> : <Eye />}
-                </Button>
+              <div className="flex items-end gap-2">
+                <PasswordField label={kind === "api_key" ? "Clave de API" : "Contraseña"}
+                  name="secret" autoComplete="new-password" value={secret}
+                  onChange={(e) => setSecret(e.target.value)} required
+                  className="font-mono" spellCheck={false} />
                 {kind === "password" && (
                   <Button
                     type="button"
@@ -95,7 +89,7 @@ export function NewVaultItem({ projects, defaultKind }: { projects: { id: string
                     aria-label="Generar contraseña"
                     onClick={async () => {
                       setSecret(await generatePasswordAction(24, true));
-                      setShow(true);
+
                     }}
                   >
                     <Dices />
@@ -103,7 +97,6 @@ export function NewVaultItem({ projects, defaultKind }: { projects: { id: string
                 )}
               </div>
             )}
-          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Proyecto">
               <Select name="projectId" defaultValue="">

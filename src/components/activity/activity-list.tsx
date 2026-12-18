@@ -21,7 +21,7 @@ export function ActivityList({ items, compact = false }: { items: FeedItem[]; co
         const Icon = ICONS[a.entityType as keyof typeof ICONS] ?? Activity;
         const danger = a.verb.endsWith(".failed") || a.verb.endsWith(".denied");
         return (
-          <li key={a.id} className="relative flex gap-3 pb-4">
+          <li key={a.id} className="relative flex gap-3 rounded-lg pb-4 transition-colors hover:bg-muted/40">
             {i < items.length - 1 && <span className="absolute left-[13px] top-7 h-[calc(100%-20px)] w-px bg-border" />}
             <span
               className={`grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card ${danger ? "text-destructive" : "text-muted-foreground"}`}
@@ -33,7 +33,7 @@ export function ActivityList({ items, compact = false }: { items: FeedItem[]; co
                 {!compact && actorName && <span className="font-medium">{actorName} · </span>}
                 {a.summary}
               </p>
-              <p className="text-[11px] text-muted-foreground" title={a.createdAt.toLocaleString("es-DO")}>
+              <p className="text-[11px] text-muted-foreground" title={a.createdAt.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo" })}>
                 {timeAgo(a.createdAt)}
                 {!compact && a.ip && <span className="ml-2 font-mono">{a.ip}</span>}
               </p>

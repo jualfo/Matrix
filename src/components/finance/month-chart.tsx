@@ -1,3 +1,6 @@
+"use client";
+import { useState } from "react";
+import { Sparkline } from "@/components/arc/sparkline/sparkline";
 import type { MonthPoint } from "@/lib/finance/data";
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -5,6 +8,11 @@ const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ?
 
 /** Barras agrupadas ingresos/gastos por mes (SVG, sin dependencias). */
 export function MonthChart({ data }: { data: MonthPoint[] }) {
+  const [order, setOrder] = useState<"month" | "income" | "expense">("month");
+  const [descending, setDescending] = useState(true);
+  const money = (n: number) => n.toLocaleString("es-DO", { style: "currency", currency: "DOP" });
+  const rows = [...data].sort((a, b) => (descending ? -1 : 1) *
+    (order === "month" ? a.month.localeCompare(b.month) : a[order] - b[order]));
   const W = 720;
   const H = 220;
   const pad = { l: 40, r: 8, t: 10, b: 24 };
@@ -13,11 +21,12 @@ export function MonthChart({ data }: { data: MonthPoint[] }) {
   const top = Math.ceil(max / nice) * nice;
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
-  const slot = iw / data.length;
+  const slot = iw / Math.max(1, data.length);
   const bw = Math.min(16, slot / 3);
   const y = (v: number) => pad.t + ih - (v / top) * ih;
   return (
-    <figure className="grid gap-2">
+    <div className="grid min-w-0 gap-4">
+      <figure className="grid gap-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Ingresos y gastos por mes">
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
@@ -53,5 +62,28 @@ export function MonthChart({ data }: { data: MonthPoint[] }) {
         </span>
       </figcaption>
     </figure>
+      {data.length > 1 && <Sparkline label="Balance mensual" labels={data.map(d => d.month)}
+        data={data.map(d => d.income - d.expense)} formatValue={money} tone="success" />}
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">Importes por mes</summary>
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full whitespace-nowrap text-right text-xs tabular-nums">
+            <thead><tr>{(["month", "income", "expense"] as const).map((key, i) => (
+              <th key={key} aria-sort={order === key ? descending ? "descending" : "ascending" : "none"}>
+                <button type="button" className="p-2" onClick={() => {
+                  setDescending(key === order ? !descending : true);
+                  setOrder(key);
+                }}>{["Mes", "Ingresos", "Gastos"][i]} {order === key ? descending ? "↓" : "↑" : "↕"}</button>
+              </th>
+            ))}<th className="p-2">Balance</th></tr></thead>
+            <tbody>{rows.map(d => <tr key={d.month} className="border-t hover:bg-muted">
+              <th scope="row" className="p-2">{d.month}</th>
+              <td className="p-2">{money(d.income)}</td><td className="p-2">{money(d.expense)}</td>
+              <td className="p-2">{money(d.income - d.expense)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+    </div>
   );
 }

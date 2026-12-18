@@ -1,4 +1,5 @@
 "use client";
+import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import { useActionState, useMemo, useOptimistic, useState, useTransition } from "react";
 import { CalendarDays, Flag, Plus, Search, Trash2 } from "lucide-react";
 import { createTask, deleteTask, moveTask, updateTask } from "@/lib/actions/projects";
@@ -60,7 +61,7 @@ export function KanbanBoard({
     const id = dragId;
     setDragId(null);
     setOverCol(null);
-    if (!id) return;
+    if (!id || beforeTaskId === id) return;
     const col = byColumn[status].filter((t) => t.id !== id);
     const idx = beforeTaskId ? col.findIndex((t) => t.id === beforeTaskId) : col.length;
     const before = idx > 0 ? col[idx - 1] : null;
@@ -104,7 +105,7 @@ export function KanbanBoard({
           >
             <header className="flex items-center gap-2 px-1.5 py-1">
               <span className="text-xs font-medium">{col.label}</span>
-              <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground">{byColumn[col.id].length}</span>
+              <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground"><AnimatedCounter value={byColumn[col.id].length} /></span>
               <button
                 onClick={() => setCreating(col.id)}
                 className="ml-auto rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -128,9 +129,17 @@ export function KanbanBoard({
                   e.stopPropagation();
                   drop(col.id, t.id);
                 }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setEditing(t);
+                  }
+                }}
                 onClick={() => setEditing(t)}
                 className={cn(
-                  "cursor-grab rounded-lg border border-border bg-card p-3 shadow-sm transition hover:border-ring/50 active:cursor-grabbing",
+                  "cursor-grab rounded-lg border border-border bg-card p-3 shadow-sm transition focus-visible:ring-2 focus-visible:ring-ring hover:shadow-md motion-safe:hover:-translate-y-0.5 hover:border-ring/50 active:cursor-grabbing",
                   dragId === t.id && "opacity-40",
                 )}
               >

@@ -50,7 +50,7 @@ export function CommandPalette({
   };
 
   const item =
-    "flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-muted-foreground data-[selected=true]:bg-accent data-[selected=true]:text-foreground [&_svg]:size-4";
+    "flex h-10 transition-colors cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-muted-foreground data-[selected=true]:bg-accent data-[selected=true]:text-foreground [&_svg]:size-4";
   const heading =
     "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground";
 
@@ -63,6 +63,7 @@ export function CommandPalette({
           <D.Description className="sr-only">Busca módulos, proyectos y acciones</D.Description>
           <Command loop>
             <Command.Input
+              aria-label="Buscar comandos y proyectos"
               placeholder="Escribe un comando o busca…"
               className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
             />

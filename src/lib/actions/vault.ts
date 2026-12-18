@@ -111,6 +111,16 @@ export async function confirmStepUp(code: string): Promise<{ ok: boolean; error?
 }
 
 export async function deleteVaultItem(form: FormData) {
+  try {
+    await removeOwnedItem(form);
+    return { stepUp: false };
+  } catch (err) {
+    if (err instanceof AuthError && err.code === "step_up") return { stepUp: true };
+    throw err;
+  }
+}
+
+async function removeOwnedItem(form: FormData) {
   const { user } = await authorizeStepUp("vault.use");
   const id = z.string().parse(form.get("id"));
   const d = db();

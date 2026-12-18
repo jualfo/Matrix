@@ -125,3 +125,47 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* UIArc · Map the registry controls to Matrix's semantic palette. */
+:root, .dark {
+  --surface: var(--card);
+  --surface-muted: var(--muted);
+  --surface-raised: var(--popover);
+  --text-secondary: var(--muted-foreground);
+  --text-muted: var(--muted-foreground);
+  --danger: var(--destructive);
+  --accent-strong: var(--brand);
+  --border-strong: var(--ring);
+  --control-on: var(--brand);
+  --control-track: var(--input);
+  --control-track-hover: var(--ring);
+  --control-thumb: white;
+  --control-thumb-on: white;
+  --control-thumb-shadow: 0 1px 3px #0003;
+  --control-height-md: 2.25rem;
+  --text-field: 1rem;
+  --leading-body: 1.5;
+  --tracking-body: normal;
+  --tracking-display: -.03em;
+  --font-display: inherit;
+  --font-body: inherit;
+  --shadow-floating: 0 8px 30px #0002;
+  --radius-pill: 999px;
+  --radius-control: .5rem;
+  --radius-panel: .875rem;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --duration-instant: 100ms;
+  --duration-spring: 300ms;
+  --ease-spring: var(--ease-enter);
+  --ease-in-out: ease-in-out;
+}
+
+@keyframes matrix-nav-enter {
+  from { scale: 1 .35; opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .matrix-nav-marker { animation: matrix-nav-enter var(--duration-standard) var(--ease-enter); }
+}

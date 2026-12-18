@@ -282,7 +282,7 @@ export function InvoiceStudio({
                 <p className="text-[13px] font-medium">Recordatorios de pago</p>
                 <p className="text-[11px] text-muted-foreground">Correo al cliente si se vence sin pagar.</p>
               </div>
-              <Switch checked={f.reminders} onCheckedChange={(v) => set("reminders", v)} />
+              <Switch aria-label="Recordatorios de factura" checked={f.reminders} onCheckedChange={(v) => set("reminders", v)} />
             </CardContent>
           </Card>
         )}

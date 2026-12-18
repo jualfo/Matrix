@@ -7,7 +7,7 @@ import { Bell, ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
 import { cn } from "@/lib/utils";
-import { Kbd } from "@/components/ui/badge";
+import { Kbd } from "@/components/arc/kbd/kbd";
 import { CommandPalette, type PaletteProject } from "./command-palette";
 import { UserMenu } from "./user-menu";
 import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
@@ -148,7 +148,7 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
             >
               <Search className="size-3.5" />
               <span className="truncate">Buscar o ejecutar un comando…</span>
-              <Kbd className="ml-auto hidden sm:inline-flex">⌘K</Kbd>
+              <span className="ml-auto hidden sm:inline-flex"><Kbd keys="mod+k" /></span>
             </button>
             <Link href="/infra/alertas" className="relative ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent" aria-label={`${alerts} alertas sin leer`}>
               <Bell className="size-4" />
@@ -241,7 +241,7 @@ function RailItem({
           )}
         >
           {children}
-          {active && <span className="absolute -left-[11px] h-5 w-[3px] rounded-r bg-brand" />}
+          {active && <span className="absolute -left-[11px] matrix-nav-marker h-5 w-[3px] rounded-r bg-brand" />}
         </Link>
       </Tooltip.Trigger>
       <Tooltip.Portal>

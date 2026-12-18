@@ -2,7 +2,8 @@
 import { HoldToConfirm } from "@/components/arc/hold-to-confirm/hold-to-confirm";
 import { AnimatedCounter } from "@/components/arc/animated-counter/animated-counter";
 import { useActionState, useMemo, useOptimistic, useState, useTransition } from "react";
-import { CalendarDays, Flag, Plus, Search } from "lucide-react";
+import { CalendarDays, Clock, CornerDownRight, Flag, Plus, Search } from "lucide-react";
+import { Breakdown } from "./breakdown";
 import { createTask, deleteTask, moveTask, updateTask } from "@/lib/actions/projects";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -46,6 +47,7 @@ export function KanbanBoard({
   const [editing, setEditing] = useState<Task | null>(() => (openTaskId ? (tasks.find((x) => x.id === openTaskId) ?? null) : null));
   const [creating, setCreating] = useState<TaskStatus | null>(null);
   const [query, setQuery] = useState("");
+  const numberOf = useMemo(() => new Map(tasks.map((t) => [t.id, t.number])), [tasks]);
 
   const byColumn = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -148,6 +150,18 @@ export function KanbanBoard({
                   <span className="font-mono">
                     {project.key}-{t.number}
                   </span>
+                  {t.parentId && numberOf.get(t.parentId) && (
+                    <span className="flex items-center gap-0.5 font-mono" title="Subtarea">
+                      <CornerDownRight className="size-3" />
+                      {project.key}-{numberOf.get(t.parentId)}
+                    </span>
+                  )}
+                  {t.estimateHours ? (
+                    <span className="flex items-center gap-0.5 tabular-nums" title="Estimación">
+                      <Clock className="size-3" />
+                      {t.estimateHours} h
+                    </span>
+                  ) : null}
                   <Flag className={cn("ml-auto size-3", PRIORITY[t.priority].className)} aria-label={`Prioridad ${PRIORITY[t.priority].label}`} />
                 </div>
                 <p className={cn("mt-1 text-[13px] leading-snug", t.status === "done" && "text-muted-foreground line-through")}>{t.title}</p>
@@ -187,6 +201,8 @@ export function KanbanBoard({
         projectKey={project.key}
         task={editing}
         defaultStatus={creating ?? "todo"}
+        subtasks={editing ? tasks.filter((x) => x.parentId === editing.id) : []}
+        onOpenTask={(id) => setEditing(tasks.find((x) => x.id === id) ?? null)}
       />
     </div>
   );
@@ -199,6 +215,8 @@ function TaskDialog({
   projectKey,
   task,
   defaultStatus,
+  subtasks,
+  onOpenTask,
 }: {
   open: boolean;
   onClose: () => void;
@@ -206,6 +224,8 @@ function TaskDialog({
   projectKey: string;
   task: Task | null;
   defaultStatus: TaskStatus;
+  subtasks: Task[];
+  onOpenTask: (id: string) => void;
 }) {
   const [state, action] = useActionState(async (prev: ActionState, fd: FormData) => {
     const r = await (task ? updateTask : createTask)(prev, fd);
@@ -225,7 +245,7 @@ function TaskDialog({
           <Field label="Descripción">
             <Textarea name="description" defaultValue={task?.description ?? ""} rows={4} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Estado">
               <Select name="status" defaultValue={task?.status ?? defaultStatus}>
                 {COLUMNS.map((c) => (
@@ -244,13 +264,22 @@ function TaskDialog({
                 ))}
               </Select>
             </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Inicio">
+              <Input type="date" name="startDate" defaultValue={task?.startDate ?? ""} />
+            </Field>
             <Field label="Fecha límite">
               <Input type="date" name="dueDate" defaultValue={task?.dueDate ?? ""} />
+            </Field>
+            <Field label="Estimación (horas)">
+              <Input name="estimateHours" inputMode="decimal" defaultValue={task?.estimateHours ?? ""} placeholder="p. ej. 3" />
             </Field>
           </div>
           <Field label="Etiquetas" hint="Separadas por comas">
             <Input name="labels" defaultValue={task?.labels.join(", ")} placeholder="diseño, backend" />
           </Field>
+          {task && <Breakdown task={task} projectKey={projectKey} subtasks={subtasks} onOpenTask={onOpenTask} />}
           {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
           <div className="flex flex-wrap items-center gap-2">
             {task && (

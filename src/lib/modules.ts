@@ -84,6 +84,7 @@ export const MODULES: MatrixModule[] = [
     description: "Hub de cada proyecto",
     sections: [
       { label: "Todos los proyectos", href: "/proyectos" },
+      { label: "Cronograma", href: "/proyectos/cronograma" },
       { label: "Activos", href: "/proyectos?estado=active" },
       { label: "En pausa", href: "/proyectos?estado=paused" },
       { label: "Terminados", href: "/proyectos?estado=done" },
@@ -124,6 +125,7 @@ export const MODULES: MatrixModule[] = [
       { label: "Semana", href: "/calendario" },
       { label: "Mes", href: "/calendario?vista=mes" },
       { label: "Agenda", href: "/calendario?vista=agenda" },
+      { label: "Planificar mi semana", href: "/calendario/planificar" },
     ],
   },
   {

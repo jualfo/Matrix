@@ -24,6 +24,7 @@ import { getQuotes } from "@/lib/market/data";
 import { portfolio, watchlist } from "@/lib/market/portfolio";
 import { MARKET_KINDS } from "@/db/schema";
 import { sp, type SpPlayback } from "@/lib/spotify";
+import { buildPlan } from "@/lib/plan-data";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -243,7 +244,7 @@ export const TOOLS = [
         .where(and(...conds))
         .orderBy(sql`${schema.tasks.dueDate} IS NULL`, asc(schema.tasks.dueDate))
         .limit(a.limit);
-      return rows.map(({ t, key, project }) => ({ key: `${key}-${t.number}`, project, title: t.title, status: t.status, priority: t.priority, dueDate: t.dueDate }));
+      return rows.map(({ t, key, project }) => ({ key: `${key}-${t.number}`, project, title: t.title, status: t.status, priority: t.priority, startDate: t.startDate, dueDate: t.dueDate, estimateHours: t.estimateHours, subtaskOf: t.parentId ? true : undefined }));
     },
   }),
   tool({
@@ -302,6 +303,8 @@ export const TOOLS = [
       title: z.string().min(1).max(200).optional(),
       priority: z.enum(TASK_PRIORITIES).optional(),
       dueDate: ymd.nullable().optional(),
+      startDate: ymd.nullable().optional(),
+      estimateHours: z.number().min(0).max(999).nullable().optional().describe("horas estimadas"),
       description: z.string().max(8000).optional(),
     }),
     run: async (a, ctx) => {
@@ -311,12 +314,60 @@ export const TOOLS = [
       if (a.title) patch.title = a.title;
       if (a.priority) patch.priority = a.priority;
       if (a.dueDate !== undefined) patch.dueDate = a.dueDate;
+      if (a.startDate !== undefined) patch.startDate = a.startDate;
+      if (a.estimateHours !== undefined) patch.estimateHours = a.estimateHours || null;
       if (a.description !== undefined) patch.description = a.description;
       if (a.status === "done") patch.completedAt = new Date();
       if (!Object.keys(patch).length) return fail("No indicaste ningún cambio.");
       await db().update(schema.tasks).set(patch).where(eq(schema.tasks.id, t.id));
       await recordActivity({ actorId: ctx.userId, verb: "task.updated", entityType: "task", entityId: t.id, projectId: p.id, summary: `Actualizó ${p.key}-${t.number} (${Object.keys(patch).join(", ")}) vía Claude` });
       return { key: `${p.key}-${t.number}`, updated: Object.keys(patch) };
+    },
+  }),
+  tool({
+    name: "subtasks_create",
+    title: "Crear subtareas",
+    description: "Divide una tarea en subtareas (p. ej. tras proponer un desglose y que el usuario lo apruebe). La estimación del padre pasa a ser la suma.",
+    write: true,
+    input: z.object({
+      task: z.string().describe("clave de la tarea padre, p. ej. MTX-12"),
+      items: z.array(z.object({ title: z.string().min(1).max(200), estimateHours: z.number().min(0).max(200).optional(), description: z.string().max(2000).optional() })).min(1).max(20),
+    }),
+    run: async (a, ctx) => {
+      const { t, p } = await taskByKey(a.task, ctx);
+      const d = db();
+      await d.update(schema.projects).set({ taskCounter: sql`${schema.projects.taskCounter} + ${a.items.length}` }).where(eq(schema.projects.id, p.id));
+      const [{ taskCounter }] = await d.select({ taskCounter: schema.projects.taskCounter }).from(schema.projects).where(eq(schema.projects.id, p.id));
+      const [last] = await d.select({ position: schema.tasks.position }).from(schema.tasks).where(and(eq(schema.tasks.projectId, p.id), eq(schema.tasks.status, "todo"))).orderBy(desc(schema.tasks.position)).limit(1);
+      let pos = last?.position ?? null;
+      const first = taskCounter - a.items.length + 1;
+      await d.insert(schema.tasks).values(
+        a.items.map((it, i) => {
+          pos = positionBetween(pos, null);
+          return { id: newId(), projectId: p.id, parentId: t.id, number: first + i, title: it.title, description: it.description ?? null, status: "todo" as const, priority: t.priority, position: pos, startDate: t.startDate, dueDate: t.dueDate, estimateHours: it.estimateHours || null, labels: t.labels, createdBy: ctx.userId };
+        }),
+      );
+      const [{ total }] = await d.select({ total: sql<number>`coalesce(sum(${schema.tasks.estimateHours}), 0)` }).from(schema.tasks).where(eq(schema.tasks.parentId, t.id));
+      await d.update(schema.tasks).set({ estimateHours: Number(total) || null }).where(eq(schema.tasks.id, t.id));
+      await recordActivity({ actorId: ctx.userId, verb: "task.created", entityType: "task", entityId: t.id, projectId: p.id, summary: `Desglosó ${p.key}-${t.number} en ${a.items.length} subtareas vía Claude` });
+      return { parent: `${p.key}-${t.number}`, created: a.items.map((it, i) => ({ key: `${p.key}-${first + i}`, title: it.title })) };
+    },
+  }),
+  tool({
+    name: "plan_week",
+    title: "Planificar la semana",
+    description: "Propone bloques de trabajo para las tareas abiertas con horas estimadas en los huecos libres del Google Calendar (no reserva nada; para reservar, el usuario usa Calendario › Planificar mi semana o calendar_create_event).",
+    input: z.object({ days: z.number().int().min(1).max(10).default(5), workStart: z.number().min(5).max(12).default(9), workEnd: z.number().min(13).max(23).default(18), project: z.string().optional() }),
+    run: async (a, ctx) => {
+      const projectId = a.project ? (await projectBySlug(a.project, ctx)).id : (ctx.projectId ?? undefined);
+      const r = await buildPlan(ctx.userId, { days: a.days, workStart: a.workStart, workEnd: a.workEnd, projectId });
+      return {
+        calendar: r.account,
+        note: r.error,
+        blocks: r.blocks.map((b) => ({ task: b.label, title: b.title, project: b.projectName, start: dt(new Date(b.start)), end: dt(new Date(b.end)), afterDueDate: b.late || undefined })),
+        doesNotFit: r.unscheduled.map((u) => ({ task: u.label, title: u.title, hoursLeft: u.hoursLeft })),
+        withoutEstimate: r.withoutEstimate.map((w) => ({ task: w.label, title: w.title })),
+      };
     },
   }),
   // ─── Calendario ────────────────────────────────────────────

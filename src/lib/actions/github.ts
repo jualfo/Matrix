@@ -68,3 +68,29 @@ export async function linkRepoToProject(form: FormData) {
   await recordActivity({ actorId: user.id, verb: "project.repo", entityType: "project", projectId: data.projectId, summary: `Vinculó el repo ${data.repo}` });
   revalidatePath("/", "layout");
 }
+
+/** Notas de versión en español, escritas por la IA (suscripción del usuario) a partir de los commits desde la última release. */
+export async function aiReleaseNotes(repo: string, days?: number): Promise<{ markdown?: string; count?: number; since?: string; error?: string }> {
+  const { user } = await authorize("github.use");
+  const name = full.parse(repo);
+  const gh = await githubFor(user.id);
+  if (!gh) return { error: "Conecta GitHub primero." };
+  try {
+    const releases = await gh.releases(name).catch(() => []);
+    const last = releases.find((r) => !r.draft);
+    const since = days ? new Date(Date.now() - days * 86_400_000).toISOString() : (last?.published_at ?? new Date(Date.now() - 14 * 86_400_000).toISOString());
+    const commits = (await gh.commitsSince(name, since)).filter((c) => !/^merge /i.test(c.commit.message));
+    if (!commits.length) return { error: "No hay commits nuevos en ese periodo.", count: 0, since };
+    const { askAi } = await import("@/lib/ai/oneshot");
+    const list = commits.map((c) => `- ${c.commit.message.split("\n")[0]}`).join("\n");
+    const { text } = await askAi(
+      `Repositorio: ${name}\nDesde: ${since.slice(0, 10)}${last && !days ? ` (última release: ${last.tag_name})` : ""}\n\nCommits (${commits.length}):\n${list}`,
+      "Escribes notas de versión para clientes y para el equipo, en español de República Dominicana, claras y sin jerga innecesaria. " +
+        "Formato Markdown: un resumen de 1–2 frases y luego secciones '### Nuevo', '### Mejoras', '### Arreglos' (solo las que apliquen) con viñetas que expliquen el beneficio. " +
+        "Agrupa commits relacionados, ignora los triviales (formato, merges, typos) y no inventes nada que no esté en los commits. Responde solo con el Markdown.",
+    );
+    return { markdown: text.trim(), count: commits.length, since };
+  } catch (err) {
+    return { error: err instanceof GithubError || err instanceof Error ? err.message : "No se pudieron generar las notas." };
+  }
+}

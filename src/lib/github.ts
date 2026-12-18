@@ -85,6 +85,7 @@ export function github(token: string) {
     repos: () => call<GhRepo[]>("/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member"),
     repo: (full: string) => call<GhRepo>(repoPath(full)),
     commits: (full: string, n = 20, branch?: string) => call<GhCommit[]>(`${repoPath(full)}/commits?per_page=${n}${branch ? `&sha=${encodeURIComponent(branch)}` : ""}`),
+    commitsSince: (full: string, since: string, n = 100) => call<GhCommit[]>(`${repoPath(full)}/commits?per_page=${n}&since=${encodeURIComponent(since)}`),
     branches: (full: string) => call<{ name: string; protected: boolean }[]>(`${repoPath(full)}/branches?per_page=50`),
     issues: (full: string, state = "open") => call<GhIssue[]>(`${repoPath(full)}/issues?state=${state}&per_page=30`),
     pulls: (full: string) =>

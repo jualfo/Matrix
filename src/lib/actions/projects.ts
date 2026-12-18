@@ -116,6 +116,17 @@ const taskInput = z.object({
     .string()
     .optional()
     .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+  startDate: z
+    .string()
+    .optional()
+    .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+  estimateHours: z
+    .string()
+    .optional()
+    .transform((v) => {
+      const n = Number(String(v ?? "").replace(",", "."));
+      return v && Number.isFinite(n) && n > 0 ? Math.min(999, Math.round(n * 10) / 10) : null;
+    }),
   labels: z
     .string()
     .optional()
@@ -193,6 +204,8 @@ export async function updateTask(_prev: ActionState, form: FormData): Promise<Ac
         status: input.status,
         priority: input.priority,
         dueDate: input.dueDate,
+        startDate: input.startDate,
+        estimateHours: input.estimateHours,
         labels: input.labels,
         completedAt: input.status === "done" ? (task.completedAt ?? new Date()) : null,
       })

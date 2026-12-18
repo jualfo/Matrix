@@ -197,7 +197,16 @@ export const tasks = mysqlTable(
     /** Orden dentro de la columna (fraccional para mover sin renumerar). */
     position: double("position").notNull().default(0),
     assigneeId: varchar("assignee_id", { length: 26 }),
+    /** Subtarea de otra tarea (desglose manual o con IA). */
+    parentId: varchar("parent_id", { length: 26 }),
+    /** Inicio planificado para el cronograma (Gantt). */
+    startDate: date("start_date", { mode: "string" }),
     dueDate: date("due_date", { mode: "string" }),
+    /** Horas estimadas: el planificador reserva ese tiempo en el calendario. */
+    estimateHours: decimal("estimate_hours", { precision: 5, scale: 1, mode: "number" }),
+    /** Evento de Google Calendar reservado por el planificador. */
+    scheduledEventId: varchar("scheduled_event_id", { length: 200 }),
+    scheduledAt: datetime("scheduled_at", { mode: "date" }),
     labels: json("labels").$type<string[]>().notNull(),
     completedAt: datetime("completed_at", { mode: "date" }),
     createdBy: id("created_by").notNull(),
@@ -207,6 +216,7 @@ export const tasks = mysqlTable(
   (t) => [
     index("tasks_project_status_idx").on(t.projectId, t.status, t.position),
     uniqueIndex("tasks_project_number_uq").on(t.projectId, t.number),
+    index("tasks_parent_idx").on(t.parentId),
   ],
 );
 

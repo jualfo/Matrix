@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { RunBadge } from "./run-badge";
 import { DispatchForm } from "./dispatch-form";
 import { NewIssue } from "./new-issue";
+import { ReleaseNotesAI } from "./release-notes";
 import { timeAgo } from "@/lib/utils";
 
 /** Todo de un repo en un panel: commits, PRs, issues, Actions, releases y changelog. */
@@ -175,6 +176,7 @@ export async function RepoPanel({ gh, repo }: { gh: GithubClient; repo: string }
                 </div>
               ))}
             </div>
+            <ReleaseNotesAI repo={repo} hasRelease={releases.some((r) => !r.draft)} />
           </CardContent>
         </Card>
       </div>

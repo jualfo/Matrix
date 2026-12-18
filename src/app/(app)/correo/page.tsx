@@ -1,3 +1,4 @@
+import { MailReader } from "@/components/mail/mail-reader";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { requireUser } from "@/lib/auth";
@@ -13,7 +14,7 @@ import { CategoryTabs } from "@/components/mail/category-tabs";
 export const metadata = { title: "Correo" };
 const PAGE = 50;
 
-type Search = { carpeta?: string; tab?: string; cuenta?: string; etiqueta?: string; q?: string; pag?: string; noleidos?: string };
+type Search = { leer?: string; carpeta?: string; tab?: string; cuenta?: string; etiqueta?: string; q?: string; pag?: string; noleidos?: string };
 
 export default async function MailPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { user } = await requireUser();
@@ -58,6 +59,7 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
     }),
     unifiedCounts(all),
   ]);
+  const selected = page.messages.find(m => m.id === sp.leer);
   const meta = Object.fromEntries(all.map((a) => [a.id, { email: a.email, color: a.color }]));
   const base = { carpeta: folder === "inbox" ? undefined : folder, tab: tab === "primary" ? undefined : tab, cuenta: sp.cuenta, etiqueta: sp.etiqueta, q: sp.q, noleidos: sp.noleidos };
   const enc = (s: Record<string, string>[]) => (s.length ? Buffer.from(JSON.stringify(s)).toString("base64url") : undefined);
@@ -83,7 +85,11 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
       )}
       {title && <h1 className="mb-3 text-lg font-semibold">{title}</h1>}
       {folder === "inbox" && !searching && !sp.etiqueta && <CategoryTabs current={tab} counts={counts} cuenta={sp.cuenta} />}
+      <div className={selected ? "grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(19rem,38%)_minmax(0,1fr)]" : ""}>
+      <div className={selected ? "hidden min-w-0 xl:block xl:max-h-[70dvh] xl:overflow-y-auto" : ""}>
       <MailTable
+        key={self}
+        active={selected?.id}
         messages={page.messages}
         accounts={meta}
         back={self}
@@ -93,6 +99,11 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
         prev={prev}
         showCategory={folder !== "inbox" || searching}
       />
+      </div>
+      {selected && <section key={selected.id} aria-label="Lectura" className="min-w-0 xl:max-h-[70dvh] xl:overflow-y-auto xl:rounded-2xl xl:border xl:border-border xl:p-4">
+        <MailReader id={selected.id} userId={user.id} back={self} />
+      </section>}
+      </div>
       {folder === "inbox" && !searching && tab !== "primary" && (
         <p className="mt-2 text-center text-[11px] text-muted-foreground">
           {TAB_META[tab].label}: en Gmail se usa su categoría; en correos de dominio Matrix la deduce por el remitente y las cabeceras.

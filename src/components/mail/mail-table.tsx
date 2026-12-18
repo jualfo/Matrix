@@ -1,6 +1,7 @@
 "use client";
 import { SwipeActions, SwipeActionsRow } from "@/components/arc/swipe-actions/swipe-actions";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { conversations } from "@/lib/mail/threads";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -22,6 +23,7 @@ function when(iso: string) {
 
 /** Lista tipo Gmail: selección múltiple, estrella, importante, chips y acciones al pasar el ratón. */
 export function MailTable({
+  active,
   messages,
   accounts,
   back,
@@ -31,6 +33,7 @@ export function MailTable({
   prev,
   showCategory,
 }: {
+  active?: string;
   messages: MailSummary[];
   accounts: Record<string, { email: string; color: string }>;
   back: string;
@@ -47,7 +50,8 @@ export function MailTable({
   const [error, setError] = useState<string | null>(null);
   const [optimistic, setOptimistic] = useState<Record<string, Partial<MailSummary> & { gone?: boolean }>>({});
 
-  const rows = messages.map((m) => ({ ...m, ...optimistic[m.id] })).filter((m) => !m.gone);
+  const rows = messages.map((m) => ({ ...m, unread: m.id === active ? false : m.unread, ...optimistic[m.id] })).filter((m) => !m.gone);
+  const groups = conversations(rows);
   const all = rows.length > 0 && rows.every((m) => selected.has(m.id));
 
   const run = (ids: string[], action: BulkMailAction) => {
@@ -136,10 +140,10 @@ export function MailTable({
         <p className="py-16 text-center text-sm text-muted-foreground">No hay correos aquí.</p>
       ) : (
         <SwipeActions label="Mensajes">
-          {rows.map((m) => {
+          {groups.flatMap(group => group.map((m, index) => {
             const acc = accounts[m.accountId];
             const isSel = selected.has(m.id);
-            const href = `/correo/${encodeURIComponent(m.id)}?back=${encodeURIComponent(back)}`;
+            const href = back + (back.includes("?") ? "&" : "?") + new URLSearchParams({ leer: m.id });
             return (
               <SwipeActionsRow key={m.id} label={m.subject || m.from.address}
                 fullSwipe={false}
@@ -151,7 +155,7 @@ export function MailTable({
                   { label: "Archivar", icon: <Archive />, keepRow: true, onSelect: () => run([m.id], "archive") },
                   { label: "Papelera", icon: <Trash2 />, tone: "danger", keepRow: true, onSelect: () => setTrash([m.id]) },
                 ]}>
-                <div className={cn("flex min-w-0 items-center gap-2 rounded-lg text-[13px] @lg:gap-3", isSel && "bg-accent")}>
+                <div className={cn("flex min-w-0 items-center gap-2 rounded-lg text-[13px] @lg:gap-3", (isSel || active === m.id) && "bg-accent", index > 0 && "ml-3 border-l-2 border-brand/30")}>
                 <input
                   type="checkbox"
                   aria-label="Seleccionar"
@@ -169,7 +173,7 @@ export function MailTable({
                 <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last rounded-lg p-1 hover:bg-accent">
                   <Star className={cn("size-4", m.starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
                 </button>
-                <Link href={href} draggable={false} className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2">
+                <Link prefetch={false} aria-current={active === m.id ? "true" : undefined} href={href} draggable={false} className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2">
                   <span className="relative hidden size-9 shrink-0 place-items-center rounded-full bg-muted font-semibold @sm:grid"
                     title={acc?.email}>
                     {(m.from.name || m.from.address || "?").slice(0,1).toUpperCase()}
@@ -179,6 +183,7 @@ export function MailTable({
                     <span className="flex items-center gap-1.5">
                       {m.unread && <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-label="Sin leer" />}
                       <span className={cn("min-w-0 flex-1 truncate", m.unread ? "font-semibold" : "text-muted-foreground")}>{m.from.name || m.from.address}</span>
+                      {index === 0 && group.length > 1 && <span title="Mensajes de esta conversación en esta página" className="rounded-full bg-muted px-2 text-xs">{group.length}</span>}
                       {m.important && <ChevronsRight className="size-4 text-amber-500" aria-label="Importante" />}
                       {m.hasAttachments && <Paperclip className="size-3 text-muted-foreground" aria-label="Adjunto" />}
                       <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{when(m.date)}</span>
@@ -195,7 +200,7 @@ export function MailTable({
                 </div>
               </SwipeActionsRow>
             );
-          })}
+          }))}
         </SwipeActions>
       )}
     </div>

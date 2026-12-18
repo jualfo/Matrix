@@ -1,3 +1,4 @@
+import { imapThread } from "./threads";
 import "server-only";
 import { ImapFlow, type FetchMessageObject, type ListResponse } from "imapflow";
 import { simpleParser } from "mailparser";
@@ -61,6 +62,7 @@ export function imapProvider(account: MailAccount): MailProvider {
     return {
       id: `${account.id}:${encodeId(box, m.uid)}`,
       accountId: account.id,
+      threadId: imapThread(m.headers?.toString(), m.envelope?.inReplyTo, m.envelope?.messageId),
       from: { name: from?.name || from?.address || "", address: (from?.address ?? "").toLowerCase() },
       to: (m.envelope?.to ?? []).map((a) => a.address).join(", "),
       subject: m.envelope?.subject || "(sin asunto)",
@@ -100,7 +102,7 @@ export function imapProvider(account: MailAccount): MailProvider {
           lastScanned += batch.length;
           for await (const m of c.fetch(
             batch,
-            { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true, headers: ["list-unsubscribe", "list-id", "precedence", "auto-submitted"] },
+            { uid: true, envelope: true, flags: true, internalDate: true, bodyStructure: true, headers: ["references", "list-unsubscribe", "list-id", "precedence", "auto-submitted"] },
             { uid: true },
           )) {
             const sum = toSummary(box, m);

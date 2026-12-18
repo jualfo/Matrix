@@ -14,6 +14,7 @@ export function MailShell({
   cuenta,
   etiqueta,
   q,
+  composing,
   children,
 }: {
   accounts: MailAccount[];
@@ -22,6 +23,7 @@ export function MailShell({
   cuenta?: string;
   etiqueta?: string;
   q?: string;
+  composing?: boolean;
   children: React.ReactNode;
 }) {
   const count = (f: MailFolder): number | undefined => {
@@ -149,12 +151,12 @@ export function MailShell({
           </Link>
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 pt-3 md:px-4 md:pb-6">{children}</div>
-        <Link
+        {!composing && <Link
           href="/correo/redactar"
           className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground shadow-lg md:hidden"
         >
           <PenSquare className="size-5" /> Redactar
-        </Link>
+        </Link>}
       </div>
     </div>
   );

@@ -106,6 +106,11 @@ async function withProvider<T>(userId: string, mailId: string, fn: (p: ReturnTyp
   }
 }
 
+export async function markOpened(mailId: string) {
+  const { user } = await authorize();
+  await withProvider(user.id, mailId, (p, id) => p.setFlags(id, { read: true }));
+}
+
 export async function setMailFlags(mailId: string, flags: { read?: boolean; starred?: boolean }) {
   const { user } = await authorize();
   await withProvider(user.id, mailId, (p, id) => p.setFlags(id, flags));

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Send, Undo2 } from "lucide-react";
+import type { Draft, Snapshot } from "@/lib/mail/drafts";
+import { syncDraft } from "@/lib/actions/mail-draft";
 import { sendComposed } from "@/lib/actions/mail";
 import { Input, Select } from "@/components/ui/input";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
@@ -23,28 +25,32 @@ type Props = {
   accounts: { id: string; email: string; label: string; isDefault: boolean }[];
   defaults: ComposerDefaults;
   draftKey: string;
+  snapshot: Snapshot | null;
 };
-type Draft = { accountId: string; to: string; cc: string; subject: string; html: string; attachments: string[] };
-
 const subscribe = () => () => {};
 export function Composer(props: Props) {
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [version, setVersion] = useState(0);
-  return ready ? <MessageForm key={version} {...props} reset={() => setVersion(v => v + 1)} /> : <p role="status">Preparando editor…</p>;
+  return ready ? <MessageForm key={version} {...props} snapshot={version ? null : props.snapshot} reset={() => setVersion(v => v + 1)} /> : <p role="status">Preparando editor…</p>;
 }
 
-function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: () => void }) {
+function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & { reset: () => void }) {
   const [discard, setDiscard] = useState(false);
+  const revision = useRef(snapshot?.revision ?? null);
+  const pendingDraft = useRef<Draft | null>(null);
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chain = useRef(Promise.resolve(true));
   const [draft] = useState<Draft | null>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+      if (snapshot && accounts.some(a => a.id === snapshot.draft.accountId) && saved?.baseRevision !== snapshot.revision) return snapshot.draft;
       if (saved && accounts.some(a => a.id === saved.accountId) &&
           ["to", "cc", "subject", "html"].every(k => typeof saved[k] === "string") &&
           Array.isArray(saved.attachments) && saved.attachments.every((n: unknown) => typeof n === "string")) {
         return saved;
       }
     } catch { /* El navegador puede bloquear el almacenamiento. */ }
-    return null;
+    return snapshot && accounts.some(a => a.id === snapshot.draft.accountId) ? snapshot.draft : null;
   });
   const [fields, setFields] = useState({
     accountId: draft?.accountId ?? defaults.accountId ?? accounts.find(a => a.isDefault)?.id ?? accounts[0].id,
@@ -57,7 +63,7 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
   const [missing, setMissing] = useState<string[]>(draft?.attachments ?? []);
   const [notice, setNotice] = useState(draft ? "Borrador recuperado" : "");
   const [error, setError] = useState("");
-  const [phase, setPhase] = useState<"edit" | "waiting" | "sending" | "sent">("edit");
+  const [phase, setPhase] = useState<"edit" | "waiting" | "sending" | "sent" | "discarding">("edit");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editor = useRef<RichTextEditorHandle>(null);
   const mounted = useRef(false);
@@ -66,17 +72,44 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
     return () => {
       mounted.current = false;
       if (timer.current) clearTimeout(timer.current);
+      if (pendingDraft.current) void flush();
     };
   }, []);
 
+  function flush(remove = false) {
+    if (debounce.current) clearTimeout(debounce.current);
+    const value = pendingDraft.current;
+    pendingDraft.current = null;
+    if (!value && !remove) return chain.current;
+    chain.current = chain.current.then(async () => {
+      try {
+        const result = await syncDraft(draftKey, revision.current, remove ? null : value);
+        if (result.conflict) {
+          setNotice("Sin sincronizar");
+          setError("El borrador cambió en otro dispositivo. Copia tus cambios antes de recargar.");
+          return false;
+        }
+        revision.current = result.revision;
+        if (!pendingDraft.current) {
+          try { sessionStorage.removeItem(draftKey); } catch { /* Sin caché local. */ }
+          setNotice(remove ? "" : "Sincronizado · sin archivos");
+        }
+        return true;
+      } catch {
+        setNotice("Sin sincronizar");
+        return false;
+      }
+    });
+    return chain.current;
+  }
   function save(next = fields, attached = files, pending = missing) {
     if (!mounted.current || !editor.current) return;
-    try {
-      sessionStorage.setItem(draftKey, JSON.stringify({
-        ...next, html: editor.current.getHTML(), attachments: [...pending, ...attached.map(f => f.name)],
-      }));
-      setNotice("Borrador en esta pestaña · sin archivos");
-    } catch { setNotice("No se pudo guardar el borrador"); }
+    const value = { ...next, html: editor.current.getHTML(), attachments: [...pending, ...attached.map(f => f.name)] };
+    pendingDraft.current = value;
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ ...value, baseRevision: revision.current })); } catch { /* Se intenta guardar en Matrix. */ }
+    setNotice("Guardando…");
+    if (debounce.current) clearTimeout(debounce.current);
+    debounce.current = setTimeout(() => void flush(), 700);
   }
   function update(event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const next = { ...fields, [event.target.name]: event.target.value };
@@ -105,7 +138,8 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
       try {
         const result = await sendComposed(undefined, data);
         if (result?.ok) {
-          try { sessionStorage.removeItem(draftKey); } catch { /* Almacenamiento bloqueado. */ }
+          const cleared = await flush(true);
+          if (!cleared) setError("El borrador no se pudo retirar de Matrix.");
           setPhase("sent");
           return;
         }
@@ -114,7 +148,7 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
       setPhase("edit");
     }, 5000);
   }
-  if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> Correo enviado.</p>;
+  if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> Correo enviado. {error}</p>;
   const locked = phase !== "edit";
   const initial = (defaults.body ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", "<br>");
   return (
@@ -154,8 +188,9 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
       <div className="flex flex-wrap items-center justify-end gap-2">
         <span role="status" className="mr-auto text-xs text-muted-foreground">{phase === "waiting" ? "Se enviará en 5 segundos" : notice}</span>
         {!locked && notice && <Button variant="ghost" type="button" onClick={() => setDiscard(true)}>Descartar</Button>}
-        <ConfirmDelete open={discard} title="¿Descartar este borrador?" onClose={() => setDiscard(false)} onConfirm={() => {
-          try { sessionStorage.removeItem(draftKey); } catch { setError("No se pudo descartar el borrador."); return; }
+        <ConfirmDelete open={discard} title="¿Descartar este borrador?" onClose={() => setDiscard(false)} onConfirm={async () => {
+          setPhase("discarding");
+          if (!await flush(true)) { setPhase("edit"); setError("No se pudo descartar. Comprueba si hay cambios en otro dispositivo."); return; }
           reset();
         }} />
         {phase === "waiting" ?
@@ -165,7 +200,7 @@ function MessageForm({ accounts, defaults, draftKey, reset }: Props & { reset: (
             timer.current = null;
             setPhase("edit");
           }}><Undo2 /> Deshacer</Button> :
-          <Button form="mail-compose" type="submit" disabled={locked || !!invalid || !!missing.length}><Send /> {locked ? "Enviando…" : "Enviar"}</Button>}
+          <Button form="mail-compose" type="submit" disabled={locked || !!invalid || !!missing.length}><Send /> {phase === "discarding" ? "Descartando…" : locked ? "Enviando…" : "Enviar"}</Button>}
       </div>
     </div>
   );

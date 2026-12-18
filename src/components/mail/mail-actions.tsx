@@ -1,15 +1,21 @@
 "use client";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Archive, Loader2, MailOpen, Star, Trash2, Inbox } from "lucide-react";
-import { moveMail, setMailFlags } from "@/lib/actions/mail";
+import { markOpened, moveMail, setMailFlags } from "@/lib/actions/mail";
 import { Button } from "@/components/ui/button";
 
-export function MailActions({ id, starred, back }: { id: string; starred: boolean; back: string }) {
+export function MailActions({ id, starred, back, unread }: { unread: boolean; id: string; starred: boolean; back: string }) {
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    if (unread) void markOpened(id).catch(() => {});
+  }, [id, unread]);
   const [trash, setTrash] = useState(false);
   const [pending, start] = useTransition();
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <ConfirmDelete title="Mover a la papelera" open={trash} onClose={() => setTrash(false)}
         onConfirm={() => start(() => moveMail(id, "trash", back))} />
       {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" />}

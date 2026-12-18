@@ -16,21 +16,23 @@ export function CategoryTabs({ current, counts, cuenta }: { current: MailCategor
           <Link
             key={c}
             href={mailHref({ tab: c === "primary" ? undefined : c, cuenta })}
-            className={cn("relative flex min-w-36 items-center gap-3 px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50", active && "text-foreground")}
+            className={cn("relative flex min-w-32 items-center gap-2.5 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent/50", active && "text-foreground")}
           >
             <meta.icon className="size-5 shrink-0" style={active ? { color: meta.color } : undefined} />
-            <div className="min-w-0">
-              <p className="flex items-center gap-2">
-                <span className={cn("truncate", active && "font-semibold")} style={active ? { color: meta.color } : undefined}>
-                  {meta.label}
-                </span>
-                {c !== "primary" && !!t?.unread && (
-                  <span className="shrink-0 rounded-full px-2 py-px text-[11px] font-medium text-white" style={{ background: meta.color }}>
-                    {t.unread} nuevas
-                  </span>
-                )}
-              </p>
-              {c !== "primary" && t?.preview && <p className="truncate text-xs text-muted-foreground">{t.preview}</p>}
+            <div className="min-w-0 flex-1">
+              <span className={cn("block truncate", active && "font-semibold")} style={active ? { color: meta.color } : undefined}>
+                {meta.label}
+              </span>
+              {c !== "primary" && (!!t?.unread || t?.preview) && (
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs">
+                  {!!t?.unread && (
+                    <span className="shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-medium tabular-nums text-white" style={{ background: meta.color }} title={`${t.unread} sin leer`}>
+                      {t.unread > 999 ? "999+" : t.unread}
+                    </span>
+                  )}
+                  {t?.preview && <span className="truncate text-muted-foreground">{t.preview}</span>}
+                </p>
+              )}
             </div>
             {active && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t" style={{ background: meta.color }} />}
           </Link>

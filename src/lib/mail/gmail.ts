@@ -162,7 +162,8 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
     await loadLabels(true);
     type Label = { messagesUnread?: number; messagesTotal?: number };
     type Est = { resultSizeEstimate?: number; messages?: { id: string }[] };
-    const system = ["DRAFT", "SPAM", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS", "CATEGORY_PROMOTIONS"];
+    // Los contadores exactos salen de las etiquetas; la búsqueda solo da el primer correo de cada pestaña (vista previa).
+    const system = ["DRAFT", "SPAM", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS", "CATEGORY_PROMOTIONS", "INBOX", "CATEGORY_PERSONAL"];
     const cats = ["primary", "promotions", "social", "updates", "forums"] as const;
     const userLabels = [...(labelNames.get(accountId) ?? new Map()).entries()];
     // Una sola llamada HTTP para etiquetas del sistema, estimaciones por pestaña y etiquetas propias.
@@ -171,7 +172,14 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
       ...cats.map((c) => `/messages?maxResults=1&q=${encodeURIComponent(`in:inbox category:${c} is:unread`)}`),
       ...userLabels.map(([id]) => `/labels/${id}`),
     ]);
-    const [drafts, spam, social, updates, forums, promotions] = res.slice(0, system.length).map((r) => r ?? {});
+    const [drafts, spam, social, updates, forums, promotions, inbox, personal] = res.slice(0, system.length).map((r) => r ?? {});
+    const tabUnread: Record<(typeof cats)[number], number> = {
+      primary: personal.messagesUnread ?? 0,
+      promotions: promotions.messagesUnread ?? 0,
+      social: social.messagesUnread ?? 0,
+      updates: updates.messagesUnread ?? 0,
+      forums: forums.messagesUnread ?? 0,
+    };
     const est = res.slice(system.length, system.length + cats.length).map((r) => r ?? {});
     const labelRes = res.slice(system.length + cats.length);
     const firstIds = cats.map((c, i) => (c !== "primary" ? est[i].messages?.[0]?.id : undefined));
@@ -184,10 +192,10 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
         const m = previews[k++];
         if (m) preview = `${parseAddress(header(m.payload?.headers, "From")).name}: ${header(m.payload?.headers, "Subject")}`;
       }
-      tabs[c] = { unread: est[i].resultSizeEstimate ?? 0, preview };
+      tabs[c] = { unread: tabUnread[c], preview };
     });
     const value: MailCounts = {
-      inboxUnread: tabs.primary?.unread ?? 0,
+      inboxUnread: inbox.messagesUnread ?? 0,
       drafts: drafts.messagesTotal ?? 0,
       spam: spam.messagesUnread ?? 0,
       folders: {

@@ -180,7 +180,7 @@ const ON_STATES = new Set(["on", "playing", "open", "opening", "unlocked", "heat
 export const isOn = (s: St) => ON_STATES.has(s.state) || (domainOf(s.id) === "update" && s.state === "on");
 export const unavailable = (s: St) => s.state === "unavailable" || s.state === "unknown";
 
-const STATE_ES: Record<string, string> = {
+export const STATE_ES: Record<string, string> = {
   on: "Encendido",
   off: "Apagado",
   unavailable: "No disponible",
@@ -395,9 +395,11 @@ export function EntityControls({ s }: { s: St }) {
   const off = unavailable(s);
   const on = isOn(s);
   const list = (k: string) => (Array.isArray(a[k]) ? (a[k] as unknown[]).map(String) : []);
+  // Un reproductor en pausa o inactivo sigue encendido.
+  const powered = d === "media_player" ? !["off", "standby"].includes(s.state) : on;
   const power = (domain = d) => (
-    <button className={cn(btn, "h-11 w-full text-sm", on && "border-amber-400/50 bg-amber-400/15")} disabled={off} onClick={() => call(domain, on ? "turn_off" : "turn_on", e, { guess: on ? "off" : "on" })}>
-      <Power className="size-4" /> {on ? "Apagar" : "Encender"}
+    <button className={cn(btn, "h-11 w-full text-sm", powered && "border-amber-400/50 bg-amber-400/15")} disabled={off} onClick={() => call(domain, powered ? "turn_off" : "turn_on", e, { guess: powered ? "off" : "on" })}>
+      <Power className="size-4" /> {powered ? "Apagar" : "Encender"}
     </button>
   );
 

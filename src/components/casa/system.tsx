@@ -29,7 +29,7 @@ const LINKS: [string, string][] = [
 ];
 
 export function SystemPanel({ info, log }: { info: { name: string; version: string; timeZone: string; url: string }; log: string[] }) {
-  const { states, call, open, setMessage } = useCasa();
+  const { states, call, open, setMessage, loaded } = useCasa();
   const [pending, start] = useTransition();
   const [filter, setFilter] = useState<"all" | "error" | "warning">("error");
   const updates = states.filter((s) => s.id.startsWith("update.")).sort((a, b) => Number(b.state === "on") - Number(a.state === "on") || a.name.localeCompare(b.name, "es"));
@@ -100,7 +100,7 @@ export function SystemPanel({ info, log }: { info: { name: string; version: stri
               )}
             </li>
           ))}
-          {!updates.length && <li className="p-6 text-center text-xs text-muted-foreground">Sin información de actualizaciones.</li>}
+          {!updates.length && <li className="p-6 text-center text-xs text-muted-foreground">{loaded ? "Sin información de actualizaciones." : "Cargando…"}</li>}
         </ul>
       </section>
 

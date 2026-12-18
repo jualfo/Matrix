@@ -109,7 +109,7 @@ export function CasaDashboard() {
             {g.name}
             <span className="text-[11px] font-normal text-muted-foreground">{g.items.length}</span>
           </h2>
-          <div className={cn("grid min-w-0 gap-2", view === "camaras" ? "sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]")}>
+          <div className={cn("grid min-w-0 gap-2", view === "camaras" ? "sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]")}>
             {g.items.map((s) =>
               domainOf(s.id) === "camera" ? (
                 <button key={s.id} onClick={() => open(s.id)} className="overflow-hidden rounded-xl border border-border bg-card text-left">

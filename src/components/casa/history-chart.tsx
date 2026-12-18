@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { STATE_ES } from "./controls";
 
 export type Series = { entity_id: string; name: string; unit: string | null; points: { t: number; s: string }[] };
 const pad = { l: 40, r: 8, t: 8, b: 20 };
@@ -120,11 +121,11 @@ function Timeline({ s, from, to, color }: { s: Series; from: number; to: number;
         {segs.map((g, i) => (
           <div
             key={i}
-            title={`${g.s} · ${fmtTime(g.a, 0)} → ${fmtTime(g.b, 0)}`}
+            title={`${STATE_ES[g.s] ?? g.s} · ${fmtTime(g.a, 0)} → ${fmtTime(g.b, 0)}`}
             className="h-full border-r border-background/40 text-[10px] leading-6 text-white/90"
             style={{ width: `${((g.b - g.a) / (to - from)) * 100}%`, background: g.s === "unavailable" || g.s === "unknown" ? "transparent" : active.has(g.s) ? color : `${color}40` }}
           >
-            <span className="block truncate px-1">{(g.b - g.a) / (to - from) > 0.08 ? g.s : ""}</span>
+            <span className="block truncate px-1">{(g.b - g.a) / (to - from) > 0.08 ? (STATE_ES[g.s] ?? g.s) : ""}</span>
           </div>
         ))}
       </div>

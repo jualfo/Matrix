@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Mail, RefreshCw, Send, Wallet } from "lucide-react";
-import { addPayment, checkEcf, emailInvoice, issueInvoice } from "@/lib/actions/billing";
+import { Loader2, Lock, Mail, Pencil, RefreshCw, Send, Wallet } from "lucide-react";
+import { addPayment, checkEcf, emailInvoice, issueInvoice, updateInvoiceDetails } from "@/lib/actions/billing";
 import type { ActionState } from "@/lib/actions/result";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -169,6 +169,88 @@ export function EmailDialog({
             </div>
           </form>
         )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Editar lo que no forma parte del comprobante fiscal de una factura ya emitida. */
+export function InvoiceDetailsDialog({
+  inv,
+  projects,
+}: {
+  inv: { id: string; encf: string | null; projectId: string | null; notes: string | null; terms: string | null; paymentInfo: string | null; reminders: boolean; dueDate: string | null; issueDate: string; kind: "invoice" | "quote" };
+  projects: { id: string; name: string }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [state, action] = useActionState(async (p: ActionState, fd: FormData) => {
+    const r = await updateInvoiceDetails(p, fd);
+    if (r?.ok) setOpen(false);
+    return r;
+  }, undefined);
+  const fiscal = !!inv.encf;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <Pencil /> Editar detalles
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        title="Editar detalles"
+        description={fiscal ? "Puedes cambiar todo lo que no va en el comprobante fiscal. Lo que la DGII ya recibió queda igual." : "Cambia los datos internos de este documento."}
+        className="max-w-xl"
+      >
+        <form action={action} className="grid gap-4">
+          <input type="hidden" name="id" value={inv.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Proyecto">
+              <Select name="projectId" defaultValue={inv.projectId ?? ""}>
+                <option value="">Sin proyecto</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {fiscal ? (
+              <Field label="Fecha de pago" hint="Va en el e-CF firmado: no se cambia">
+                <Input value={inv.dueDate ?? "Contado"} disabled readOnly />
+              </Field>
+            ) : (
+              <Field label={inv.kind === "quote" ? "Válida hasta" : "Fecha de pago"}>
+                <Input type="date" name="dueDate" defaultValue={inv.dueDate ?? ""} min={inv.issueDate} />
+              </Field>
+            )}
+          </div>
+          <Field label="Notas" hint="Salen en el PDF">
+            <Textarea name="notes" defaultValue={inv.notes ?? ""} rows={3} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Términos y condiciones">
+              <Textarea name="terms" defaultValue={inv.terms ?? ""} rows={3} />
+            </Field>
+            <Field label="Datos para el pago">
+              <Textarea name="paymentInfo" defaultValue={inv.paymentInfo ?? ""} rows={3} placeholder="Banco · Cuenta · Titular" />
+            </Field>
+          </div>
+          {inv.kind === "invoice" && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="reminders" defaultChecked={inv.reminders} className="size-4" /> Enviar recordatorios de cobro
+            </label>
+          )}
+          {fiscal && (
+            <p className="flex items-start gap-2 rounded-md bg-muted/50 p-2.5 text-xs text-muted-foreground">
+              <Lock className="mt-0.5 size-3.5 shrink-0" />
+              Cliente, RNC, fechas, líneas, montos, ITBIS y e-NCF ya están en el comprobante que recibió la DGII. Para corregirlos se emite una nota de crédito o de débito.
+            </p>
+          )}
+          {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+          <div className="flex justify-end">
+            <SubmitButton>Guardar</SubmitButton>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

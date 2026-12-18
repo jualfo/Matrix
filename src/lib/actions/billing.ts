@@ -433,3 +433,62 @@ export async function refreshDgiiRnc() {
   void syncRnc(true).catch((e) => console.error("[dgii_rnc]", e));
   revalidatePath("/facturacion/clientes");
 }
+
+// ─── Datos internos de una factura ya emitida ────────────────────
+/**
+ * Lo que no va en el comprobante fiscal se puede cambiar siempre: proyecto, notas, términos,
+ * datos de pago y recordatorios. La fecha de pago solo si la factura no es un e-CF
+ * (en un e-CF a crédito va dentro del XML firmado como FechaLimitePago).
+ */
+export async function updateInvoiceDetails(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("billing.manage");
+    const input = z
+      .object({
+        id: z.string().min(1),
+        projectId: z.string().optional().transform((v) => v || null),
+        notes: z.string().max(4000).optional().transform((v) => v?.trim() || null),
+        terms: z.string().max(4000).optional().transform((v) => v?.trim() || null),
+        paymentInfo: z.string().max(2000).optional().transform((v) => v?.trim() || null),
+        reminders: z.string().optional().transform((v) => v === "on"),
+        dueDate: z.string().optional().transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
+      })
+      .parse(Object.fromEntries(form));
+    const d = db();
+    const [inv] = await d.select().from(schema.invoices).where(eq(schema.invoices.id, input.id)).limit(1);
+    if (!inv) return { error: "La factura ya no existe." };
+    if (input.projectId) {
+      const [p] = await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, input.projectId)).limit(1);
+      if (!p) return { error: "Ese proyecto ya no existe." };
+    }
+    const patch: Partial<typeof schema.invoices.$inferInsert> = {
+      projectId: input.projectId,
+      notes: input.notes,
+      terms: input.terms,
+      paymentInfo: input.paymentInfo,
+      reminders: input.reminders,
+    };
+    if (!inv.encf) {
+      if (input.dueDate && input.dueDate < inv.issueDate) return { error: "La fecha de pago no puede ser antes de la emisión." };
+      patch.dueDate = input.dueDate;
+    }
+    await d.update(schema.invoices).set(patch).where(eq(schema.invoices.id, inv.id));
+    const changed = (Object.keys(patch) as (keyof typeof patch)[]).filter((k) => (patch[k] ?? null) !== ((inv as Record<string, unknown>)[k] ?? null));
+    const names: Record<string, string> = { projectId: "proyecto", notes: "notas", terms: "términos", paymentInfo: "datos de pago", reminders: "recordatorios", dueDate: "fecha de pago" };
+    await recordActivity({
+      actorId: user.id,
+      verb: "invoice.updated",
+      entityType: "invoice",
+      entityId: inv.id,
+      projectId: input.projectId ?? inv.projectId,
+      summary: `Editó ${inv.encf ?? `la factura ${inv.number}`}${changed.length ? ` (${changed.map((k) => names[k]).join(", ")})` : ""}`,
+    });
+    revalidatePath(`/facturacion/${inv.id}`);
+    revalidatePath("/facturacion");
+    if (inv.projectId) revalidatePath("/proyectos", "layout");
+    if (input.projectId) revalidatePath("/proyectos", "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}

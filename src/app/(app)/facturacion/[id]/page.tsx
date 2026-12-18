@@ -1,7 +1,7 @@
 import { DeleteForm } from "@/components/ui/confirm-delete";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { Copy, Download, FileCode2, FileMinus, Pencil, Trash2, Receipt } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EcfBadge, InvoiceStatusBadge } from "@/components/billing/badges";
-import { CheckEcfButton, EmailDialog, IssueButton, PaymentDialog } from "@/components/billing/invoice-actions";
+import { CheckEcfButton, EmailDialog, InvoiceDetailsDialog, IssueButton, PaymentDialog } from "@/components/billing/invoice-actions";
 import { formatDate } from "@/lib/utils";
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -26,17 +26,24 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
   const data = await invoiceWithLines(id);
   if (!data?.client) notFound();
   const { inv, lines, client, payments } = data;
-  const [s, accounts, project, ref] = await Promise.all([
+  const [s, accounts, project, ref, projects] = await Promise.all([
     getBillingSettings(),
     mailAccountsFor(user.id),
     inv.projectId ? db().select().from(schema.projects).where(eq(schema.projects.id, inv.projectId)).limit(1) : Promise.resolve([]),
     inv.referenceId ? db().select().from(schema.invoices).where(eq(schema.invoices.id, inv.referenceId)).limit(1) : Promise.resolve([]),
+    db().select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(inArray(schema.projects.status, ["active", "paused", "done"])).orderBy(asc(schema.projects.name)),
   ]);
   const today = todayLocal();
   const t = computeTotals(
     lines.map((l) => ({ description: l.description, kind: l.kind, quantity: l.quantity, unitPrice: l.unitPrice, discount: l.discount, itbisRate: l.itbisRate })),
     { withholds: client.withholds && inv.kind === "invoice", itbisPct: s.retainItbisPct, isrPct: s.retainIsrPct },
   );
+  // Una factura emitida conserva las retenciones con las que se registró (aunque cambie el % en Ajustes).
+  if (inv.kind === "invoice" && inv.status !== "draft") {
+    t.itbisWithheld = inv.itbisWithheld;
+    t.isrWithheld = inv.isrWithheld;
+    t.netToReceive = round2(t.total - inv.itbisWithheld - inv.isrWithheld);
+  }
   const pending = round2(Math.max(0, t.netToReceive - inv.amountPaid));
   const money = (n: number) => formatMoney(n, inv.currency);
   const label = inv.encf ?? `${inv.kind === "quote" ? "Cotización" : "Factura"} ${String(inv.number).padStart(5, "0")}`;
@@ -77,6 +84,12 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             </Button>
             {inv.kind === "invoice" && <IssueButton id={inv.id} ecf={!!inv.ecfType} />}
           </>
+        )}
+        {!isDraft && (
+          <InvoiceDetailsDialog
+            inv={{ id: inv.id, encf: inv.encf, projectId: inv.projectId, notes: inv.notes, terms: inv.terms, paymentInfo: inv.paymentInfo, reminders: inv.reminders, dueDate: inv.dueDate, issueDate: inv.issueDate, kind: inv.kind }}
+            projects={projects}
+          />
         )}
         {!isDraft && inv.ecfType && ["error"].includes(inv.ecfStatus) && <IssueButton id={inv.id} ecf />}
         {inv.trackId && !ecfDone && inv.ecfStatus !== "rejected" && <CheckEcfButton id={inv.id} />}

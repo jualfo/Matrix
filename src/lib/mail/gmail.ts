@@ -1,3 +1,4 @@
+import { gmailFilters } from "./search";
 import "server-only";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { googleAccessToken } from "@/lib/integrations";
@@ -238,7 +239,7 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
   }
 
   return {
-    async list({ folder, category, labelId, unreadOnly, query, cursor, limit }): Promise<ListResult> {
+    async list({ folder, category, labelId, unreadOnly, query, filters, cursor, limit }): Promise<ListResult> {
       await loadLabels();
       const f = FOLDER_QUERY[folder];
       const params = new URLSearchParams({ maxResults: String(limit) });
@@ -246,7 +247,7 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
       for (const l of labels) params.append("labelIds", l);
       if (folder === "inbox" && category && !labelId) params.append("labelIds", CATEGORY_LABEL[category]);
       if (f.spamTrash) params.set("includeSpamTrash", "true");
-      const q = [labelId ? undefined : f.q, unreadOnly ? "is:unread" : undefined, query].filter(Boolean).join(" ");
+      const q = [labelId ? undefined : f.q, unreadOnly ? "is:unread" : undefined, gmailFilters(filters), query].filter(Boolean).join(" ");
       if (q) params.set("q", q);
       if (cursor) params.set("pageToken", cursor);
       const cacheKey = `${accountId}|${params}`;
@@ -278,14 +279,21 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
       return job;
     },
 
-    async get(providerId): Promise<MailFull> {
+    async get(providerId, includeImages = false): Promise<MailFull> {
       const m = await call<GmailMessage>(`/messages/${providerId}?format=full`);
       const h = m.payload?.headers;
       let html: string | null = null;
       let text: string | null = null;
       const attachments: MailFull["attachments"] = [];
+      const linked: { cid: string; mime: string; attachment: string; size: number }[] = [];
+      const inline = new Map<string, string>();
       const walk = (p?: Part) => {
         if (!p) return;
+        const cid = header(p.headers, "Content-ID")?.replace(/^<|>$/g, "");
+        if (includeImages && cid && /^image\/(png|jpeg|gif|webp|avif)$/i.test(p.mimeType) && p.body) {
+          if (p.body.data) inline.set(cid, `data:${p.mimeType};base64,${b64(p.body.data).toString("base64")}`);
+          else if (p.body.attachmentId) linked.push({ cid, mime: p.mimeType, attachment: p.body.attachmentId, size: p.body.size });
+        }
         if (p.filename && p.body?.attachmentId) {
           attachments.push({ id: p.body.attachmentId, filename: p.filename, size: p.body.size, mimeType: p.mimeType });
         } else if (p.mimeType === "text/html" && p.body?.data && html === null) html = b64(p.body.data).toString("utf8");
@@ -293,13 +301,32 @@ export function gmailProvider(accountId: string, integrationId: string): MailPro
         p.parts?.forEach(walk);
       };
       walk(m.payload);
+      let markup = html as string | null;
+      let budget = 8 * 1024 * 1024;
+      await Promise.all(linked.filter(({ cid }) => markup?.includes("cid:" + cid)).slice(0, 16).map(async ({ cid, mime, attachment, size }) => {
+        if (size > budget) return;
+        budget -= size;
+        try {
+          const part = await call<{ data: string }>(`/messages/${providerId}/attachments/${attachment}`);
+          inline.set(cid, `data:${mime};base64,${b64(part.data).toString("base64")}`);
+        } catch { /* Una imagen no disponible no debe impedir leer el mensaje. */ }
+      }));
+      if (markup && inline.size) {
+        let remaining = 12 * 1024 * 1024;
+        markup = markup.replace(/cid:([^"'<>\s)]+)/gi, (url, cid) => {
+          const data = inline.get(cid);
+          if (!data || data.length > remaining) return url;
+          remaining -= data.length;
+          return data;
+        });
+      }
       return {
         ...summary(m),
         cc: header(h, "Cc"),
         replyTo: header(h, "Reply-To"),
         messageId: header(h, "Message-ID") || header(h, "Message-Id"),
         references: header(h, "References"),
-        html,
+        html: markup,
         text,
         attachments,
       };

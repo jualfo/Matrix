@@ -27,6 +27,7 @@ export type MailListOptions = {
   labelId?: string;
   unreadOnly?: boolean;
   query?: string;
+  filters?: import("./search").MailFilters;
   cursor?: string | null;
   limit: number;
 };
@@ -94,7 +95,7 @@ export type ListResult = { messages: MailSummary[]; cursor: string | null; total
 export interface MailProvider {
   list(opts: MailListOptions): Promise<ListResult>;
   counts(): Promise<MailCounts>;
-  get(providerId: string): Promise<MailFull>;
+  get(providerId: string, includeImages?: boolean): Promise<MailFull>;
   send(mail: OutgoingMail): Promise<void>;
   setFlags(providerId: string, flags: { read?: boolean; starred?: boolean }): Promise<void>;
   move(providerId: string, to: "archive" | "trash" | "inbox" | "spam"): Promise<void>;

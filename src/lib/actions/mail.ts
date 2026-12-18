@@ -1,4 +1,5 @@
 "use server";
+import { enqueue } from "@/lib/mail/outbox";
 import { renderMail } from "@/lib/mail/compose";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -143,9 +144,7 @@ export async function sendComposed(_prev: ActionState, form: FormData): Promise<
     const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
     if (files.reduce((n, f) => n + f.size, 0) > 20 * 1024 * 1024) return { error: "Los adjuntos pasan de 20 MB." };
     const acc = await mailAccount(user.id, input.accountId);
-    await sendMail(
-      user.id,
-      {
+    const mail = {
         to: input.to,
         cc: input.cc || undefined,
         subject: input.subject || "(sin asunto)",
@@ -154,9 +153,14 @@ export async function sendComposed(_prev: ActionState, form: FormData): Promise<
         references: input.references || undefined,
         threadId: input.threadId || undefined,
         attachments: await Promise.all(files.map(async (f) => ({ filename: f.name, content: Buffer.from(await f.arrayBuffer()), contentType: f.type }))),
-      },
-      acc.id,
-    );
+    };
+    const scheduled = String(form.get("scheduled") ?? "");
+    if (scheduled) {
+      await enqueue(user.id, acc.id, mail, scheduled);
+      revalidatePath("/correo/programados");
+      return { ok: true };
+    }
+    await sendMail(user.id, mail, acc.id);
     await recordActivity({ actorId: user.id, verb: "mail.sent", entityType: "settings", summary: `Envió «${input.subject || "(sin asunto)"}» a ${input.to}`.slice(0, 300) });
     revalidatePath("/correo");
     return { ok: true };

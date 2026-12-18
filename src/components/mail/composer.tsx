@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useEffectEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Send, Undo2 } from "lucide-react";
 import type { Draft, Snapshot } from "@/lib/mail/drafts";
 import { syncDraft } from "@/lib/actions/mail-draft";
@@ -22,7 +23,7 @@ export type ComposerDefaults = {
 };
 
 type Props = {
-  accounts: { id: string; email: string; label: string; isDefault: boolean }[];
+  accounts: { id: string; email: string; label: string; isDefault: boolean; signature?: string | null }[];
   defaults: ComposerDefaults;
   draftKey: string;
   snapshot: Snapshot | null;
@@ -35,6 +36,8 @@ export function Composer(props: Props) {
 }
 
 function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & { reset: () => void }) {
+  const [scheduled, setScheduled] = useState("");
+  const [later, setLater] = useState(false);
   const [discard, setDiscard] = useState(false);
   const revision = useRef(snapshot?.revision ?? null);
   const pendingDraft = useRef<Draft | null>(null);
@@ -67,12 +70,13 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editor = useRef<RichTextEditorHandle>(null);
   const mounted = useRef(false);
+  const flushOnExit = useEffectEvent(() => { if (pendingDraft.current) void flush(); });
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       if (timer.current) clearTimeout(timer.current);
-      if (pendingDraft.current) void flush();
+      flushOnExit();
     };
   }, []);
 
@@ -116,12 +120,21 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
     setFields(next);
     save(next);
   }
-  const invalid = files.some(f => !f.size) ? "Quita los archivos vacíos." :
+  const signature = accounts.find(a => a.id === fields.accountId)?.signature;
+  const invalid = later && files.reduce((n, f) => n + f.size, 0) > 5 * 1024 * 1024 ? "Para programar, reduce los adjuntos a 5 MB." : files.some(f => !f.size) ? "Quita los archivos vacíos." :
     files.reduce((sum, f) => sum + f.size, 0) > 20 * 1024 * 1024 ? "Los adjuntos superan los 20 MB." : "";
   function queue(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (phase !== "edit" || timer.current || invalid || missing.length || !editor.current) return;
     const data = new FormData(event.currentTarget);
+    if (later) {
+      const at = new Date(scheduled + ":00-04:00");
+      if (!Number.isFinite(at.getTime()) || at.getTime() <= Date.now() + 5000) {
+        setError("Elige una fecha y hora futuras en Santo Domingo.");
+        return;
+      }
+      data.set("scheduled", at.toISOString());
+    }
     data.set("body", editor.current.getText());
     data.set("html", editor.current.getHTML());
     if (fields.accountId === defaults.accountId) {
@@ -148,7 +161,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
       setPhase("edit");
     }, 5000);
   }
-  if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> Correo enviado. {error}</p>;
+  if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> {later ? <Link className="underline" href="/correo/programados">Correo programado. Ver envíos</Link> : "Correo enviado."} {error}</p>;
   const locked = phase !== "edit";
   const initial = (defaults.body ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", "<br>");
   return (
@@ -172,6 +185,10 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
           <RichTextEditor ref={editor} defaultValue={draft?.html ?? initial} onChange={() => save()}
             aria-label="Mensaje" placeholder="Escribe tu mensaje…" blockHint="Escribe / para insertar un bloque" />
         </div>
+        {signature && <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Firma que se añadirá al enviar</summary>
+          <p className="mt-2 whitespace-pre-wrap border-l pl-3 [overflow-wrap:anywhere]">{signature}</p>
+        </details>}
         <FileDropzone label="Adjuntar archivos" description="Arrastra o toca para elegir" dropLabel="Suelta aquí"
           maxFiles={20} note="Hasta 20 archivos · 20 MB en total" onFilesChange={next => {
             setFiles(next);
@@ -179,6 +196,13 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
             setMissing(pending);
             save(fields, next, pending);
           }} />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={later} onChange={e => setLater(e.target.checked)} />Programar envío</label>
+          {later && <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
+            Hora de Santo Domingo · hasta 5 MB
+            <Input form="mail-compose" className="min-w-0 max-w-full text-foreground" type="datetime-local" required value={scheduled} onChange={e => setScheduled(e.target.value)} />
+          </label>}
+        </div>
         {!!missing.length && <div className="text-sm [overflow-wrap:anywhere]">
           Vuelve a adjuntar {missing.join(", ")}.
           <Button type="button" variant="link" onClick={() => { setMissing([]); save(fields, files, []); }}>Omitir pendientes</Button>
@@ -186,7 +210,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
       </div>
       {(invalid || error) && <p role="alert" className="text-sm text-destructive [overflow-wrap:anywhere]">{invalid || error}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <span role="status" className="mr-auto text-xs text-muted-foreground">{phase === "waiting" ? "Se enviará en 5 segundos" : notice}</span>
+        <span role="status" className="mr-auto text-xs text-muted-foreground">{phase === "waiting" ? (later ? "Se programará en 5 segundos" : "Se enviará en 5 segundos") : notice}</span>
         {!locked && notice && <Button variant="ghost" type="button" onClick={() => setDiscard(true)}>Descartar</Button>}
         <ConfirmDelete open={discard} title="¿Descartar este borrador?" onClose={() => setDiscard(false)} onConfirm={async () => {
           setPhase("discarding");
@@ -200,7 +224,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
             timer.current = null;
             setPhase("edit");
           }}><Undo2 /> Deshacer</Button> :
-          <Button form="mail-compose" type="submit" disabled={locked || !!invalid || !!missing.length}><Send /> {phase === "discarding" ? "Descartando…" : locked ? "Enviando…" : "Enviar"}</Button>}
+          <Button form="mail-compose" type="submit" disabled={locked || !!invalid || !!missing.length}><Send /> {phase === "discarding" ? "Descartando…" : locked ? (later ? "Programando…" : "Enviando…") : later ? "Programar" : "Enviar"}</Button>}
       </div>
     </div>
   );

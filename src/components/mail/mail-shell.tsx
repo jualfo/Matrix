@@ -1,5 +1,7 @@
+import { MailSearch } from "./mail-search";
+import type { MailFilters } from "@/lib/mail/search";
 import Link from "next/link";
-import { PenSquare, Search, Settings } from "lucide-react";
+import { PenSquare, Clock, Settings } from "lucide-react";
 import type { MailAccount } from "@/db/schema";
 import type { UnifiedCounts } from "@/lib/mail";
 import { FOLDER_META, mailHref } from "@/lib/mail/folders";
@@ -14,6 +16,7 @@ export function MailShell({
   cuenta,
   etiqueta,
   q,
+  filters,
   composing,
   children,
 }: {
@@ -23,6 +26,7 @@ export function MailShell({
   cuenta?: string;
   etiqueta?: string;
   q?: string;
+  filters?: MailFilters;
   composing?: boolean;
   children: React.ReactNode;
 }) {
@@ -49,6 +53,7 @@ export function MailShell({
         >
           <PenSquare className="size-5" /> Redactar
         </Link>
+        <Link href="/correo/programados" className="flex items-center gap-2 rounded-lg px-6 py-2 text-[13px] hover:bg-accent"><Clock className="size-4" /> Programados</Link>
         {groups.map((g, gi) => (
           <nav key={gi} className="grid gap-0.5">
             {g.title && <p className="mt-3 px-6 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{g.title}</p>}
@@ -116,18 +121,7 @@ export function MailShell({
         </nav>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <form action="/correo" className="flex items-center gap-2 px-3 pt-3 md:px-4">
-          {cuenta && <input type="hidden" name="cuenta" value={cuenta} />}
-          <div className="relative w-full max-w-none">
-            <Search className="absolute left-4 top-3 size-4 text-muted-foreground" />
-            <input
-              name="q"
-              defaultValue={q}
-              placeholder="Buscar correo"
-              className="h-11 w-full rounded-lg border border-transparent bg-muted/60 pl-11 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-border focus:bg-background"
-            />
-          </div>
-        </form>
+        <MailSearch composing={composing} key={JSON.stringify([cuenta,q,filters])} cuenta={cuenta} q={q} filters={filters} />
         {/* Móvil: carpetas en una tira deslizable */}
         <nav className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] md:hidden" aria-label="Carpetas">
           {(["inbox", "starred", "important", "sent", "drafts", "all", "spam", "trash"] as MailFolder[]).map((f) => {
@@ -146,17 +140,12 @@ export function MailShell({
               </Link>
             );
           })}
+          <Link href="/correo/programados" className="flex shrink-0 items-center gap-2 rounded-lg border px-3 text-xs"><Clock className="size-4" /> Programados</Link>
           <Link href="/correo/cuentas" className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-muted-foreground">
             <Settings className="size-3.5" /> Cuentas
           </Link>
         </nav>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-24 pt-3 md:px-4 md:pb-6">{children}</div>
-        {!composing && <Link
-          href="/correo/redactar"
-          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-xl bg-primary px-5 py-3.5 text-sm font-medium text-primary-foreground shadow-lg md:hidden"
-        >
-          <PenSquare className="size-5" /> Redactar
-        </Link>}
       </div>
     </div>
   );

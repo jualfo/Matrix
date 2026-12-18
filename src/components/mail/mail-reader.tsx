@@ -14,7 +14,7 @@ export async function MailReader({ id, userId, back }: { id: string; userId: str
   const p = providerFor(acc);
   let m;
   try {
-    m = await p.get(providerId);
+    m = await p.get(providerId, true);
   } catch {
     return <p role="alert">No se pudo abrir el correo. <Link href={back} className="underline">Volver a la bandeja</Link></p>;
   } finally {

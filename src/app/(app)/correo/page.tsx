@@ -1,3 +1,4 @@
+import { mailFilters, type MailFilters } from "@/lib/mail/search";
 import { MailReader } from "@/components/mail/mail-reader";
 import Link from "next/link";
 import { Inbox } from "lucide-react";
@@ -14,7 +15,7 @@ import { CategoryTabs } from "@/components/mail/category-tabs";
 export const metadata = { title: "Correo" };
 const PAGE = 50;
 
-type Search = { leer?: string; carpeta?: string; tab?: string; cuenta?: string; etiqueta?: string; q?: string; pag?: string; noleidos?: string };
+type Search = MailFilters & { leer?: string; carpeta?: string; tab?: string; cuenta?: string; etiqueta?: string; q?: string; pag?: string; noleidos?: string };
 
 export default async function MailPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { user } = await requireUser();
@@ -45,14 +46,15 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
   try {
     stack = sp.pag ? JSON.parse(Buffer.from(sp.pag, "base64url").toString("utf8")) : [];
   } catch {}
-  const searching = !!sp.q;
+  const filters = mailFilters(sp);
+  const searching = !!sp.q || Object.values(filters).some(Boolean);
   const [page, counts] = await Promise.all([
     unifiedList(accounts, {
       folder: sp.etiqueta ? "all" : searching ? "all" : folder,
       category: folder === "inbox" && !searching && !sp.etiqueta ? tab : undefined,
       labelId: sp.etiqueta,
       unreadOnly: sp.noleidos === "1",
-      query: sp.q,
+      query: sp.q, filters,
       cursors: stack.at(-1),
       // Con varias cuentas se reparte la página para no saltarse correos al paginar.
       limit: accounts.length > 1 ? Math.max(15, Math.ceil(PAGE / accounts.length)) : PAGE,
@@ -61,16 +63,16 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
   ]);
   const selected = page.messages.find(m => m.id === sp.leer);
   const meta = Object.fromEntries(all.map((a) => [a.id, { email: a.email, color: a.color }]));
-  const base = { carpeta: folder === "inbox" ? undefined : folder, tab: tab === "primary" ? undefined : tab, cuenta: sp.cuenta, etiqueta: sp.etiqueta, q: sp.q, noleidos: sp.noleidos };
+  const base = { carpeta: folder === "inbox" ? undefined : folder, tab: tab === "primary" ? undefined : tab, cuenta: sp.cuenta, etiqueta: sp.etiqueta, q: sp.q, ...filters };
   const enc = (s: Record<string, string>[]) => (s.length ? Buffer.from(JSON.stringify(s)).toString("base64url") : undefined);
   const self = mailHref({ ...base, pag: enc(stack) });
   const next = Object.keys(page.cursors).length ? mailHref({ ...base, pag: enc([...stack, page.cursors]) }) : undefined;
   const prev = stack.length ? mailHref({ ...base, pag: enc(stack.slice(0, -1)) }) : undefined;
   const label = sp.etiqueta ? counts.labels.find((l) => l.id === sp.etiqueta)?.name : undefined;
-  const title = searching ? `Resultados de «${sp.q}»` : label ?? (folder === "inbox" ? null : FOLDER_META[folder].label);
+  const title = searching && !sp.q ? "Resultados filtrados" : searching ? `Resultados de «${sp.q}»` : label ?? (folder === "inbox" ? null : FOLDER_META[folder].label);
 
   return (
-    <MailShell accounts={all} counts={counts} current={folder} cuenta={sp.cuenta} etiqueta={sp.etiqueta} q={sp.q}>
+    <MailShell accounts={all} counts={counts} current={folder} cuenta={sp.cuenta} etiqueta={sp.etiqueta} q={sp.q} filters={filters}>
       {page.errors.length > 0 && (
         <div className="mb-3 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           {page.errors.map((e) => (
@@ -83,8 +85,8 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
           ))}
         </div>
       )}
-      {title && <h1 className="mb-3 text-lg font-semibold">{title}</h1>}
-      {folder === "inbox" && !searching && !sp.etiqueta && <CategoryTabs current={tab} counts={counts} cuenta={sp.cuenta} />}
+      {title && <h1 className="mb-3 text-lg font-semibold [overflow-wrap:anywhere]">{title}</h1>}
+      {folder === "inbox" && !searching && !sp.etiqueta && <div className={selected ? "hidden xl:block" : ""}><CategoryTabs current={tab} counts={counts} cuenta={sp.cuenta} /></div>}
       <div className={selected ? "grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(19rem,38%)_minmax(0,1fr)]" : ""}>
       <div className={selected ? "hidden min-w-0 xl:block xl:max-h-[70dvh] xl:overflow-y-auto" : ""}>
       <MailTable

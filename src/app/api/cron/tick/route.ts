@@ -1,3 +1,4 @@
+import { deliverDue } from "@/lib/mail/outbox";
 import { NextResponse, type NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { safeEqual } from "@/lib/crypto";
@@ -35,6 +36,7 @@ async function run(req: NextRequest) {
   };
   await step("monitors", () => runDueMonitors());
   if (minute % 10 === 0) await step("domains", () => checkStaleDomains());
+  await step("mail", deliverDue);
   await step("billing", () => billingTick(minute));
   await step("webhooks", () => retryWebhooks());
   if (minute === 7) await step("prune", () => pruneChecks());

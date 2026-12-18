@@ -1,3 +1,4 @@
+import { imapFilters } from "./search";
 import { imapThread } from "./threads";
 import "server-only";
 import { ImapFlow, type FetchMessageObject, type ListResponse } from "imapflow";
@@ -76,7 +77,7 @@ export function imapProvider(account: MailAccount): MailProvider {
   }
 
   return {
-    async list({ folder, category, unreadOnly, query, cursor, limit }): Promise<ListResult> {
+    async list({ folder, category, unreadOnly, query, filters, cursor, limit }): Promise<ListResult> {
       if (folder === "snoozed") return { messages: [], cursor: null, total: 0 };
       const c = await connect();
       const box = await folderPath(folder);
@@ -84,7 +85,7 @@ export function imapProvider(account: MailAccount): MailProvider {
       const wanted = folder === "inbox" ? category : CAT_FOLDER[folder];
       const lock = await c.getMailboxLock(box);
       try {
-        const criteria: Record<string, unknown> = {};
+        const criteria: Record<string, unknown> = imapFilters(filters);
         if (unreadOnly) criteria.seen = false;
         if (folder === "starred" || folder === "important") criteria.flagged = true;
         if (query) criteria.or = [{ subject: query }, { from: query }, { to: query }, { body: query }];

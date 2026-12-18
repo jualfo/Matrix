@@ -10,6 +10,13 @@ export const PERMISSIONS = {
   "activity.view": ["owner", "admin", "editor", "viewer"],
   "settings.workspace": ["owner", "admin"],
   "users.manage": ["owner"],
+  "infra.view": ["owner", "admin", "editor"],
+  "infra.manage": ["owner", "admin"],
+  "infra.terminal": ["owner", "admin"],
+  "github.use": ["owner", "admin", "editor"],
+  "billing.view": ["owner", "admin"],
+  "billing.manage": ["owner", "admin"],
+  "billing.ecf": ["owner"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

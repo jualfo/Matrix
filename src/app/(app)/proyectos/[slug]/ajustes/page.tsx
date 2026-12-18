@@ -1,4 +1,5 @@
 import { getProjectBySlug } from "@/lib/queries";
+import { clientList } from "@/lib/billing/queries";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/auth/permissions";
 import { deleteProject } from "@/lib/actions/projects";
@@ -10,6 +11,7 @@ import { ProjectForm } from "@/components/projects/project-form";
 export default async function ProjectSettings({ params }: { params: Promise<{ slug: string }> }) {
   const { user } = await requireUser();
   const p = await getProjectBySlug((await params).slug);
+  const clients = (await clientList()).map((c) => ({ id: c.id, name: c.name }));
   return (
     <div className="grid max-w-3xl gap-4">
       <Card>
@@ -17,7 +19,7 @@ export default async function ProjectSettings({ params }: { params: Promise<{ sl
           <CardTitle>Datos del proyecto</CardTitle>
         </CardHeader>
         <CardContent>
-          <ProjectForm project={p} />
+          <ProjectForm project={p} clients={clients} />
         </CardContent>
       </Card>
       {can(user.role, "projects.delete") && (

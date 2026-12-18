@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
-import { ChevronLeft, PanelLeft, Search } from "lucide-react";
+import { Bell, ChevronLeft, PanelLeft, Search } from "lucide-react";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
 import { cn } from "@/lib/utils";
@@ -14,10 +14,11 @@ import { UserMenu } from "./user-menu";
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
   projects: PaletteProject[];
+  alerts?: number;
   children: React.ReactNode;
 };
 
-export function AppShell({ user, projects, children }: Props) {
+export function AppShell({ user, projects, alerts = 0, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -137,6 +138,14 @@ export function AppShell({ user, projects, children }: Props) {
               Buscar o ejecutar un comando…
               <Kbd className="ml-auto">⌘K</Kbd>
             </button>
+            <Link href="/infra/alertas" className="relative ml-auto rounded-md p-1.5 text-muted-foreground hover:bg-accent" aria-label={`${alerts} alertas sin leer`}>
+              <Bell className="size-4" />
+              {alerts > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-medium text-white">
+                  {alerts > 99 ? "99+" : alerts}
+                </span>
+              )}
+            </Link>
           </header>
           <main className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl px-6 py-6">{children}</div>

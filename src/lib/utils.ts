@@ -53,3 +53,8 @@ export function daysUntil(date: string | null, now: Date = new Date()): number |
   if (!date) return null;
   return Math.ceil((new Date(date + "T23:59:59").getTime() - now.getTime()) / 86400000);
 }
+
+/** Días enteros desde ahora hasta una fecha (negativo si ya pasó). */
+export function daysLeft(date: Date, now: Date = new Date()): number {
+  return Math.floor((date.getTime() - now.getTime()) / 86400000);
+}

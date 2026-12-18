@@ -10,6 +10,8 @@ import {
   double,
   json,
   mysqlEnum,
+  mediumtext,
+  decimal,
   primaryKey,
   index,
   uniqueIndex,
@@ -160,6 +162,8 @@ export const projects = mysqlTable(
     key: varchar("key", { length: 8 }).notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     client: varchar("client", { length: 120 }),
+    /** Cliente de facturación (Fase 2): une facturas, correos y contactos al proyecto. */
+    clientId: varchar("client_id", { length: 26 }),
     description: text("description"),
     color: varchar("color", { length: 16 }).notNull().default("#22c55e"),
     status: mysqlEnum("status", PROJECT_STATUSES).notNull().default("active"),
@@ -219,9 +223,354 @@ export const milestones = mysqlTable(
   (t) => [index("milestones_project_idx").on(t.projectId)],
 );
 
+// ═══════════════════════════ FASE 2 ═══════════════════════════════
+
+// ─── Integraciones (tokens OAuth cifrados) ────────────────────────
+export const integrations = mysqlTable(
+  "integrations",
+  {
+    id: id().primaryKey(),
+    userId: id("user_id").notNull(),
+    provider: mysqlEnum("provider", ["google", "github"]).notNull(),
+    account: varchar("account", { length: 255 }).notNull(),
+    scopes: text("scopes").notNull(),
+    accessToken: text("access_token").notNull(),
+    refreshToken: text("refresh_token"),
+    expiresAt: datetime("expires_at", { mode: "date" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("integrations_user_provider_account_uq").on(t.userId, t.provider, t.account)],
+);
+
+// ─── Equipo ───────────────────────────────────────────────────────
+export const invitations = mysqlTable(
+  "invitations",
+  {
+    id: id().primaryKey(),
+    email: varchar("email", { length: 255 }).notNull(),
+    role: mysqlEnum("role", ROLES).notNull().default("viewer"),
+    invitedBy: id("invited_by").notNull(),
+    acceptedAt: datetime("accepted_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("invitations_email_uq").on(t.email)],
+);
+
+export const projectMembers = mysqlTable(
+  "project_members",
+  {
+    projectId: id("project_id").notNull(),
+    userId: id("user_id").notNull(),
+    role: varchar("role", { length: 60 }).notNull().default("Colaborador"),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
+);
+
+// ─── Correo ───────────────────────────────────────────────────────
+export const mailAccounts = mysqlTable("mail_accounts", {
+  id: id().primaryKey(),
+  ownerId: id("owner_id").notNull(),
+  kind: mysqlEnum("kind", ["gmail", "imap"]).notNull(),
+  label: varchar("label", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull(),
+  color: varchar("color", { length: 16 }).notNull().default("#3b82f6"),
+  integrationId: varchar("integration_id", { length: 26 }),
+  imapHost: varchar("imap_host", { length: 160 }),
+  imapPort: int("imap_port"),
+  smtpHost: varchar("smtp_host", { length: 160 }),
+  smtpPort: int("smtp_port"),
+  username: varchar("username", { length: 255 }),
+  /** Contraseña IMAP/SMTP cifrada. */
+  password: text("password"),
+  signature: text("signature"),
+  isDefault: boolean("is_default").notNull().default(false),
+  lastError: varchar("last_error", { length: 300 }),
+  createdAt: createdAt(),
+});
+
+// ─── Calendario ───────────────────────────────────────────────────
+export const events = mysqlTable(
+  "events",
+  {
+    id: id().primaryKey(),
+    ownerId: id("owner_id").notNull(),
+    projectId: varchar("project_id", { length: 26 }),
+    title: varchar("title", { length: 200 }).notNull(),
+    startsAt: datetime("starts_at", { mode: "date" }).notNull(),
+    endsAt: datetime("ends_at", { mode: "date" }).notNull(),
+    allDay: boolean("all_day").notNull().default(false),
+    location: varchar("location", { length: 255 }),
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("events_range_idx").on(t.startsAt)],
+);
+
+// ─── Infraestructura ──────────────────────────────────────────────
+export const servers = mysqlTable("servers", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  provider: varchar("provider", { length: 80 }),
+  host: varchar("host", { length: 255 }).notNull(),
+  port: int("port").notNull().default(22),
+  username: varchar("username", { length: 80 }).notNull().default("root"),
+  authMethod: mysqlEnum("auth_method", ["password", "key"]).notNull().default("key"),
+  /** Credencial (contraseña o llave privada) en el Vault. */
+  vaultItemId: varchar("vault_item_id", { length: 26 }),
+  os: varchar("os", { length: 80 }),
+  panelUrl: varchar("panel_url", { length: 300 }),
+  /** Huella SHA-256 de la llave del host (se fija en la primera conexión). */
+  hostFingerprint: varchar("host_fingerprint", { length: 120 }),
+  notes: text("notes"),
+  tags: json("tags").$type<string[]>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const domains = mysqlTable(
+  "domains",
+  {
+    id: id().primaryKey(),
+    name: varchar("name", { length: 253 }).notNull(),
+    registrar: varchar("registrar", { length: 80 }),
+    expiresAt: date("expires_at", { mode: "string" }),
+    projectId: varchar("project_id", { length: 26 }),
+    serverId: varchar("server_id", { length: 26 }),
+    notes: text("notes"),
+    sslIssuer: varchar("ssl_issuer", { length: 160 }),
+    sslExpiresAt: datetime("ssl_expires_at", { mode: "date" }),
+    sslError: varchar("ssl_error", { length: 300 }),
+    dnsSnapshot: json("dns_snapshot").$type<Record<string, string[]>>(),
+    lastCheckAt: datetime("last_check_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("domains_name_uq").on(t.name)],
+);
+
+export const MONITOR_KINDS = ["http", "tcp", "ssl"] as const;
+export const monitors = mysqlTable("monitors", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  kind: mysqlEnum("kind", MONITOR_KINDS).notNull().default("http"),
+  /** URL (http), host:puerto (tcp) o dominio (ssl). */
+  target: varchar("target", { length: 500 }).notNull(),
+  intervalSec: int("interval_sec").notNull().default(300),
+  expectStatus: int("expect_status"),
+  keyword: varchar("keyword", { length: 120 }),
+  projectId: varchar("project_id", { length: 26 }),
+  serverId: varchar("server_id", { length: 26 }),
+  enabled: boolean("enabled").notNull().default(true),
+  status: mysqlEnum("status", ["up", "down", "unknown"]).notNull().default("unknown"),
+  consecutiveFailures: int("consecutive_failures").notNull().default(0),
+  lastCheckAt: datetime("last_check_at", { mode: "date" }),
+  lastLatencyMs: int("last_latency_ms"),
+  lastError: varchar("last_error", { length: 300 }),
+  createdAt: createdAt(),
+});
+
+export const monitorChecks = mysqlTable(
+  "monitor_checks",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    monitorId: id("monitor_id").notNull(),
+    ok: boolean("ok").notNull(),
+    statusCode: int("status_code"),
+    latencyMs: int("latency_ms"),
+    error: varchar("error", { length: 300 }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("checks_monitor_idx").on(t.monitorId, t.createdAt)],
+);
+
+export const alerts = mysqlTable(
+  "alerts",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    severity: mysqlEnum("severity", ["info", "warning", "critical"]).notNull().default("info"),
+    title: varchar("title", { length: 200 }).notNull(),
+    body: text("body"),
+    href: varchar("href", { length: 300 }),
+    /** Evita repetir la misma alerta (p. ej. "monitor:<id>:down"). */
+    dedupeKey: varchar("dedupe_key", { length: 160 }),
+    readAt: datetime("read_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("alerts_created_idx").on(t.createdAt), index("alerts_dedupe_idx").on(t.dedupeKey)],
+);
+
+export const terminalSessions = mysqlTable(
+  "terminal_sessions",
+  {
+    id: id().primaryKey(),
+    userId: id("user_id").notNull(),
+    serverId: id("server_id").notNull(),
+    /** SHA-256 del ticket de un solo uso que abre el WebSocket. */
+    ticketHash: varchar("ticket_hash", { length: 64 }).notNull(),
+    ticketExpiresAt: datetime("ticket_expires_at", { mode: "date" }).notNull(),
+    ip: varchar("ip", { length: 64 }),
+    startedAt: datetime("started_at", { mode: "date" }),
+    endedAt: datetime("ended_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("terminal_ticket_uq").on(t.ticketHash), index("terminal_server_idx").on(t.serverId)],
+);
+
+export const terminalCommands = mysqlTable(
+  "terminal_commands",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    sessionId: id("session_id").notNull(),
+    command: text("command").notNull(),
+    blocked: boolean("blocked").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("terminal_cmd_session_idx").on(t.sessionId)],
+);
+
+// ─── Facturación ──────────────────────────────────────────────────
+const money = (name: string) => decimal(name, { precision: 14, scale: 2, mode: "number" }).notNull().default(0);
+
+export const clients = mysqlTable("clients", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 150 }).notNull(),
+  /** RNC (9 dígitos) o cédula (11 dígitos). */
+  rnc: varchar("rnc", { length: 11 }),
+  kind: mysqlEnum("kind", ["company", "person", "foreign", "government"]).notNull().default("company"),
+  email: varchar("email", { length: 255 }),
+  ccEmails: varchar("cc_emails", { length: 500 }),
+  phone: varchar("phone", { length: 40 }),
+  address: varchar("address", { length: 255 }),
+  contactName: varchar("contact_name", { length: 120 }),
+  currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+  /** El cliente retiene ITBIS/ISR al pagar (agente de retención). */
+  withholds: boolean("withholds").notNull().default(false),
+  notes: text("notes"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const ECF_TYPES = ["31", "32", "33", "34", "41", "43", "44", "45", "46", "47"] as const;
+export type EcfType = (typeof ECF_TYPES)[number];
+
+export const ecfSequences = mysqlTable(
+  "ecf_sequences",
+  {
+    id: id().primaryKey(),
+    type: mysqlEnum("type", ECF_TYPES).notNull(),
+    nextNumber: bigint("next_number", { mode: "number" }).notNull(),
+    endNumber: bigint("end_number", { mode: "number" }).notNull(),
+    /** FechaVencimientoSecuencia. */
+    expiresAt: date("expires_at", { mode: "string" }).notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ecf_seq_type_idx").on(t.type, t.active)],
+);
+
+export const INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+export const ECF_STATUSES = ["none", "pending", "sent", "accepted", "conditional", "rejected", "error"] as const;
+export type EcfStatus = (typeof ECF_STATUSES)[number];
+
+export const invoices = mysqlTable(
+  "invoices",
+  {
+    id: id().primaryKey(),
+    number: int("number").notNull(),
+    kind: mysqlEnum("kind", ["invoice", "quote"]).notNull().default("invoice"),
+    clientId: id("client_id").notNull(),
+    projectId: varchar("project_id", { length: 26 }),
+    status: mysqlEnum("status", INVOICE_STATUSES).notNull().default("draft"),
+    issueDate: date("issue_date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }),
+    currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+    exchangeRate: decimal("exchange_rate", { precision: 10, scale: 4, mode: "number" }).notNull().default(1),
+    subtotal: money("subtotal"),
+    discountTotal: money("discount_total"),
+    itbisTotal: money("itbis_total"),
+    itbisWithheld: money("itbis_withheld"),
+    isrWithheld: money("isr_withheld"),
+    total: money("total"),
+    amountPaid: money("amount_paid"),
+    notes: text("notes"),
+    terms: text("terms"),
+    paymentInfo: text("payment_info"),
+    reminders: boolean("reminders").notNull().default(true),
+    lastReminderAt: datetime("last_reminder_at", { mode: "date" }),
+    sentAt: datetime("sent_at", { mode: "date" }),
+    // e-CF
+    ecfType: mysqlEnum("ecf_type", ECF_TYPES),
+    encf: varchar("encf", { length: 13 }),
+    ecfStatus: mysqlEnum("ecf_status", ECF_STATUSES).notNull().default("none"),
+    trackId: varchar("track_id", { length: 80 }),
+    ecfMessages: json("ecf_messages").$type<{ codigo?: number | string; valor: string }[]>(),
+    securityCode: varchar("security_code", { length: 6 }),
+    signedAt: varchar("signed_at", { length: 19 }),
+    sequenceExpiresAt: date("sequence_expires_at", { mode: "string" }),
+    signedXml: mediumtext("signed_xml"),
+    qrUrl: varchar("qr_url", { length: 600 }),
+    /** Notas de crédito/débito: factura que modifican y motivo. */
+    referenceId: varchar("reference_id", { length: 26 }),
+    modificationCode: varchar("modification_code", { length: 1 }),
+    modificationReason: varchar("modification_reason", { length: 90 }),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("invoices_kind_number_uq").on(t.kind, t.number),
+    uniqueIndex("invoices_encf_uq").on(t.encf),
+    index("invoices_client_idx").on(t.clientId),
+    index("invoices_project_idx").on(t.projectId),
+  ],
+);
+
+export const invoiceLines = mysqlTable(
+  "invoice_lines",
+  {
+    id: id().primaryKey(),
+    invoiceId: id("invoice_id").notNull(),
+    position: int("position").notNull(),
+    description: varchar("description", { length: 500 }).notNull(),
+    kind: mysqlEnum("kind", ["service", "good"]).notNull().default("service"),
+    quantity: decimal("quantity", { precision: 12, scale: 2, mode: "number" }).notNull().default(1),
+    unitPrice: money("unit_price"),
+    discount: money("discount"),
+    /** 18, 16 o 0 (exento). */
+    itbisRate: int("itbis_rate").notNull().default(18),
+  },
+  (t) => [index("lines_invoice_idx").on(t.invoiceId)],
+);
+
+export const payments = mysqlTable(
+  "payments",
+  {
+    id: id().primaryKey(),
+    invoiceId: id("invoice_id").notNull(),
+    amount: money("amount"),
+    paidOn: date("paid_on", { mode: "string" }).notNull(),
+    method: varchar("method", { length: 40 }).notNull().default("transferencia"),
+    reference: varchar("reference", { length: 120 }),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("payments_invoice_idx").on(t.invoiceId)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
 export type VaultItem = typeof vaultItems.$inferSelect;
 export type Activity = typeof activityLog.$inferSelect;
+export type Integration = typeof integrations.$inferSelect;
+export type MailAccount = typeof mailAccounts.$inferSelect;
+export type Server = typeof servers.$inferSelect;
+export type Domain = typeof domains.$inferSelect;
+export type Monitor = typeof monitors.$inferSelect;
+export type Client = typeof clients.$inferSelect;
+export type Invoice = typeof invoices.$inferSelect;
+export type InvoiceLine = typeof invoiceLines.$inferSelect;
+export type CalendarEvent = typeof events.$inferSelect;

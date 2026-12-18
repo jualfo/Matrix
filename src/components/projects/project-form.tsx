@@ -9,7 +9,7 @@ export const PROJECT_COLORS = ["#22c55e", "#3b82f6", "#a855f7", "#f97316", "#ef4
 
 export const STATUS_LABELS = { active: "Activo", paused: "En pausa", done: "Terminado", archived: "Archivado" } as const;
 
-export function ProjectForm({ project }: { project?: Project }) {
+export function ProjectForm({ project, clients = [] }: { project?: Project; clients?: { id: string; name: string }[] }) {
   const [state, action] = useActionState(project ? updateProject : createProject, undefined);
   const fe = state?.fieldErrors ?? {};
   return (
@@ -20,8 +20,22 @@ export function ProjectForm({ project }: { project?: Project }) {
           <Input name="name" defaultValue={project?.name} required autoFocus={!project} placeholder="Tienda La Ibérica" />
           {fe.name && <p className="text-xs text-destructive">{fe.name}</p>}
         </Field>
-        <Field label="Cliente">
-          <Input name="client" defaultValue={project?.client ?? ""} placeholder="Opcional" />
+        <Field label="Cliente" hint={clients.length ? "Elige uno de Facturación para unir facturas y correos" : undefined}>
+          {clients.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Select name="clientId" defaultValue={project?.clientId ?? ""}>
+                <option value="">—</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              <Input name="client" defaultValue={project?.client ?? ""} placeholder="o escríbelo" />
+            </div>
+          ) : (
+            <Input name="client" defaultValue={project?.client ?? ""} placeholder="Opcional" />
+          )}
         </Field>
       </div>
       <Field label="Descripción">

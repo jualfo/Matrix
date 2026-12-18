@@ -29,9 +29,17 @@ const projectInput = z.object({
     .optional()
     .transform((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)),
   repo: optional(160),
+  clientId: optional(26),
   domain: optional(160),
   server: optional(120),
 });
+
+/** Si se eligió un cliente de facturación y no hay texto de cliente, usa su nombre. */
+async function withClientName<T extends { clientId: string | null; client: string | null }>(input: T): Promise<T> {
+  if (!input.clientId || input.client) return input;
+  const [c] = await db().select({ name: schema.clients.name }).from(schema.clients).where(eq(schema.clients.id, input.clientId)).limit(1);
+  return { ...input, client: c?.name ?? null };
+}
 
 async function uniqueSlugAndKey(name: string) {
   const d = db();
@@ -50,7 +58,7 @@ export async function createProject(_prev: ActionState, form: FormData): Promise
   let slug: string;
   try {
     const { user } = await authorize("projects.edit");
-    const input = projectInput.parse(Object.fromEntries(form));
+    const input = await withClientName(projectInput.parse(Object.fromEntries(form)));
     const ids = await uniqueSlugAndKey(input.name);
     slug = ids.slug;
     const id = newId();
@@ -76,7 +84,7 @@ export async function updateProject(_prev: ActionState, form: FormData): Promise
   try {
     const { user } = await authorize("projects.edit");
     const id = z.string().parse(form.get("id"));
-    const input = projectInput.extend({ status: z.enum(PROJECT_STATUSES) }).parse(Object.fromEntries(form));
+    const input = await withClientName(projectInput.extend({ status: z.enum(PROJECT_STATUSES) }).parse(Object.fromEntries(form)));
     await db().update(schema.projects).set(input).where(eq(schema.projects.id, id));
     await recordActivity({
       actorId: user.id,

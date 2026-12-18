@@ -1,0 +1,74 @@
+"use client";
+import { useActionState } from "react";
+import { saveClient } from "@/lib/actions/billing";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { SubmitButton } from "@/components/ui/submit";
+import type { Client } from "@/db/schema";
+
+export function ClientForm({ client }: { client?: Client }) {
+  const [state, action] = useActionState(saveClient, undefined);
+  const fe = state?.fieldErrors ?? {};
+  return (
+    <form action={action} className="grid gap-4">
+      {client && <input type="hidden" name="id" value={client.id} />}
+      <div className="grid gap-4 sm:grid-cols-[1fr_12rem_10rem]">
+        <Field label="Nombre o razón social">
+          <Input name="name" defaultValue={client?.name} required />
+          {fe.name && <p className="text-xs text-destructive">{fe.name}</p>}
+        </Field>
+        <Field label="RNC o cédula">
+          <Input name="rnc" defaultValue={client?.rnc ?? ""} inputMode="numeric" placeholder="101000000" />
+          {fe.rnc && <p className="text-xs text-destructive">{fe.rnc}</p>}
+        </Field>
+        <Field label="Tipo">
+          <Select name="kind" defaultValue={client?.kind ?? "company"}>
+            <option value="company">Empresa</option>
+            <option value="person">Persona</option>
+            <option value="government">Gobierno</option>
+            <option value="foreign">Extranjero</option>
+          </Select>
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Correo de facturación">
+          <Input name="email" type="email" defaultValue={client?.email ?? ""} />
+          {fe.email && <p className="text-xs text-destructive">{fe.email}</p>}
+        </Field>
+        <Field label="Copias (CC)" hint="Separadas por comas">
+          <Input name="ccEmails" defaultValue={client?.ccEmails ?? ""} />
+        </Field>
+        <Field label="Teléfono">
+          <Input name="phone" defaultValue={client?.phone ?? ""} />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-[1fr_14rem_8rem]">
+        <Field label="Dirección">
+          <Input name="address" defaultValue={client?.address ?? ""} />
+        </Field>
+        <Field label="Contacto">
+          <Input name="contactName" defaultValue={client?.contactName ?? ""} />
+        </Field>
+        <Field label="Moneda">
+          <Select name="currency" defaultValue={client?.currency ?? "DOP"}>
+            <option value="DOP">DOP</option>
+            <option value="USD">USD</option>
+          </Select>
+        </Field>
+      </div>
+      <label className="flex items-start gap-2 text-[13px]">
+        <input type="checkbox" name="withholds" defaultChecked={client?.withholds ?? false} className="mt-1" />
+        <span>
+          Es agente de retención
+          <span className="block text-xs text-muted-foreground">Empresas y Estado que retienen ITBIS e ISR al pagarte. Matrix calcula lo retenido y lo que recibirás.</span>
+        </span>
+      </label>
+      <Field label="Notas">
+        <Textarea name="notes" defaultValue={client?.notes ?? ""} rows={2} />
+      </Field>
+      {state?.error && <p className="text-xs text-destructive">{state.error}</p>}
+      <div className="flex justify-end">
+        <SubmitButton>{client ? "Guardar" : "Crear cliente"}</SubmitButton>
+      </div>
+    </form>
+  );
+}

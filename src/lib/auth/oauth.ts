@@ -43,7 +43,9 @@ export class LoginError extends Error {
 export async function upsertUserFromProfile(p: OAuthProfile) {
   const email = p.email.trim().toLowerCase();
   if (!p.emailVerified) throw new LoginError("unverified");
-  if (!allowedEmails().includes(email)) {
+  const d = db();
+  const [invite] = await d.select().from(schema.invitations).where(eq(schema.invitations.email, email)).limit(1);
+  if (!allowedEmails().includes(email) && !invite) {
     await recordActivity({
       actorId: null,
       verb: "login.denied",
@@ -53,7 +55,6 @@ export async function upsertUserFromProfile(p: OAuthProfile) {
     throw new LoginError("not_allowed");
   }
 
-  const d = db();
   const linked = await d
     .select()
     .from(schema.oauthAccounts)
@@ -73,8 +74,9 @@ export async function upsertUserFromProfile(p: OAuthProfile) {
         email,
         name: p.name || email.split("@")[0],
         image: p.image,
-        role: anyUser.length === 0 ? "owner" : "viewer",
+        role: anyUser.length === 0 ? "owner" : (invite?.role ?? "viewer"),
       });
+      if (invite) await d.update(schema.invitations).set({ acceptedAt: new Date() }).where(eq(schema.invitations.id, invite.id));
       await recordActivity({
         actorId: userId,
         verb: "user.created",

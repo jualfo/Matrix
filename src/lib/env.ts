@@ -14,6 +14,11 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GITHUB_CLIENT_ID: z.string().optional(),
   GITHUB_CLIENT_SECRET: z.string().optional(),
+  /** Fase 2 */
+  CRON_SECRET: z.string().min(24, "CRON_SECRET debe tener al menos 24 caracteres").optional(),
+  TERMINAL_WS_URL: z.string().optional(),
+  ALERT_EMAIL: z.string().email().optional(),
+  ALERT_WEBHOOK_URL: z.string().url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 

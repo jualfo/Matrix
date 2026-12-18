@@ -3,7 +3,22 @@
 Centro de control personal de Julio: proyectos, infraestructura, finanzas, correo e IA en un solo sistema.
 La parte funcional se construye aquí; el diseño final se hará con los componentes de **Arc** ([uiarc.dev](https://uiarc.dev)).
 
-## Estado: Fase 1 — Fundación
+## Estado: Fase 2 — Operación diaria
+
+| Módulo | Qué hace |
+| --- | --- |
+| Correo | Bandeja unificada de varias cuentas: Gmail (API) y correos de dominio (IMAP/SMTP: Hostinger, cPanel, CyberPanel…). Leer, buscar, responder, reenviar, adjuntos, archivar, papelera, destacados, firmas y cuenta predeterminada. El HTML se muestra aislado y las imágenes remotas se bloquean hasta que las permites |
+| Calendario | Semana, mes y agenda con tu Google Calendar, eventos propios de Matrix, tareas con fecha, hitos y fechas de cobro |
+| Infraestructura | Servidores (credencial en el Vault), terminal SSH en pestañas, dominios con DNS/SPF/DMARC, SSL y vencimiento, monitores HTTP/TCP/SSL con historial y alertas |
+| Terminal | Servicio aparte (`terminal/server.mjs`, ssh2 + WebSocket). Ticket de un solo uso con 2FA reciente, sesión registrada, comandos guardados, confirmación ante comandos peligrosos, huella del host fijada en la primera conexión, cierre por inactividad |
+| GitHub | Repos, PRs, issues, Actions (ejecutar y repetir workflows), commits, releases y changelog; vincular repos a proyectos |
+| Facturación | Invoice Studio (facturas y cotizaciones), clientes, ITBIS 18/16/exento, retenciones de ITBIS e ISR, DOP/USD, cobros, recordatorios, envío por correo con PDF y XML, notas de crédito |
+| e-CF (DGII) | Emisión electrónica E31, E32, E33, E34, E44 y E45: secuencias e-NCF, XML, firma con tu certificado .p12, autenticación por semilla, envío, consulta de estado, resumen RFCE para consumo < RD$250 000, QR y código de seguridad |
+| Equipo | Directorio, roles, invitaciones y miembros por proyecto |
+| Proyectos | Las pestañas Facturación, GitHub, Correos, Calendario, Dominios y servidores y Equipo ya muestran los datos de cada proyecto |
+| Alertas | Campana en Matrix + correo al Owner + webhook opcional |
+
+## Fase 1 — Fundación
 
 | Área | Qué hace |
 | --- | --- |
@@ -83,6 +98,56 @@ Matrix se instala como app: en Android/Chrome, menú › **Instalar app**; en iP
 `src/app/manifest.ts` define nombre, iconos (`public/icons`) y accesos directos; `public/sw.js` guarda solo archivos estáticos
 y muestra `public/offline.html` sin conexión. Por seguridad, las páginas y los datos nunca se guardan en el dispositivo.
 Al cambiar `sw.js`, sube `VERSION` para que los dispositivos tomen la nueva versión.
+
+## Configuración de la Fase 2
+
+### Google (Gmail y Calendar)
+1. En Google Cloud Console activa **Gmail API** y **Google Calendar API** en el mismo proyecto del login.
+2. Pantalla de consentimiento › añade los scopes `gmail.modify`, `gmail.send`, `calendar.events` y `calendar.readonly`.
+3. Mientras la app esté en modo «Testing», Google caduca los permisos cada 7 días. Para uso personal pásala a «In production» (verás un aviso de app no verificada al conectar; es normal porque la app es tuya).
+4. En Matrix: **Correo › Cuentas › Conectar Gmail**. Repite con cada cuenta de Gmail.
+
+### Correos de dominio
+**Correo › Cuentas › Correo de dominio**. Hostinger: `imap.hostinger.com:993` y `smtp.hostinger.com:465`. cPanel/CyberPanel: `mail.tudominio.com` con los mismos puertos. Matrix prueba la conexión antes de guardar.
+
+### GitHub
+La OAuth App ya sirve: al entrar con GitHub se piden también `repo`, `workflow` y `read:org`. Si entras con Google, usa **GitHub › Conectar GitHub**.
+
+### Cron (cada minuto)
+```bash
+crontab -e
+* * * * * curl -fsS -m 55 -H "Authorization: Bearer TU_CRON_SECRET" http://127.0.0.1:3100/api/cron/tick > /dev/null
+```
+Revisa monitores, DNS y SSL de los dominios, el estado de los e-CF en la DGII y, a las 9:00, las facturas vencidas y los recordatorios.
+
+### Terminal (WebSocket)
+`pm2 start ecosystem.config.cjs` arranca `matrix` (3100) y `matrix-terminal` (3101). En el vHost de OpenLiteSpeed añade, **antes** del `context /`:
+```
+extprocessor matrixterm {
+  type                    proxy
+  address                 127.0.0.1:3101
+  maxConns                50
+  initTimeout             60
+  retryTimeout            0
+  respBuffer              0
+}
+context /terminal {
+  type                    proxy
+  handler                 matrixterm
+  addDefaultCharset       off
+}
+```
+y en `.env`: `TERMINAL_WS_URL=wss://tu-dominio/terminal`. El servicio solo acepta conexiones cuyo `Origin` sea `APP_URL`.
+La guardia de comandos peligrosos es una red de seguridad (sigue lo que escribes), no un control absoluto: el autocompletado del shell puede esquivarla.
+
+### Facturación electrónica (e-CF)
+1. **Facturación › e-CF y DGII**: datos del emisor tal como aparecen en la DGII.
+2. Sube tu certificado digital `.p12` (DigiFirma u otra entidad autorizada) y su contraseña. Se guardan cifrados.
+3. Registra las secuencias e-NCF autorizadas en la Oficina Virtual.
+4. Empieza en **TesteCF**, haz el set de pruebas de la DGII en **CerteCF** y, cuando te autoricen, cambia a **eCF** (producción).
+5. Al emitir, Matrix asigna el e-NCF, firma el XML, lo envía y consulta el estado. Una factura emitida no se edita: se corrige con nota de crédito (E34).
+
+> La integración usa la librería abierta [`dgii-ecf`](https://www.npmjs.com/package/dgii-ecf) para la firma y los servicios de la DGII. Antes de producción valida cada tipo de comprobante en el ambiente de certificación: la DGII rechaza un e-CF con datos fuera de formato y aun así consume el e-NCF.
 
 ## Scripts
 

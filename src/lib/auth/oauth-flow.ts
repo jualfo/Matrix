@@ -10,17 +10,27 @@ const COOKIE_OPTS = () => ({
   maxAge: 60 * 10,
 });
 
-export async function saveOAuthState(provider: string, state: string, verifier?: string) {
+export type OAuthIntent = { mode: "login" | "connect"; back?: string };
+
+export async function saveOAuthState(provider: string, state: string, verifier?: string, intent: OAuthIntent = { mode: "login" }) {
   const c = await cookies();
   c.set(`oauth_${provider}_state`, state, COOKIE_OPTS());
   if (verifier) c.set(`oauth_${provider}_verifier`, verifier, COOKIE_OPTS());
+  c.set(`oauth_${provider}_intent`, JSON.stringify(intent), COOKIE_OPTS());
 }
 
 export async function takeOAuthState(provider: string) {
   const c = await cookies();
   const state = c.get(`oauth_${provider}_state`)?.value ?? null;
   const verifier = c.get(`oauth_${provider}_verifier`)?.value ?? null;
+  let intent: OAuthIntent = { mode: "login" };
+  try {
+    const raw = c.get(`oauth_${provider}_intent`)?.value;
+    if (raw) intent = JSON.parse(raw);
+  } catch {}
+  if (intent.back && (!intent.back.startsWith("/") || intent.back.startsWith("//"))) intent.back = "/";
   c.delete(`oauth_${provider}_state`);
   c.delete(`oauth_${provider}_verifier`);
-  return { state, verifier };
+  c.delete(`oauth_${provider}_intent`);
+  return { state, verifier, intent };
 }

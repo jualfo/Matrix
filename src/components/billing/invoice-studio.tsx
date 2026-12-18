@@ -204,29 +204,42 @@ export function InvoiceStudio({
               <div key={i} className="grid grid-cols-2 gap-2 rounded-lg border border-border p-2 @4xl:grid-cols-[1rem_1fr_6rem_4.5rem_7rem_6rem_6rem_7rem_2rem] @4xl:items-center @4xl:border-0 @4xl:p-0">
                 <GripVertical className="hidden size-4 text-muted-foreground @4xl:block" />
                 <Input className="col-span-2 @4xl:col-span-1" value={l.description} placeholder="Desarrollo web — diciembre" onChange={(e) => setLine(i, { description: e.target.value })} />
-                <Select value={l.kind} onChange={(e) => setLine(i, { kind: e.target.value as LineInput["kind"] })}>
-                  <option value="service">Servicio</option>
-                  <option value="good">Bien</option>
-                </Select>
-                <Input type="number" step="0.01" min="0" className="text-right" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value as unknown as number })} />
-                <Input type="number" step="0.01" min="0" className="text-right" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value as unknown as number })} />
-                <Input type="number" step="0.01" min="0" className="text-right" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value as unknown as number })} />
-                <Select value={l.itbisRate} onChange={(e) => setLine(i, { itbisRate: Number(e.target.value) })}>
-                  <option value={18}>18%</option>
-                  <option value={16}>16%</option>
-                  <option value={0}>Exento</option>
-                </Select>
-                <span className="text-right text-[13px] tabular-nums">{money(totals.perLine[i]?.amount ?? 0)}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Quitar línea"
-                  disabled={f.lines.length === 1}
-                  onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}
-                >
-                  <Trash2 />
-                </Button>
+                <Cell label="Tipo">
+                  <Select value={l.kind} onChange={(e) => setLine(i, { kind: e.target.value as LineInput["kind"] })}>
+                    <option value="service">Servicio</option>
+                    <option value="good">Bien</option>
+                  </Select>
+                </Cell>
+                <Cell label="Cantidad">
+                  <Input type="number" step="0.01" min="0" inputMode="decimal" className="text-right tabular-nums" value={l.quantity} onChange={(e) => setLine(i, { quantity: e.target.value as unknown as number })} />
+                </Cell>
+                <Cell label="Precio unitario">
+                  <Input type="number" step="0.01" min="0" inputMode="decimal" className="text-right tabular-nums" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value as unknown as number })} />
+                </Cell>
+                <Cell label="Descuento">
+                  <Input type="number" step="0.01" min="0" inputMode="decimal" className="text-right tabular-nums" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value as unknown as number })} />
+                </Cell>
+                <Cell label="ITBIS" className="col-span-2 @4xl:col-span-1">
+                  <Select value={l.itbisRate} onChange={(e) => setLine(i, { itbisRate: Number(e.target.value) })}>
+                    <option value={18}>18%</option>
+                    <option value={16}>16%</option>
+                    <option value={0}>Exento</option>
+                  </Select>
+                </Cell>
+                <div className="col-span-2 flex items-center gap-2 border-t border-border pt-2 @4xl:contents">
+                  <span className="text-[11px] text-muted-foreground @4xl:hidden">Importe</span>
+                  <span className="ml-auto text-right text-[13px] font-semibold tabular-nums whitespace-nowrap @4xl:ml-0 @4xl:font-normal">{money(totals.perLine[i]?.amount ?? 0)}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Quitar línea"
+                    disabled={f.lines.length === 1}
+                    onClick={() => setF((x) => ({ ...x, lines: x.lines.filter((_, j) => j !== i) }))}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
               </div>
             ))}
             <Button
@@ -310,5 +323,15 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <span>{label}</span>
       <span className="tabular-nums text-foreground">{value}</span>
     </div>
+  );
+}
+
+/** En pantallas estrechas cada campo de la línea lleva su etiqueta; en ancho, la cabecera de la tabla la da. */
+function Cell({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <label className={`grid min-w-0 gap-1 ${className ?? ""}`}>
+      <span className="text-[11px] text-muted-foreground @4xl:hidden">{label}</span>
+      {children}
+    </label>
   );
 }

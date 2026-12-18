@@ -9,6 +9,7 @@ import { copyInvoice, deleteDraft, deletePayment, voidInvoice } from "@/lib/acti
 import { invoiceWithLines, isOverdue } from "@/lib/billing/queries";
 import { computeTotals, formatMoney, round2 } from "@/lib/billing/money";
 import { ECF_LABELS } from "@/lib/billing/ecf-xml";
+import { formatTaxId } from "@/lib/billing/tax-id";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { mailAccountsFor } from "@/lib/mail";
 import { todayLocal } from "@/lib/dates";
@@ -74,7 +75,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           ))}
         </div>
       )}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:min-w-0 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:justify-center max-sm:[&_a]:justify-center">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:min-w-0 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:justify-center max-sm:[&_a]:justify-center max-sm:[&_button]:border max-sm:[&_button]:border-border">
         {isDraft && (
           <>
             <Button asChild variant="outline">
@@ -161,7 +162,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 <Link href={`/facturacion/clientes/${client.id}`} className="hover:underline">
                   {client.name}
                 </Link>
-                {client.rnc && <span className="block text-xs text-muted-foreground">RNC/Cédula {client.rnc}</span>}
+                {client.rnc && <span className="block text-xs text-muted-foreground">{client.rnc.length === 11 ? "Cédula" : "RNC"} {formatTaxId(client.rnc)}</span>}
               </Info>
               <Info label="Fechas">
                 Emitida {formatDate(inv.issueDate)}

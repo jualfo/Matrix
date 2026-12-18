@@ -116,25 +116,15 @@ La OAuth App ya sirve: al entrar con GitHub se piden también `repo`, `workflow`
 ### Cron (cada minuto)
 ```bash
 crontab -e
-* * * * * curl -fsS -m 55 -H "Authorization: Bearer TU_CRON_SECRET" http://127.0.0.1:3100/api/cron/tick > /dev/null
+* * * * * /root/bin/matrix-cron.sh   # lee CRON_SECRET del .env y llama a /api/cron/tick
 ```
 Revisa monitores, DNS y SSL de los dominios, el estado de los e-CF en la DGII y, a las 9:00, las facturas vencidas y los recordatorios.
 
 ### Terminal (WebSocket)
-`pm2 start ecosystem.config.cjs` arranca `matrix` (3100) y `matrix-terminal` (3101). En el vHost de OpenLiteSpeed añade, **antes** del `context /`:
+`pm2 start ecosystem.config.cjs` arranca `matrix` (3100) y `matrix-terminal` (3101). En el vHost de OpenLiteSpeed añade, **antes** del `extprocessor` de la app:
 ```
-extprocessor matrixterm {
-  type                    proxy
+websocket /terminal {
   address                 127.0.0.1:3101
-  maxConns                50
-  initTimeout             60
-  retryTimeout            0
-  respBuffer              0
-}
-context /terminal {
-  type                    proxy
-  handler                 matrixterm
-  addDefaultCharset       off
 }
 ```
 y en `.env`: `TERMINAL_WS_URL=wss://tu-dominio/terminal`. El servicio solo acepta conexiones cuyo `Origin` sea `APP_URL`.

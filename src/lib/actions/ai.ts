@@ -68,3 +68,54 @@ export async function deletePrompt(form: FormData) {
     .where(and(eq(schema.aiPrompts.id, z.string().parse(form.get("id"))), eq(schema.aiPrompts.userId, user.id)));
   revalidatePath("/ia/prompts");
 }
+
+const convOp = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("unread"), value: z.boolean() }),
+  z.object({ op: z.literal("pin"), value: z.boolean() }),
+  z.object({ op: z.literal("rename"), title: z.string().trim().min(1).max(200) }),
+  z.object({ op: z.literal("project"), projectId: z.string().nullable() }),
+  z.object({ op: z.literal("section"), section: z.string().trim().max(60).nullable() }),
+  z.object({ op: z.literal("archive"), value: z.boolean() }),
+  z.object({ op: z.literal("delete") }),
+]);
+
+/** Menú «…» de cada conversación en la barra lateral de IA. */
+export async function updateConversation(id: string, input: z.input<typeof convOp>): Promise<{ ok?: boolean; error?: string }> {
+  const { user } = await authorize();
+  const c = await own(user.id, z.string().parse(id));
+  if (!c) return { error: "La conversación ya no existe." };
+  const op = convOp.parse(input);
+  const d = db();
+  const set = (v: Partial<typeof schema.aiConversations.$inferInsert>) => d.update(schema.aiConversations).set(v).where(eq(schema.aiConversations.id, c.id));
+  switch (op.op) {
+    case "unread":
+      await set({ unread: op.value, updatedAt: c.updatedAt });
+      break;
+    case "pin":
+      await set({ pinned: op.value, updatedAt: c.updatedAt });
+      break;
+    case "rename":
+      await set({ title: op.title, updatedAt: c.updatedAt });
+      break;
+    case "project": {
+      if (op.projectId) {
+        const [p] = await d.select({ id: schema.projects.id }).from(schema.projects).where(eq(schema.projects.id, op.projectId)).limit(1);
+        if (!p) return { error: "Ese proyecto ya no existe." };
+      }
+      await set({ projectId: op.projectId, updatedAt: c.updatedAt });
+      break;
+    }
+    case "section":
+      await set({ section: op.section || null, updatedAt: c.updatedAt });
+      break;
+    case "archive":
+      await set({ archivedAt: op.value ? new Date() : null, pinned: op.value ? false : c.pinned, updatedAt: c.updatedAt });
+      break;
+    case "delete":
+      await d.delete(schema.aiMessages).where(eq(schema.aiMessages.conversationId, c.id));
+      await d.delete(schema.aiConversations).where(eq(schema.aiConversations.id, c.id));
+      break;
+  }
+  revalidatePath("/ia", "layout");
+  return { ok: true };
+}

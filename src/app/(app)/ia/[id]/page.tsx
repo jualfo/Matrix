@@ -19,6 +19,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     .where(and(eq(schema.aiConversations.id, id), eq(schema.aiConversations.userId, user.id)))
     .limit(1);
   if (!conv) notFound();
+  // Abrirla la da por leída (sin moverla en la lista).
+  if (conv.unread) await db().update(schema.aiConversations).set({ unread: false, updatedAt: conv.updatedAt }).where(eq(schema.aiConversations.id, id));
   const [messages, data, project] = await Promise.all([
     db().select().from(schema.aiMessages).where(eq(schema.aiMessages.conversationId, id)).orderBy(asc(schema.aiMessages.createdAt)),
     chatData(user.id),

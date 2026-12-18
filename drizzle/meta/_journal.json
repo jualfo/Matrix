@@ -71,6 +71,13 @@
       "when": 1797611868140,
       "tag": "0009_productividad",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797619071251,
+      "tag": "0010_ia_menu",
+      "breakpoints": true
     }
   ]
 }

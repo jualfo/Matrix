@@ -74,7 +74,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
           ))}
         </div>
       )}
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>*]:min-w-0 max-sm:[&_a]:w-full max-sm:[&_button]:w-full max-sm:[&_button]:justify-center max-sm:[&_a]:justify-center">
         {isDraft && (
           <>
             <Button asChild variant="outline">
@@ -153,9 +153,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
-        <Card>
-          <CardContent className="grid gap-5 pt-5">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Card className="min-w-0">
+          <CardContent className="grid min-w-0 gap-5 pt-5">
             <div className="grid gap-4 sm:grid-cols-3">
               <Info label="Cliente">
                 <Link href={`/facturacion/clientes/${client.id}`} className="hover:underline">
@@ -178,7 +178,24 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 {ref[0] && <span className="block text-xs text-muted-foreground">Modifica {ref[0].encf}</span>}
               </Info>
             </div>
-            <table className="w-full text-[13px]">
+            {/* Móvil: cada línea como tarjeta */}
+            <ul className="grid gap-2 sm:hidden">
+              {lines.map((l, i) => (
+                <li key={l.id} className="rounded-lg border border-border p-3 text-[13px]">
+                  <p className="font-medium wrap-anywhere">{l.description}</p>
+                  <div className="mt-2 flex items-end justify-between gap-3">
+                    <p className="text-[11px] leading-relaxed text-muted-foreground tabular-nums">
+                      {l.quantity} × {money(l.unitPrice)}
+                      <br />
+                      {l.itbisRate ? `ITBIS ${l.itbisRate}%` : "Exento"}
+                      {l.discount ? ` · Desc. ${money(l.discount)}` : ""}
+                    </p>
+                    <p className="shrink-0 font-semibold tabular-nums whitespace-nowrap">{money(t.perLine[i].amount)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-[13px] sm:table">
               <thead className="text-left text-[11px] text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="py-2 font-normal">Descripción</th>
@@ -192,10 +209,10 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 {lines.map((l, i) => (
                   <tr key={l.id} className="border-b border-border last:border-0">
                     <td className="py-2">{l.description}</td>
-                    <td className="py-2 text-right tabular-nums">{l.quantity}</td>
-                    <td className="py-2 text-right tabular-nums">{money(l.unitPrice)}</td>
-                    <td className="py-2 text-right">{l.itbisRate ? `${l.itbisRate}%` : "Exento"}</td>
-                    <td className="py-2 text-right tabular-nums">{money(t.perLine[i].amount)}</td>
+                    <td className="py-2 pl-2 text-right tabular-nums">{l.quantity}</td>
+                    <td className="py-2 pl-2 text-right tabular-nums whitespace-nowrap">{money(l.unitPrice)}</td>
+                    <td className="py-2 pl-2 text-right whitespace-nowrap">{l.itbisRate ? `${l.itbisRate}%` : "Exento"}</td>
+                    <td className="py-2 pl-2 text-right tabular-nums whitespace-nowrap">{money(t.perLine[i].amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -208,7 +225,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
             )}
           </CardContent>
         </Card>
-        <div className="grid content-start gap-4">
+        <div className="grid min-w-0 content-start gap-4">
           <Card>
             <CardContent className="grid gap-1.5 pt-5 text-[13px]">
               <Line label="Subtotal" value={money(t.subtotal)} />
@@ -233,9 +250,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
               <CardContent className="grid gap-1 text-[13px]">
                 {payments.map((p) => (
                   <div key={p.id} className="flex items-center gap-2">
-                    <span>{formatDate(p.paidOn)}</span>
-                    <span className="text-xs text-muted-foreground">{p.method}</span>
-                    <span className="ml-auto tabular-nums">{money(p.amount)}</span>
+                    <span className="whitespace-nowrap">{formatDate(p.paidOn)}</span>
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">{p.method}</span>
+                    <span className="ml-auto tabular-nums whitespace-nowrap">{money(p.amount)}</span>
                     <DeleteForm title="Eliminar pago" action={deletePayment}>
                       <input type="hidden" name="id" value={p.id} />
                       <button className="text-muted-foreground hover:text-destructive" aria-label="Borrar cobro">
@@ -252,7 +269,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
               <CardHeader>
                 <CardTitle>e-CF</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-1 text-xs text-muted-foreground">
+              <CardContent className="grid gap-1 text-xs text-muted-foreground wrap-anywhere">
                 <p>e-NCF: <span className="font-mono text-foreground">{inv.encf}</span></p>
                 {inv.trackId && <p>TrackId: <span className="font-mono">{inv.trackId}</span></p>}
                 {inv.securityCode && <p>Código de seguridad: <span className="font-mono">{inv.securityCode}</span></p>}
@@ -281,9 +298,9 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 }
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex justify-between ${strong ? "border-t border-border pt-1.5 font-semibold" : "text-muted-foreground"}`}>
-      <span>{label}</span>
-      <span className="tabular-nums text-foreground">{value}</span>
+    <div className={`flex items-baseline justify-between gap-3 ${strong ? "border-t border-border pt-1.5 font-semibold" : "text-muted-foreground"}`}>
+      <span className="min-w-0">{label}</span>
+      <span className="shrink-0 tabular-nums whitespace-nowrap text-foreground">{value}</span>
     </div>
   );
 }

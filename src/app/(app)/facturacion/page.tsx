@@ -48,7 +48,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     { label: "Por cobrar", value: formatMoney(receivable) },
     { label: "Vencido", value: formatMoney(overdue), danger: overdue > 0 },
     { label: "Facturado este mes", value: formatMoney(billedMonth) },
-    { label: "ITBIS a declarar este mes (IT-1)", value: formatMoney(itbisMonth), hint: "ITBIS facturado menos el retenido por clientes" },
+    { label: "ITBIS a declarar (IT-1)", value: formatMoney(itbisMonth), hint: "ITBIS facturado este mes menos el retenido por clientes" },
   ];
   return (
     <>
@@ -68,11 +68,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         }
       />
       {kind === "invoice" && (
-        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {stats.map((s) => (
-            <Card key={s.label} className="p-4" title={s.hint}>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-              <p className={`mt-2 text-lg font-semibold tabular-nums ${s.danger ? "text-destructive" : ""}`}>{s.value}</p>
+            <Card key={s.label} className="@container min-w-0 p-3 sm:p-4" title={s.hint}>
+              <p className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{s.label}</p>
+              <p className={`mt-1.5 text-[clamp(0.8rem,9.5cqi,1.125rem)] font-semibold leading-tight tabular-nums whitespace-nowrap sm:mt-2 ${s.danger ? "text-destructive" : ""}`}>{s.value}</p>
             </Card>
           ))}
         </div>
@@ -82,9 +82,29 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       ) : (
         <Card className="divide-y divide-border">
           {rows.map(({ inv, client }) => (
-            <Link key={inv.id} href={`/facturacion/${inv.id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 p-3 hover:bg-accent/40 md:grid-cols-[7rem_1fr_9rem_8rem_9rem]">
-              <span className="font-mono text-xs text-muted-foreground">{inv.encf ?? `#${String(inv.number).padStart(5, "0")}`}</span>
-              <div className="min-w-0">
+            <Link key={inv.id} href={`/facturacion/${inv.id}`} className="block p-3 hover:bg-accent/40 md:grid md:grid-cols-[8.5rem_1fr_11rem_8rem_9rem] md:items-center md:gap-3">
+              {/* Móvil: cliente y total arriba; comprobante, fechas y estado debajo */}
+              <div className="flex items-start gap-3 md:hidden">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium">{client}</p>
+                  <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{inv.encf ?? `#${String(inv.number).padStart(5, "0")}`}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-[13px] font-semibold tabular-nums whitespace-nowrap">{formatMoney(inv.total, inv.currency)}</p>
+                  {inv.amountPaid > 0 && inv.status !== "paid" && <p className="text-[11px] tabular-nums whitespace-nowrap text-muted-foreground">Pagado {formatMoney(inv.amountPaid, inv.currency)}</p>}
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 md:hidden">
+                <InvoiceStatusBadge status={inv.status} kind={inv.kind} overdue={isOverdue(inv, today)} />
+                <EcfBadge status={inv.ecfStatus} />
+                <span className="ml-auto text-[11px] text-muted-foreground whitespace-nowrap">
+                  {formatDate(inv.issueDate)}
+                  {inv.dueDate && ` · vence ${formatDate(inv.dueDate)}`}
+                </span>
+              </div>
+              {/* Escritorio */}
+              <span className="hidden truncate font-mono text-xs text-muted-foreground md:block">{inv.encf ?? `#${String(inv.number).padStart(5, "0")}`}</span>
+              <div className="hidden min-w-0 md:block">
                 <p className="truncate text-[13px] font-medium">{client}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {formatDate(inv.issueDate)}
@@ -96,7 +116,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 <EcfBadge status={inv.ecfStatus} />
               </span>
               <span className="hidden text-right text-xs text-muted-foreground md:block">{inv.amountPaid > 0 && inv.status !== "paid" ? `Pagado ${formatMoney(inv.amountPaid, inv.currency)}` : ""}</span>
-              <span className="text-right text-[13px] font-medium tabular-nums">{formatMoney(inv.total, inv.currency)}</span>
+              <span className="hidden text-right text-[13px] font-medium tabular-nums whitespace-nowrap md:block">{formatMoney(inv.total, inv.currency)}</span>
             </Link>
           ))}
         </Card>

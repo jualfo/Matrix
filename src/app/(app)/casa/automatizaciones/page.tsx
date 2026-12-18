@@ -35,7 +35,7 @@ export default async function AutomationsPage() {
               {[...of("scene"), ...of("script")].map((s) => (
                 <div key={s.entity_id} className="flex items-center gap-3 py-2 text-[13px]">
                   <Badge>{s.entity_id.startsWith("scene.") ? "Escena" : "Script"}</Badge>
-                  <span className="min-w-0 flex-1 truncate">{name(s)}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{name(s)}</span>
                   <RunButton domain={s.entity_id.split(".")[0]} service="turn_on" entity={s.entity_id} label="Activar" />
                 </div>
               ))}
@@ -50,12 +50,14 @@ export default async function AutomationsPage() {
               {of("automation").map((s) => (
                 <div key={s.entity_id} className="flex flex-wrap items-center gap-3 py-2 text-[13px]">
                   <span className={`size-2 rounded-full ${s.state === "on" ? "bg-success" : "bg-muted-foreground"}`} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{name(s)}</span>
+                  <span className="min-w-0 flex-[1_1_13rem] wrap-anywhere">
+                    <span className="block wrap-anywhere">{name(s)}</span>
                     <span className="text-[11px] text-muted-foreground">Última vez: {when(s.attributes.last_triggered)}</span>
                   </span>
-                  <RunButton domain="automation" service="trigger" entity={s.entity_id} label="Ejecutar" variant="ghost" />
-                  <RunButton domain="automation" service={s.state === "on" ? "turn_off" : "turn_on"} entity={s.entity_id} label={s.state === "on" ? "Desactivar" : "Activar"} />
+                  <div className="ml-auto flex items-center gap-2">
+                    <RunButton domain="automation" service="trigger" entity={s.entity_id} label="Ejecutar" variant="ghost" />
+                    <RunButton domain="automation" service={s.state === "on" ? "turn_off" : "turn_on"} entity={s.entity_id} label={s.state === "on" ? "Desactivar" : "Activar"} />
+                  </div>
                 </div>
               ))}
               {!of("automation").length && <p className="py-4 text-xs text-muted-foreground">Sin automatizaciones.</p>}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, desc, eq } from "drizzle-orm";
-import { BarChart3, BookText, MessageSquarePlus, Pin, PlugZap } from "lucide-react";
+import { BarChart3, BookText, History, MessageSquarePlus, Pin, PlugZap } from "lucide-react";
 import { db, schema } from "@/db";
 import { PROVIDERS } from "@/lib/ai/runner";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,9 @@ export async function IaShell({ userId, currentId, children }: { userId: string;
           <MessageSquarePlus className="size-4" /> Nueva conversación
         </Link>
         <nav className="grid gap-0.5">
+          <Link href="/ia/historial" className={link}>
+            <History className="size-4" /> Historial
+          </Link>
           <Link href="/ia/prompts" className={link}>
             <BookText className="size-4" /> Prompts
           </Link>

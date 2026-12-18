@@ -43,6 +43,13 @@
       "when": 1797592182712,
       "tag": "0005_dgii_rnc",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797593208781,
+      "tag": "0006_ia_historial",
+      "breakpoints": true
     }
   ]
 }

@@ -594,10 +594,13 @@ export const aiConversations = mysqlTable(
     /** Añadir al contexto el resumen de Matrix (proyectos, tareas, cobros, alertas…). */
     useContext: boolean("use_context").notNull().default(true),
     pinned: boolean("pinned").notNull().default(false),
+    /** De dónde viene: chat de Matrix o importado de la exportación de claude.ai, ChatGPT o Gemini. */
+    source: mysqlEnum("source", ["matrix", "claude_ai", "chatgpt", "gemini"]).notNull().default("matrix"),
+    externalId: varchar("external_id", { length: 80 }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("ai_conv_user_idx").on(t.userId, t.updatedAt)],
+  (t) => [index("ai_conv_user_idx").on(t.userId, t.updatedAt), uniqueIndex("ai_conv_ext_uq").on(t.userId, t.externalId)],
 );
 
 export const aiMessages = mysqlTable(

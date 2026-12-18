@@ -194,7 +194,7 @@ export function AppShell({ user, projects, alerts = 0, servers = [], terminal = 
                 </Link>
               ))}
             </div>
-            {!active.ownNav && (
+            {(!active.ownNav || active.sections.length > 0) && (
               <div className="border-t border-border pt-3">
                 <p className="px-4 pb-2 text-xs font-semibold">{project ? project.name : active.label}</p>
                 {panelNav}

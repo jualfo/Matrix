@@ -18,6 +18,7 @@ import { pushHistory } from "@/lib/dns/history";
 import { findRnc, searchRnc } from "@/lib/dgii/rnc";
 import { alexaSay, callService, haStates } from "@/lib/ha/client";
 import { ALLOWED } from "@/lib/ha/allowed";
+import { planQuotas } from "@/lib/ai/quota";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -484,6 +485,13 @@ export const TOOLS = [
         .orderBy(asc(schema.bookings.startsAt));
       return rows.map(({ b, t }) => ({ type: t, name: b.name, email: b.email, phone: b.phone, when: dt(b.startsAt), notes: b.notes }));
     },
+  }),
+  tool({
+    name: "ai_plan_usage",
+    title: "Uso de los planes de IA",
+    description: "Cuánto llevas gastado de tus planes de Claude (sesión de 5 h y semana) y ChatGPT/Codex, y cuándo se reinician.",
+    input: z.object({}),
+    run: async () => planQuotas(true),
   }),
   // ─── Casa (Home Assistant) ─────────────────────────────────
   tool({

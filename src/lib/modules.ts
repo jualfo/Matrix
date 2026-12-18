@@ -69,6 +69,7 @@ export const MODULES: MatrixModule[] = [
     description: "Asistente con acceso a todo Matrix",
     sections: [
       { label: "Chat", href: "/ia" },
+      { label: "Historial", href: "/ia/historial" },
       { label: "Prompts", href: "/ia/prompts" },
       { label: "Uso", href: "/ia/uso" },
       { label: "Conexiones", href: "/ia/conexiones" },

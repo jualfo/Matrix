@@ -16,7 +16,7 @@ import {
   Settings,
   Users,
   CalendarClock,
-  House,
+  HouseWifi,
   type LucideIcon,
 } from "lucide-react";
 
@@ -256,7 +256,7 @@ export const MODULES: MatrixModule[] = [
   {
     id: "casa",
     label: "Casa",
-    icon: House,
+    icon: HouseWifi,
     href: "/casa",
     ready: true,
     phase: 3,

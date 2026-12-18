@@ -23,8 +23,8 @@ export function HaConnectForm({ connected, url }: { connected: boolean; url: str
       <ol className="grid gap-1 text-xs text-muted-foreground">
         <li>
           1. Abre tu Home Assistant
-          {url && (
-            <a href={`${url}/profile/security`} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 text-foreground underline">
+          {(
+            <a href={`${url ?? "https://home.famjimenez.tech"}/profile/security`} target="_blank" rel="noreferrer" className="ml-1 inline-flex items-center gap-1 text-foreground underline">
               › Perfil › Seguridad <ExternalLink className="size-3" />
             </a>
           )}

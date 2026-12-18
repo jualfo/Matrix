@@ -75,6 +75,14 @@ export function providerStatus(p: AiProvider): { installed: boolean; connected: 
     codex: [".codex/auth.json"],
     gemini: [".gemini/oauth_creds.json", ".gemini/google_accounts.json"],
   }[p];
+  // Gemini deja google_accounts.json aunque se cierre la sesión: cuenta solo si hay credenciales de Google.
+  if (p === "gemini") {
+    let ok = false;
+    try {
+      ok = fs.statSync(path.join(home, ".gemini/oauth_creds.json")).size > 20;
+    } catch {}
+    return { installed, connected: ok, home };
+  }
   const connected = creds.some((c) => {
     try {
       const st = fs.statSync(path.join(home, c));

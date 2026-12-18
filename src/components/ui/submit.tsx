@@ -6,8 +6,8 @@ import { Button } from "./button";
 export function SubmitButton({ children, ...props }: React.ComponentProps<typeof Button>) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending || props.disabled} {...props}>
-      {pending && <Loader2 className="animate-spin" />}
+    <Button type="submit" {...props} disabled={pending || props.disabled} aria-busy={pending || props["aria-busy"]}>
+      {pending && <><Loader2 aria-hidden className="motion-safe:animate-spin motion-reduce:hidden" /><span className="motion-safe:sr-only">Procesando…</span></>}
       {children}
     </Button>
   );

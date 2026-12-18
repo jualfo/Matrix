@@ -38,6 +38,7 @@ export function CommandPalette({
   const toggleTheme = () => {
     const dark = document.documentElement.classList.toggle("dark");
     document.cookie = `matrix_theme=${dark ? "dark" : "light"}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
     onOpenChange(false);
   };
 

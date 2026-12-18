@@ -15,10 +15,11 @@ export function ThemePicker({ current }: { current: "dark" | "light" }) {
       {opts.map((o) => (
         <button
           key={o.id}
+          type="button"
+          aria-pressed={current === o.id}
           disabled={pending}
           onClick={() =>
             start(async () => {
-              document.documentElement.classList.toggle("dark", o.id === "dark");
               await setTheme(o.id);
             })
           }

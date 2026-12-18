@@ -11,7 +11,7 @@ export default async function AppearancePage() {
   const theme = (await cookies()).get("matrix_theme")?.value === "light" ? "light" : "dark";
   return (
     <>
-      <PageHeader title="Apariencia" description="El diseño final llegará con los componentes de Arc (uiarc.dev)." />
+      <PageHeader title="Apariencia" description="Elige el tema que quieres usar en este navegador." />
       <Card>
         <CardContent className="pt-5">
           <ThemePicker current={theme} />

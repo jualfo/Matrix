@@ -10,15 +10,18 @@ import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/badge";
 import { CommandPalette, type PaletteProject } from "./command-palette";
 import { UserMenu } from "./user-menu";
+import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
 
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
+  servers?: DockServer[];
+  terminal?: boolean;
   projects: PaletteProject[];
   alerts?: number;
   children: React.ReactNode;
 };
 
-export function AppShell({ user, projects, alerts = 0, children }: Props) {
+export function AppShell({ user, projects, alerts = 0, servers = [], terminal = false, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -155,9 +158,11 @@ export function AppShell({ user, projects, alerts = 0, children }: Props) {
               )}
             </Link>
           </header>
-          <main className="flex-1 overflow-y-auto">
-            {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
-          </main>
+          <TerminalProvider servers={servers} enabled={terminal}>
+            <main className="h-full overflow-y-auto">
+              {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
+            </main>
+          </TerminalProvider>
         </div>
       </div>
       {mobileOpen && (

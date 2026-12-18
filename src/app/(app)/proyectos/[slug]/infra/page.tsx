@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { getProjectBySlug } from "@/lib/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { OpenTerminalButton } from "@/components/infra/terminal-dock";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot } from "@/components/infra/status-dot";
 import { daysLeft } from "@/lib/utils";
@@ -57,11 +58,9 @@ export default async function ProjectInfra({ params }: { params: Promise<{ slug:
                 {s.name}
               </Link>
               <span className="font-mono text-[11px] text-muted-foreground">{s.host}</span>
-              <Button asChild size="sm" variant="ghost" className="ml-auto">
-                <Link href={`/infra/terminal?servidor=${s.id}`}>
-                  <Terminal /> Terminal
-                </Link>
-              </Button>
+              <OpenTerminalButton serverId={s.id} className="ml-auto border-transparent">
+                <Terminal className="size-3.5" /> Terminal
+              </OpenTerminalButton>
             </div>
           ))}
           {!servers.length && <p className="text-xs text-muted-foreground">Vincula el dominio a un servidor para verlo aquí.</p>}

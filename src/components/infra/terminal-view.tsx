@@ -1,69 +1,16 @@
 "use client";
 import "@xterm/xterm/css/xterm.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Plug, PlugZap, X } from "lucide-react";
+import { AlertTriangle, Loader2, Plug, PlugZap } from "lucide-react";
 import { openTerminal } from "@/lib/actions/infra";
 import { confirmStepUp } from "@/lib/actions/vault";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type Status = "idle" | "auth" | "connecting" | "ready" | "closed" | "error";
+export type Status = "idle" | "auth" | "connecting" | "ready" | "closed" | "error";
 
-/** Pestañas de terminal: una por servidor abierto. */
-export function TerminalTabs({ servers, initial }: { servers: { id: string; name: string; host: string }[]; initial?: string }) {
-  const [tabs, setTabs] = useState<{ key: string; serverId: string }[]>(() => (initial ? [{ key: `${initial}-0`, serverId: initial }] : []));
-  const [active, setActive] = useState(tabs[0]?.key ?? "");
-  const add = (serverId: string) => {
-    const key = `${serverId}-${Date.now()}`;
-    setTabs((t) => [...t, { key, serverId }]);
-    setActive(key);
-  };
-  const close = (key: string) => {
-    setTabs((t) => {
-      const next = t.filter((x) => x.key !== key);
-      if (active === key) setActive(next.at(-1)?.key ?? "");
-      return next;
-    });
-  };
-  return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
-        {tabs.map((t) => {
-          const s = servers.find((x) => x.id === t.serverId);
-          return (
-            <div key={t.key} className={cn("flex items-center gap-1 rounded-md border px-2 py-1 text-xs", active === t.key ? "border-foreground" : "border-border text-muted-foreground")}>
-              <button onClick={() => setActive(t.key)}>{s?.name ?? "Servidor"}</button>
-              <button onClick={() => close(t.key)} aria-label="Cerrar pestaña" className="rounded p-0.5 hover:bg-accent">
-                <X className="size-3" />
-              </button>
-            </div>
-          );
-        })}
-        <select
-          className="h-7 rounded-md border border-border bg-background px-2 text-xs"
-          value=""
-          onChange={(e) => e.target.value && add(e.target.value)}
-        >
-          <option value="">+ Abrir servidor…</option>
-          {servers.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} ({s.host})
-            </option>
-          ))}
-        </select>
-      </div>
-      {tabs.length === 0 && <p className="py-16 text-center text-sm text-muted-foreground">Elige un servidor para abrir su terminal.</p>}
-      {tabs.map((t) => (
-        <div key={t.key} className={active === t.key ? "block" : "hidden"}>
-          <TerminalSession serverId={t.serverId} visible={active === t.key} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function TerminalSession({ serverId, visible }: { serverId: string; visible: boolean }) {
+export function TerminalSession({ serverId, visible, autoConnect, onStatus }: { serverId: string; visible: boolean; autoConnect?: boolean; onStatus?: (s: Status) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const fitRef = useRef<{ fit: () => void } | null>(null);
@@ -135,8 +82,31 @@ function TerminalSession({ serverId, visible }: { serverId: string; visible: boo
   }, []);
 
   useEffect(() => {
-    if (visible) setTimeout(() => fitRef.current?.fit(), 0);
+    if (visible) setTimeout(() => {
+      fitRef.current?.fit();
+      termRef.current?.focus();
+    }, 0);
   }, [visible]);
+
+  useEffect(() => {
+    onStatus?.(status);
+  }, [status, onStatus]);
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoConnect && !started.current) {
+      started.current = true;
+      void connect();
+    }
+  }, [autoConnect, connect]);
+
+  // El panel cambia de alto: reajusta columnas y filas.
+  useEffect(() => {
+    if (!box.current) return;
+    const ro = new ResizeObserver(() => fitRef.current?.fit());
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
 
   const answer = (ok: boolean) => {
     wsRef.current?.send(JSON.stringify({ t: ok ? "confirm" : "cancel" }));
@@ -145,8 +115,8 @@ function TerminalSession({ serverId, visible }: { serverId: string; visible: boo
   };
 
   return (
-    <div className="relative grid gap-2">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <div className="relative flex h-full min-h-0 flex-col gap-1.5">
+      <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
         <span className={cn("size-2 rounded-full", status === "ready" ? "bg-success" : status === "error" ? "bg-destructive" : "bg-muted-foreground")} />
         {status === "ready" ? "Conectado" : status === "connecting" ? "Conectando…" : status === "error" ? message : status === "closed" ? "Desconectado" : "Sin conectar"}
         <div className="ml-auto flex gap-1">
@@ -163,7 +133,7 @@ function TerminalSession({ serverId, visible }: { serverId: string; visible: boo
           {status === "auth" && <Loader2 className="size-4 animate-spin" />}
         </div>
       </div>
-      <div ref={box} className="h-[65vh] overflow-hidden rounded-lg border border-border bg-[#0b0b0c] p-2" />
+      <div ref={box} className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-[#0b0b0c] p-2" />
 
       {stepUp && (
         <Overlay>

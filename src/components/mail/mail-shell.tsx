@@ -39,7 +39,7 @@ export function MailShell({
   const labels = (counts?.labels ?? []).filter((l) => !cuenta || l.accountId === cuenta);
 
   return (
-    <div className="flex h-[calc(100dvh-3rem)] min-h-0">
+    <div className="flex h-full min-h-0">
       <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar/40 py-3 pr-2 md:flex">
         <Link
           href="/correo/redactar"

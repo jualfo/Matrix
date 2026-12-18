@@ -14,7 +14,7 @@ export async function IaShell({ userId, currentId, children }: { userId: string;
     .limit(80);
   const link = "flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground";
   return (
-    <div className="flex h-[calc(100dvh-3rem)] min-h-0">
+    <div className="flex h-full min-h-0">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-sidebar/40 p-2 md:flex">
         <Link href="/ia" className="mb-2 flex h-10 items-center gap-2 rounded-xl bg-brand/15 px-3 text-sm font-medium text-brand hover:bg-brand/25">
           <MessageSquarePlus className="size-4" /> Nueva conversación

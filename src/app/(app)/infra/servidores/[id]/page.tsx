@@ -8,6 +8,7 @@ import { deleteServer } from "@/lib/actions/infra";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { OpenTerminalButton } from "@/components/infra/terminal-dock";
 import { StatusDot } from "@/components/infra/status-dot";
 import { timeAgo } from "@/lib/utils";
 
@@ -47,11 +48,9 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
                 <Pencil /> Editar
               </Link>
             </Button>
-            <Button asChild>
-              <Link href={`/infra/terminal?servidor=${s.id}`}>
-                <Terminal /> Abrir terminal
-              </Link>
-            </Button>
+            <OpenTerminalButton serverId={s.id} className="h-9 border-transparent bg-primary px-4 text-sm text-primary-foreground hover:bg-primary/90">
+              <Terminal className="size-4" /> Abrir terminal
+            </OpenTerminalButton>
           </>
         }
       />

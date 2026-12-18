@@ -50,6 +50,7 @@ export async function unifiedList(
   opts: Omit<MailListOptions, "cursor" | "limit"> & { cursors?: Record<string, string>; limit?: number },
 ): Promise<UnifiedPage> {
   const limit = opts.limit ?? 25;
+  const t0 = Date.now();
   const cursors: Record<string, string> = {};
   let total = 0;
   const errors: UnifiedPage["errors"] = [];
@@ -76,6 +77,8 @@ export async function unifiedList(
     }),
   );
   const messages = pages.flat().sort((a, b) => b.date.localeCompare(a.date));
+  const ms = Date.now() - t0;
+  if (ms > 1500) console.warn(`[correo] lista lenta: ${ms} ms (${accounts.length} cuentas, ${messages.length} correos)`);
   return { messages, total, cursors, errors };
 }
 

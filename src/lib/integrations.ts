@@ -47,6 +47,7 @@ export async function saveIntegration(input: {
   };
   if (existing) {
     await d.update(schema.integrations).set(values).where(eq(schema.integrations.id, existing.id));
+    forgetGoogleToken(existing.id);
     return existing.id;
   }
   const id = newId();
@@ -57,11 +58,35 @@ export async function saveIntegration(input: {
 export class IntegrationError extends Error {}
 
 /** Token de acceso de Google vigente (lo renueva si caducó). */
+/** Tokens en memoria: evita leer y descifrar de la base de datos en cada llamada a Google. */
+const tokenCache = new Map<string, { token: string; until: number }>();
+const refreshing = new Map<string, Promise<string>>();
+
+export function forgetGoogleToken(integrationId: string) {
+  tokenCache.delete(integrationId);
+}
+
 export async function googleAccessToken(integrationId: string): Promise<string> {
+  const hit = tokenCache.get(integrationId);
+  if (hit && hit.until > Date.now()) return hit.token;
+  // Si varias peticiones piden el token a la vez, solo una lo renueva.
+  let p = refreshing.get(integrationId);
+  if (!p) {
+    p = loadGoogleToken(integrationId).finally(() => refreshing.delete(integrationId));
+    refreshing.set(integrationId, p);
+  }
+  return p;
+}
+
+async function loadGoogleToken(integrationId: string): Promise<string> {
+  const remember = (token: string, expiresAt: Date | null) => {
+    if (expiresAt) tokenCache.set(integrationId, { token, until: expiresAt.getTime() - 120_000 });
+    return token;
+  };
   const d = db();
   const [row] = await d.select().from(schema.integrations).where(eq(schema.integrations.id, integrationId)).limit(1);
   if (!row) throw new IntegrationError("La cuenta de Google ya no está conectada.");
-  if (row.expiresAt && row.expiresAt.getTime() - Date.now() > 60_000) return open(row.accessToken);
+  if (row.expiresAt && row.expiresAt.getTime() - Date.now() > 120_000) return remember(open(row.accessToken), row.expiresAt);
   if (!row.refreshToken) throw new IntegrationError("Vuelve a conectar la cuenta de Google.");
   const client = google();
   if (!client) throw new IntegrationError("Google no está configurado.");
@@ -72,7 +97,7 @@ export async function googleAccessToken(integrationId: string): Promise<string> 
       .update(schema.integrations)
       .set({ accessToken: seal(accessToken), expiresAt: tokens.accessTokenExpiresAt() })
       .where(eq(schema.integrations.id, row.id));
-    return accessToken;
+    return remember(accessToken, tokens.accessTokenExpiresAt());
   } catch {
     throw new IntegrationError(`Google pidió volver a conectar ${row.account}.`);
   }

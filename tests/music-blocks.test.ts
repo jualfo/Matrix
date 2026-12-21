@@ -91,3 +91,10 @@ describe("música: un solo mini reproductor", () => {
     expect(pickSource({ youtube: false, spotify: false, spotifyPlaying: false, home: [] })).toBeNull();
   });
 });
+
+describe("música: YouTube solo con Now playing", () => {
+  it("Now playing abierto ofrece cerrar el reproductor", () => {
+    const out = html(h(NowPlaying, { dock: true, defaultExpanded: true, onClose: noop, tracks: [{ id: "v1", title: "Vivir mi vida", artist: "Marc Anthony", duration: 250, artwork: "t.jpg" }], index: 0, playing: true }));
+    expect(out).toContain("Cerrar el reproductor");
+  });
+});

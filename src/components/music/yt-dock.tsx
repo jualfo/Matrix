@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Play, X } from "lucide-react";
+import { Play } from "lucide-react";
 import { NowPlaying, type NowPlayingTrack } from "@/components/arc/now-playing/now-playing";
 import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
@@ -118,21 +118,15 @@ export function YtProvider({ children }: { children: React.ReactNode }) {
   return (
     <YtCtx.Provider value={{ play, current, playing }}>
       {children}
-      {/* El vídeo queda visible, como piden las condiciones de YouTube; los controles son el bloque Pro «Now playing». */}
-      <div className={cn(dockPosition(pathname), "grid justify-items-end gap-2", !current && "invisible")} aria-label="Reproductor de YouTube Music">
-        <div className="pointer-events-auto relative w-full overflow-hidden rounded-xl border border-border bg-black shadow-2xl">
-          <div ref={box} className="aspect-video w-full" />
-          {current && (
-            <button onClick={close} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80" aria-label="Cerrar reproductor">
-              <X className="size-4" />
-            </button>
-          )}
-        </div>
+      {/* Solo se ve Now playing: el reproductor de YouTube suena oculto, fuera de la pantalla (decisión del usuario). */}
+      <div ref={box} aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 h-[200px] w-[200px] opacity-0" />
+      <div className={cn(dockPosition(pathname), !current && "invisible")} aria-label="Reproductor de YouTube Music">
         {current && (
           <NowPlaying
             dock
             className="w-full"
             label="Sonando en YouTube Music"
+            onClose={close}
             tracks={queue.map((q): NowPlayingTrack => ({ id: `${q.id}`, title: q.title, artist: q.channel, duration: durations[q.id] || 3600, artwork: q.thumb ?? BLANK, artworkAlt: q.title }))}
             index={idx}
             playing={playing}

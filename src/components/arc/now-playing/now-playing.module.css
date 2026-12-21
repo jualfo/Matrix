@@ -85,3 +85,4 @@
 /* Matrix: fijo en la esquina; crece hacia arriba y solo el reproductor recibe el puntero. */
 .root[data-dock] { height: auto; place-items: end; pointer-events: none; }
 .root[data-dock] .shell { pointer-events: auto; }
+.collapse[data-side="start"] { right: auto; left: 10px; }

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, MotionConfig, animate, motion, useAnimationFrame, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "motion/react";
 import type { MotionProps, MotionValue } from "motion/react";
-import { ChevronDown, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ChevronDown, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./now-playing.module.css";
 
@@ -36,6 +36,8 @@ export interface NowPlayingProps {
   onSkip?: (direction: -1 | 1, auto: boolean) => void;
   /** Matrix: fijo en una esquina, sin reservar la altura del reproductor completo. */
   dock?: boolean;
+  /** Matrix: botón para cerrar el reproductor (se ve con el reproductor abierto). */
+  onClose?: () => void;
   label?: string;
   className?: string;
 }
@@ -125,7 +127,7 @@ function Waveform({ track, progress, onScrub, onSeek }: { track: NowPlayingTrack
   </div>;
 }
 
-export function NowPlaying({ tracks, index: indexProp, defaultIndex = 0, onIndexChange, playing: playingProp, defaultPlaying = false, onPlayingChange, currentTime, onSeek, defaultExpanded = false, onSkip, dock = false, label = "Sonando", className }: NowPlayingProps) {
+export function NowPlaying({ tracks, index: indexProp, defaultIndex = 0, onIndexChange, playing: playingProp, defaultPlaying = false, onPlayingChange, currentTime, onSeek, defaultExpanded = false, onSkip, dock = false, onClose, label = "Sonando", className }: NowPlayingProps) {
   const reduced = useReducedMotion() ?? false;
   const regionId = useId();
   const [ownIndex, setOwnIndex] = useState(defaultIndex);
@@ -267,6 +269,10 @@ export function NowPlaying({ tracks, index: indexProp, defaultIndex = 0, onIndex
               {expanded && <motion.button key="collapse" ref={collapseRef} type="button" className={styles.collapse} aria-label="Contraer el reproductor" aria-expanded="true" onClick={() => setExpanded(false)}
                 onPointerDown={event => event.stopPropagation()} {...appear(.16, 0)}>
                 <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
+              </motion.button>}
+              {expanded && onClose && <motion.button key="close" type="button" className={styles.collapse} data-side="start" aria-label="Cerrar el reproductor" onClick={onClose}
+                onPointerDown={event => event.stopPropagation()} {...appear(.16, 0)}>
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </motion.button>}
             </AnimatePresence>
           </motion.div>

@@ -1,14 +1,13 @@
-import { asc, desc, ne } from "drizzle-orm";
+import { asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
-import { revokeApiKey } from "@/lib/actions/dev";
 import { env } from "@/lib/env";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ApiKeyForm, McpConnect } from "@/components/dev/forms";
-import { formatDate, timeAgo } from "@/lib/utils";
+import { McpConnect } from "@/components/dev/forms";
+import { ApiKeysPanel } from "@/components/dev/api-keys-panel";
+import { toApiKeyRow } from "@/lib/dev/api-key-rows";
 
 export const metadata = { title: "API de Matrix" };
 
@@ -26,9 +25,16 @@ const ENDPOINTS = [
 export default async function DevPage() {
   await requireUser();
   const [keys, projects] = await Promise.all([
-    db().select().from(schema.apiKeys).orderBy(desc(schema.apiKeys.createdAt)),
+    db()
+      .select({ k: schema.apiKeys, owner: { name: schema.users.name, image: schema.users.image } })
+      .from(schema.apiKeys)
+      .leftJoin(schema.users, eq(schema.users.id, schema.apiKeys.userId))
+      .where(isNull(schema.apiKeys.revokedAt))
+      .orderBy(desc(schema.apiKeys.createdAt)),
     db().select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(ne(schema.projects.status, "archived")).orderBy(asc(schema.projects.name)),
   ]);
+  const now = new Date();
+  const rows = keys.map(({ k, owner }) => toApiKeyRow(k, owner ?? { name: "Usuario eliminado" }, projects, now));
   const base = env().APP_URL;
   return (
     <>
@@ -47,41 +53,7 @@ export default async function DevPage() {
             <McpConnect base={base} />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>Llaves de API</CardTitle>
-              <CardDescription>Se envían como «Authorization: Bearer mx_…». Solo guardamos su huella.</CardDescription>
-            </div>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-4 wrap-anywhere">
-            <ApiKeyForm projects={projects} />
-            {keys.length > 0 && (
-              <div className="divide-y divide-border rounded-lg border border-border">
-                {keys.map((k) => (
-                  <div key={k.id} className={`flex flex-wrap items-center gap-3 p-3 text-[13px] ${k.revokedAt ? "opacity-50" : ""}`}>
-                    <span className="font-medium">{k.name}</span>
-                    <code className="font-mono text-xs text-muted-foreground">{k.prefix}…</code>
-                    <Badge tone={k.scope === "write" ? "warning" : "neutral"}>{k.scope === "write" ? "Lectura y escritura" : "Solo lectura"}</Badge>
-                    {k.projectId && <Badge>{projects.find((p) => p.id === k.projectId)?.name ?? "Proyecto"}</Badge>}
-                    <span className="text-xs text-muted-foreground">
-                      {k.revokedAt ? "Revocada" : k.lastUsedAt ? `Usada ${timeAgo(k.lastUsedAt)}` : "Sin usar"}
-                      {k.expiresAt && ` · caduca ${formatDate(k.expiresAt)}`}
-                    </span>
-                    {!k.revokedAt && (
-                      <form action={revokeApiKey} className="ml-auto">
-                        <input type="hidden" name="id" value={k.id} />
-                        <Button size="sm" variant="ghost" className="text-destructive">
-                          Revocar
-                        </Button>
-                      </form>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <ApiKeysPanel keys={rows} projects={projects} />
         <Card>
           <CardHeader>
             <CardTitle>Endpoints</CardTitle>

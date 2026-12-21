@@ -12,6 +12,8 @@ import { seal } from "@/lib/vault";
 import { newApiKey } from "@/lib/dev/api-auth";
 import { deliver, invalidateWebhookCache } from "@/lib/dev/webhooks";
 import { toActionError } from "./result";
+import { toApiKeyRow } from "@/lib/dev/api-key-rows";
+import type { ApiKeyCreated } from "@/components/arc/blocks/api-keys/api-keys";
 
 export type SecretState = { error?: string; ok?: boolean; secret?: string } | undefined;
 
@@ -33,6 +35,38 @@ export async function createApiKey(_prev: SecretState, form: FormData): Promise<
   } catch (err) {
     return toActionError(err);
   }
+}
+
+const keyDraft = z.object({
+  name: z.string().trim().min(1, "Ponle un nombre").max(120),
+  scope: z.enum(["read", "write"]),
+  projectId: z.string().max(26).nullable(),
+  days: z.number().int().min(0).max(3650),
+});
+
+/** Versión del bloque de Arc: devuelve la fila ya lista para pintarla junto al secreto. */
+export async function createApiKeyFromBlock(draft: z.input<typeof keyDraft>): Promise<ApiKeyCreated> {
+  try {
+    const { user } = await authorize("settings.workspace");
+    const input = keyDraft.parse(draft);
+    const projects = await db().select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects);
+    if (input.projectId && !projects.some((p) => p.id === input.projectId)) return { error: "Ese proyecto ya no existe" };
+    const k = newApiKey();
+    const row = { id: newId(), userId: user.id, name: input.name, prefix: k.prefix, keyHash: k.hash, scope: input.scope, projectId: input.projectId, lastUsedAt: null, expiresAt: input.days ? new Date(Date.now() + input.days * 86400000) : null, createdAt: new Date() };
+    await db().insert(schema.apiKeys).values(row);
+    await recordActivity({ actorId: user.id, verb: "api.key_created", entityType: "security", summary: `Creó la API key «${input.name}» (${input.scope === "write" ? "lectura y escritura" : "solo lectura"})` });
+    revalidatePath("/desarrollo");
+    return { secret: k.raw, key: toApiKeyRow(row, user, projects) };
+  } catch (err) {
+    const e = toActionError(err);
+    return { error: Object.values(e?.fieldErrors ?? {})[0] ?? e?.error ?? "No se pudo crear la llave" };
+  }
+}
+
+export async function revokeApiKeyById(id: string) {
+  const form = new FormData();
+  form.set("id", id);
+  await revokeApiKey(form);
 }
 
 export async function revokeApiKey(form: FormData) {
@@ -171,4 +205,13 @@ export async function deleteLibraryEntry(form: FormData) {
   await authorize("settings.workspace");
   await db().delete(schema.apiLibrary).where(eq(schema.apiLibrary.id, z.string().parse(form.get("id"))));
   revalidatePath("/desarrollo/librerias");
+}
+
+/** Desconectar desde el bloque de Integraciones: solo las que Matrix sabe deshacer del todo. */
+export async function disconnectIntegration(id: string) {
+  await authorize("settings.workspace");
+  if (id === "spotify") return (await import("./music")).disconnectSpotify();
+  if (id === "godaddy") return (await import("./dns")).disconnectGodaddy();
+  if (id === "home-assistant") return (await import("./ha")).disconnectHa();
+  throw new Error("Esa integración se desconecta desde su propia página");
 }

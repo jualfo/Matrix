@@ -1,4 +1,5 @@
-export function AuthFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+/** `bare`: el contenido ya es una tarjeta (p. ej. un bloque de Arc) y necesita más ancho. */
+export function AuthFrame({ title, subtitle, bare, children }: { title: string; subtitle?: string; bare?: boolean; children: React.ReactNode }) {
   return (
     <div className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
       <div
@@ -10,7 +11,7 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
           backgroundSize: "100% 100%, 32px 32px, 32px 32px",
         }}
       />
-      <div className="relative w-full max-w-sm">
+      <div className={`relative w-full ${bare ? "max-w-[34rem] py-6" : "max-w-sm"}`}>
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <div className="grid size-11 place-items-center rounded-xl bg-brand/15 font-mono text-lg font-bold text-brand ring-1 ring-brand/30">M</div>
           <div className="grid gap-1">
@@ -18,7 +19,7 @@ export function AuthFrame({ title, subtitle, children }: { title: string; subtit
             {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
-        <div className="rounded-xl border border-border bg-card/80 p-5 shadow-xl backdrop-blur">{children}</div>
+        {bare ? children : <div className="rounded-xl border border-border bg-card/80 p-5 shadow-xl backdrop-blur">{children}</div>}
       </div>
     </div>
   );

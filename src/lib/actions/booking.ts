@@ -118,7 +118,7 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
       subject: `Cita confirmada: ${type.name}`,
       text: `Hola ${input.name},\n\nTu cita «${type.name}» quedó confirmada para el ${when} (hora de Santo Domingo), ${type.durationMin} minutos.${type.location ? `\nLugar: ${type.location}` : ""}\n\nSi necesitas cancelarla: ${cancelUrl}\n\nGracias.`,
     }).catch(() => null);
-    await raiseAlert({ severity: "info", title: `Nueva cita: ${input.name}`, body: `${type.name} · ${when}`, href: "/reservas" });
+    await raiseAlert({ severity: "info", title: `Nueva cita: ${input.name}`, body: `${type.name} · ${when}`, href: "/reservas", event: "booking.new" });
     await recordActivity({ actorId: type.ownerId, verb: "booking.created", entityType: "booking", entityId: id, summary: `${input.name} reservó «${type.name}» para el ${when}` });
     revalidatePath("/reservas");
     return { ok: true, when };
@@ -140,7 +140,7 @@ export async function cancelByToken(form: FormData) {
   const [b] = await db().select().from(schema.bookings).where(eq(schema.bookings.cancelToken, token)).limit(1);
   if (!b || b.status === "cancelled") return;
   const type = await cancel(b, b.name);
-  if (type) await raiseAlert({ severity: "info", title: `Cita cancelada: ${b.name}`, body: `${type.name} · ${fmt(b.startsAt)}`, href: "/reservas" });
+  if (type) await raiseAlert({ severity: "info", title: `Cita cancelada: ${b.name}`, body: `${type.name} · ${fmt(b.startsAt)}`, href: "/reservas", event: "booking.cancelled" });
   revalidatePath(`/r/cancelar/${token}`);
 }
 

@@ -22,6 +22,7 @@ export async function checkMarketAlerts() {
       title: `${a.symbol} ${a.op === "above" ? "subió de" : "bajó de"} ${a.price}`,
       body: `Precio ${q.price}${q.changePct != null ? ` (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)}% hoy)` : ""}${a.note ? ` · ${a.note}` : ""}`,
       href: `/mercado?s=${encodeURIComponent(a.symbol)}&k=${a.kind}`,
+      event: "market.price",
     });
     fired++;
   }

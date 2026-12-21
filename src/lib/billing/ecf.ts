@@ -186,6 +186,7 @@ export async function refreshEcfStatus(invoiceId: string) {
       title: `La DGII rechazó el ${inv.encf}`,
       body: (res.mensajes ?? []).map((m) => m.valor).join("\n"),
       href: `/facturacion/${inv.id}`,
+      event: "ecf.rejected",
       notify: true,
     });
   }

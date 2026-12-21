@@ -30,6 +30,7 @@
 .scroller { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 8px 32px 120px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .section { max-width: 620px; padding-top: 20px; }
 .section + .section { margin-top: 20px; }
+.sectionWide { max-width: none; }
 .sectionHead { margin-bottom: 4px; }
 .sectionHead h3 { margin: 0; font-size: var(--text-sm); font-weight: 500; letter-spacing: -.01em; line-height: 1.4; }
 .sectionHead p { margin: 2px 0 0; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); line-height: var(--leading-body); }

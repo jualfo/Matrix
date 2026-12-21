@@ -51,6 +51,7 @@ export async function dailyReminders() {
       body: `Pendiente ${formatMoney(pending, inv.currency)}`,
       href: `/facturacion/${inv.id}`,
       dedupeKey: `overdue:${inv.id}:${today}`,
+      event: "invoice.overdue",
     });
     if (inv.reminders && client.email && owner && s.reminderDays.includes(days)) {
       await sendMail(owner.id, {

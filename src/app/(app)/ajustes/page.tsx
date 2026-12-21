@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -9,8 +9,14 @@ import { toFlat, TIMEZONE_IDS } from "@/lib/settings-center";
 import { PageHeader } from "@/components/ui/page-header";
 import { SettingsCenter } from "@/components/settings/settings-center";
 import { securityControls } from "@/components/settings/security-controls";
+import { NotificationRouting } from "@/components/settings/notification-routing";
+import { getAlertRouting } from "@/lib/alerts";
+import type { AlertRouting } from "@/lib/alert-routing";
 
-const SECTIONS: Record<string, string> = { perfil: "profile", apariencia: "appearance", inicio: "home", seguridad: "security", sesiones: "sessions", facturacion: "billing" };
+const toBlockRouting = (r: AlertRouting["routing"]) =>
+  Object.fromEntries(Object.entries(r).map(([e, c]) => [e, { ...c, push: false }]));
+
+const SECTIONS: Record<string, string> = { perfil: "profile", apariencia: "appearance", inicio: "home", seguridad: "security", sesiones: "sessions", notificaciones: "notifications", facturacion: "billing" };
 
 export const metadata = { title: "Ajustes" };
 
@@ -19,7 +25,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { seccion } = await searchParams;
   const d = db();
   const billingAllowed = can(user.role, "billing.ecf");
-  const [[tz], panel, billing, jar, [codes], accounts, sessions] = await Promise.all([
+  const alertsAllowed = can(user.role, "settings.workspace");
+  const [[tz], panel, billing, jar, [codes], accounts, sessions, [pw], [pwChange], alertRouting] = await Promise.all([
     d
       .select()
       .from(schema.settings)
@@ -31,6 +38,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     d.select({ n: count() }).from(schema.backupCodes).where(and(eq(schema.backupCodes.userId, user.id), isNull(schema.backupCodes.usedAt))),
     d.select().from(schema.oauthAccounts).where(eq(schema.oauthAccounts.userId, user.id)),
     d.select().from(schema.sessions).where(eq(schema.sessions.userId, user.id)).orderBy(desc(schema.sessions.lastSeenAt)),
+    d.select({ hash: schema.users.passwordHash }).from(schema.users).where(eq(schema.users.id, user.id)).limit(1),
+    d
+      .select({ at: schema.activityLog.createdAt })
+      .from(schema.activityLog)
+      .where(and(eq(schema.activityLog.actorId, user.id), inArray(schema.activityLog.verb, ["password.changed", "password.created"])))
+      .orderBy(desc(schema.activityLog.createdAt))
+      .limit(1),
+    alertsAllowed ? getAlertRouting() : Promise.resolve(null),
   ]);
   const zone = tz?.value as string | undefined;
   const values = toFlat({
@@ -51,8 +66,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <SettingsCenter
         values={values}
         billing={billingAllowed}
+        notifications={alertsAllowed}
         initialSection={seccion ? SECTIONS[seccion] : undefined}
-        controls={securityControls({ backupCodes: Number(codes.n), accounts, sessions, currentSessionId: session.id })}
+        controls={{
+          ...securityControls({ backupCodes: Number(codes.n), accounts, sessions, currentSessionId: session.id, hasPassword: !!pw?.hash, passwordChangedAt: pwChange?.at ?? null }),
+          ...(alertRouting ? { "alert-routing": <NotificationRouting routing={toBlockRouting(alertRouting.routing)} muted={alertRouting.muted} email={user.email} /> } : {}),
+        }}
       />
     </div>
   );

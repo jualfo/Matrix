@@ -1,12 +1,13 @@
 /** Ajustes de Matrix que se editan desde la paleta de ajustes (bloque Pro «Settings command» de Arc). */
-import { Building2, House, MonitorSmartphone, Palette, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { Bell, Building2, House, MonitorSmartphone, Palette, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 
 export type SettingsSectionId = string;
 export type SettingOption = { value: string; label: string };
 export type SettingValue = string | boolean;
 export type SettingValues = Record<string, SettingValue>;
 
-export type SettingsSection = { id: SettingsSectionId; label: string; description: string; icon?: LucideIcon };
+/** wide: la sección usa todo el ancho (para bloques como la matriz de notificaciones). */
+export type SettingsSection = { id: SettingsSectionId; label: string; description: string; icon?: LucideIcon; wide?: boolean };
 
 export type SettingDefinition = {
   id: string;
@@ -35,6 +36,7 @@ export const settingsSections: SettingsSection[] = [
   { id: "home", label: "Inicio", description: "Qué bloques ves en el resumen del día.", icon: House },
   { id: "security", label: "Seguridad", description: "Verificación en dos pasos, códigos de respaldo y cuentas con las que entras.", icon: ShieldCheck },
   { id: "sessions", label: "Sesiones", description: "Dispositivos con la sesión abierta.", icon: MonitorSmartphone },
+  { id: "notifications", label: "Notificaciones", description: "Por dónde te llega cada alerta de Matrix: dentro de la app, por correo o por webhook.", icon: Bell, wide: true },
   { id: "billing", label: "Empresa y facturación", description: "Datos del emisor que salen en cada factura y e-CF.", icon: Building2 },
 ];
 
@@ -64,10 +66,13 @@ export const settingDefinitions: SettingDefinition[] = [
 
   { id: "two-factor", section: "security", label: "Verificación en dos pasos", description: "Obligatoria en Matrix. Se pide al entrar y antes de ver secretos del Vault.", kind: "custom", keywords: ["2fa", "mfa", "otp", "autenticador", "totp", "teléfono"] },
   { id: "backup-codes", section: "security", label: "Códigos de respaldo", description: "Para entrar si pierdes el teléfono. Generar nuevos invalida los anteriores.", kind: "custom", stacked: true, keywords: ["recuperación", "respaldo", "2fa", "códigos"] },
+  { id: "password", section: "security", label: "Contraseña", description: "Para entrar con tu correo además de Google o GitHub. Mínimo 12 caracteres.", kind: "custom", stacked: true, keywords: ["clave", "password", "cambiar contraseña", "login"] },
   { id: "linked-google", section: "security", label: "Google", description: "Entrar con tu cuenta de Google.", kind: "custom", keywords: ["cuentas vinculadas", "oauth", "login", "gmail"] },
   { id: "linked-github", section: "security", label: "GitHub", description: "Entrar con tu cuenta de GitHub.", kind: "custom", keywords: ["cuentas vinculadas", "oauth", "login"] },
 
   { id: "sessions-list", section: "sessions", label: "Sesiones abiertas", description: "Cierra las que no reconozcas.", kind: "custom", stacked: true, keywords: ["dispositivos", "cerrar sesión", "navegador", "ip", "logout"] },
+
+  { id: "alert-routing", section: "notifications", label: "Canales por evento", description: "Los cambios se guardan solos y se pueden deshacer.", kind: "custom", stacked: true, keywords: ["alertas", "avisos", "correo", "webhook", "silenciar", "notificaciones", "monitor", "dgii", "citas"] },
 
   { id: "billing.razonSocial", section: "billing", label: "Razón social", description: "Nombre legal del emisor ante la DGII.", kind: "text", maxLength: 150, keywords: ["empresa", "nombre legal", "dgii"] },
   { id: "billing.nombreComercial", section: "billing", label: "Nombre comercial", description: "El que ven tus clientes en la factura.", kind: "text", maxLength: 150, keywords: ["marca", "empresa"] },

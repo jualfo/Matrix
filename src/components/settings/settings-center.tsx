@@ -6,10 +6,11 @@ import { settingDefinitions, settingsSections, suggestedSettingIds, type Setting
 import { saveSettingsCenter } from "@/lib/actions/settings";
 
 /** Todos los ajustes personales y de empresa en una sola página con búsqueda (⌘K o /). */
-export function SettingsCenter({ values, billing, controls, initialSection }: { values: SettingValues; billing: boolean; controls: Record<string, ReactNode>; initialSection?: string }) {
+export function SettingsCenter({ values, billing, notifications, controls, initialSection }: { values: SettingValues; billing: boolean; notifications: boolean; controls: Record<string, ReactNode>; initialSection?: string }) {
   const router = useRouter();
-  const sections = billing ? settingsSections : settingsSections.filter((s) => s.id !== "billing");
-  const settings = billing ? settingDefinitions : settingDefinitions.filter((d) => d.section !== "billing");
+  const hidden = new Set([...(billing ? [] : ["billing"]), ...(notifications ? [] : ["notifications"])]);
+  const sections = settingsSections.filter((s) => !hidden.has(s.id));
+  const settings = settingDefinitions.filter((d) => !hidden.has(d.section));
   const suggested = suggestedSettingIds.filter((id) => settings.some((d) => d.id === id));
 
   async function save(draft: SettingValues, changedIds: string[]) {

@@ -11,8 +11,8 @@ export default async function SetupPage() {
   // Si ya tiene 2FA y no ha verificado en esta sesión, primero debe verificar.
   if (s.user.totpEnabled && !s.session.twoFactorVerifiedAt) redirect("/2fa");
   return (
-    <AuthFrame title="Protege tu cuenta" subtitle="La verificación en dos pasos es obligatoria en Matrix">
-      <TwoFactorSetup done={s.user.totpEnabled ? "/ajustes?seccion=seguridad" : "/"} />
+    <AuthFrame bare title="Protege tu cuenta" subtitle="La verificación en dos pasos es obligatoria en Matrix">
+      <TwoFactorSetup done={s.user.totpEnabled ? "/ajustes?seccion=seguridad" : "/"} cancel={s.user.totpEnabled ? "/ajustes?seccion=seguridad" : undefined} />
     </AuthFrame>
   );
 }

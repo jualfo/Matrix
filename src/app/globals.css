@@ -197,6 +197,18 @@
   --radius-surface: var(--radius);
   --shadow-resting: 0 1px 3px #0002;
   --space-5: 1.25rem;
+  /* Bloques Pro de Arc (2FA, notificaciones, insignias). */
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --control-height-lg: 2.75rem;
+  --control-glyph: white;
+  --tone-teal: oklch(0.7 0.12 185);
+  --tone-sky: oklch(0.68 0.14 235);
+  --tone-orchid: oklch(0.66 0.17 320);
+  --tone-violet: oklch(0.62 0.19 290);
+  --tone-rose: oklch(0.64 0.2 15);
+  --tone-amber: oklch(0.78 0.15 75);
+  --info: var(--tone-sky);
 }
 
 @keyframes matrix-term-load {

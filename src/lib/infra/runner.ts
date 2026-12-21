@@ -39,10 +39,11 @@ export async function runMonitor(m: Monitor): Promise<CheckResult> {
       body: `${m.target}\n${r.error ?? ""}`,
       href: `/infra/monitores/${m.id}`,
       dedupeKey: `monitor:${m.id}:down`,
+      event: "monitor.down",
       notify: true,
     });
   } else if (status === "up" && m.status === "down") {
-    await raiseAlert({ severity: "info", title: `${m.name} volvió a funcionar`, body: `${m.target} · ${r.latencyMs} ms`, href: `/infra/monitores/${m.id}`, notify: true });
+    await raiseAlert({ severity: "info", title: `${m.name} volvió a funcionar`, body: `${m.target} · ${r.latencyMs} ms`, href: `/infra/monitores/${m.id}`, event: "monitor.up", notify: true });
   }
   return r;
 }
@@ -79,6 +80,7 @@ export async function checkDomain(domainId: string) {
         title: `SSL de ${dom.name} vence en ${info.daysLeft} días`,
         href: `/infra/dominios/${dom.id}`,
         dedupeKey: `ssl:${dom.id}`,
+        event: "ssl.expiring",
         notify: true,
       });
     }
@@ -100,6 +102,7 @@ export async function checkDomain(domainId: string) {
           body: `Antes: ${before || "—"}\nAhora: ${after || "—"}`,
           href: `/infra/dominios/${dom.id}`,
           dedupeKey: `dns:${dom.id}:${k}:${after}`,
+          event: "dns.changed",
           notify: true,
         });
       }
@@ -114,6 +117,7 @@ export async function checkDomain(domainId: string) {
         body: dom.registrar ? `Renuévalo en ${dom.registrar}.` : undefined,
         href: `/infra/dominios/${dom.id}`,
         dedupeKey: `domain-exp:${dom.id}`,
+        event: "domain.expiring",
         notify: true,
       });
   }

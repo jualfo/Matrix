@@ -346,6 +346,7 @@ export const MODULES: MatrixModule[] = [
       { label: "General", href: "/ajustes" },
       { label: "Seguridad", href: "/ajustes?seccion=seguridad" },
       { label: "Sesiones", href: "/ajustes?seccion=sesiones" },
+      { label: "Notificaciones", href: "/ajustes?seccion=notificaciones" },
     ],
   },
 ];

@@ -505,7 +505,7 @@ export function SettingsCommand({ sections = settingsSections, settings = settin
 
       <div className={styles.main}>
         <div ref={scroller} className={styles.scroller} onScroll={spy}>
-          {bySection.map(({ section, defs }) => <section key={section.id} ref={node => { if (node) sectionNodes.current.set(section.id, node); else sectionNodes.current.delete(section.id); }} className={styles.section} aria-labelledby={`${uid}-section-${section.id}`}>
+          {bySection.map(({ section, defs }) => <section key={section.id} ref={node => { if (node) sectionNodes.current.set(section.id, node); else sectionNodes.current.delete(section.id); }} className={`${styles.section} ${section.wide ? styles.sectionWide : ""}`} aria-labelledby={`${uid}-section-${section.id}`}>
             <div className={styles.sectionHead}>
               <h3 id={`${uid}-section-${section.id}`}>{section.label}</h3>
               <p>{section.description}</p>

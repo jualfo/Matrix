@@ -1,11 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Monitor, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RegenerateCodes } from "@/components/settings/regenerate-codes";
-import { revokeSession } from "@/lib/actions/settings";
-import { signOutOtherSessions } from "@/lib/actions/two-factor";
+import { MatrixPasswordPanel, MatrixSessionsPanel } from "@/components/settings/security-panels";
+import type { SessionKind } from "@/components/arc/blocks/security-settings/security-settings";
 import { formatDate, timeAgo } from "@/lib/utils";
 
 type Account = { provider: "google" | "github"; email: string | null; createdAt: Date };
@@ -18,9 +17,18 @@ export function deviceName(ua: string | null) {
   return `${br} en ${os}`;
 }
 
+function deviceKind(ua: string | null): SessionKind {
+  if (/iPad|Tablet/.test(ua ?? "")) return "tablet";
+  if (/iPhone|Android.*Mobile/.test(ua ?? "")) return "phone";
+  if (/Windows|Linux/.test(ua ?? "") && !/Android/.test(ua ?? "")) return "desktop";
+  return "laptop";
+}
+
 /** Controles de las secciones Seguridad y Sesiones del centro de ajustes, por id de ajuste. */
-export function securityControls({ backupCodes, accounts, sessions, currentSessionId }: {
+export function securityControls({ backupCodes, accounts, sessions, currentSessionId, hasPassword, passwordChangedAt }: {
   backupCodes: number;
+  hasPassword: boolean;
+  passwordChangedAt: Date | null;
   accounts: Account[];
   sessions: Session[];
   currentSessionId: string;
@@ -59,39 +67,26 @@ export function securityControls({ backupCodes, accounts, sessions, currentSessi
     ),
     "linked-google": linked("google"),
     "linked-github": linked("github"),
+    password: (
+      <MatrixPasswordPanel
+        hasPassword={hasPassword}
+        otherSessions={others}
+        changedLabel={hasPassword ? (passwordChangedAt ? `Cambiada ${timeAgo(passwordChangedAt)}` : "Activa para entrar con tu correo") : "Sin contraseña: entras con Google o GitHub"}
+      />
+    ),
     "sessions-list": (
-      <div className="grid gap-2">
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {sessions.map((s) => {
-            const mobile = /iPhone|iPad|Android/.test(s.userAgent ?? "");
-            const Icon = mobile ? Smartphone : Monitor;
-            return (
-              <li key={s.id} className="flex items-center gap-3 px-3 py-2.5">
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px]">{deviceName(s.userAgent)}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {s.ip ?? "IP desconocida"} · activa {timeAgo(s.lastSeenAt)} · {s.twoFactorVerifiedAt ? "2FA verificado" : "sin verificar"}
-                  </p>
-                </div>
-                {s.id === currentSessionId ? (
-                  <Badge tone="success">Esta sesión</Badge>
-                ) : (
-                  <form action={revokeSession}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <Button variant="ghost" size="sm" className="text-destructive">Cerrar</Button>
-                  </form>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {others > 0 && (
-          <form action={signOutOtherSessions} className="flex justify-end">
-            <Button variant="outline" size="sm">Cerrar las otras {others === 1 ? "sesión" : `${others} sesiones`}</Button>
-          </form>
-        )}
-      </div>
+      <MatrixSessionsPanel
+        sessions={sessions.map((s) => ({
+          id: s.id,
+          device: deviceName(s.userAgent),
+          client: s.twoFactorVerifiedAt ? "2FA verificado" : "Sin verificar",
+          place: s.ip ?? "IP desconocida",
+          seen: s.id === currentSessionId ? "Activa ahora" : `Activa ${timeAgo(s.lastSeenAt)}`,
+          kind: deviceKind(s.userAgent),
+          current: s.id === currentSessionId,
+          flag: s.twoFactorVerifiedAt ? undefined : "Sin 2FA",
+        }))}
+      />
     ),
   };
 }

@@ -7,6 +7,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { and, eq, gte } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { providerHealth } from "@/lib/ai/health";
+import { ProviderHealth } from "@/components/ai/provider-health";
 
 export const metadata = { title: "Conexiones de IA" };
 
@@ -18,6 +22,20 @@ const STEPS: Record<string, string[]> = {
 
 export default async function ConnectionsPage() {
   const { user } = await requireUser();
+  const since = new Date(new Date().getTime() - 30 * 86_400_000);
+  const replies = await db()
+    .select({ provider: schema.aiMessages.provider, createdAt: schema.aiMessages.createdAt, durationMs: schema.aiMessages.durationMs, error: schema.aiMessages.error })
+    .from(schema.aiMessages)
+    .innerJoin(schema.aiConversations, eq(schema.aiConversations.id, schema.aiMessages.conversationId))
+    .where(and(eq(schema.aiMessages.role, "assistant"), eq(schema.aiConversations.userId, user.id), gte(schema.aiMessages.createdAt, since)));
+  const health = providerHealth(
+    AI_PROVIDERS.map((id) => {
+      const st = providerStatus(id);
+      const models = PROVIDERS[id].models.filter((m) => m.id).map((m) => m.label);
+      return { id, name: PROVIDERS[id].label, detail: `${PROVIDERS[id].plan}${models.length ? ` · ${models.join(", ")}` : ""}`, connected: st.connected, installed: st.installed };
+    }),
+    replies.filter((r): r is typeof r & { provider: string } => !!r.provider),
+  );
   return (
     <IaShell userId={user.id}>
       <div className="mx-auto w-full max-w-3xl overflow-y-auto px-6 py-6">
@@ -26,6 +44,8 @@ export default async function ConnectionsPage() {
           description="Matrix usa tus planes (no créditos de API). Cada cuenta se conecta una vez en el servidor, en el usuario aislado «matrixai»."
         />
         <div className="grid gap-4">
+          <ProviderHealth providers={health} />
+          <h2 id="conectar" className="pt-2 text-sm font-medium">Conectar cuentas</h2>
           {AI_PROVIDERS.map((p) => {
             const st = providerStatus(p);
             return (

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, BookText, Loader2, Sparkles, Square } from "lucide-react";
 import type { AiProvider } from "@/db/schema";
 import { Markdown } from "./markdown";
-import { cn } from "@/lib/utils";
+import { ModelChoice } from "./model-choice";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; provider?: AiProvider | null; model?: string | null; error?: string | null; meta?: string };
 type ProviderInfo = { id: AiProvider; label: string; color: string; connected: boolean; models: { id: string; label: string }[] };
@@ -170,32 +170,15 @@ export function Chat({
               className="w-full resize-none bg-transparent px-4 pt-3 text-[14px] outline-none placeholder:text-muted-foreground"
             />
             <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
-              <div className="flex max-w-full flex-wrap rounded-lg border border-border p-0.5">
-                {providers.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setProvider(p.id);
-                      setModel("");
-                    }}
-                    title={p.connected ? p.label : `${p.label} (sin conectar)`}
-                    className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-xs", provider === p.id ? "bg-accent font-medium text-foreground" : "text-muted-foreground", !p.connected && "opacity-50")}
-                  >
-                    <span className="size-2 rounded-full" style={{ background: p.color }} />
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              {info.models.length > 1 && (
-                <select value={model} onChange={(e) => setModel(e.target.value)} className="h-7 rounded-md border border-border bg-background px-2 text-xs">
-                  {info.models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <ModelChoice
+                providers={providers}
+                provider={provider}
+                model={model}
+                onChange={(p, m) => {
+                  setProvider(p);
+                  setModel(m);
+                }}
+              />
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Añade el estado de tus proyectos, tareas, cobros y alertas">
                 <input type="checkbox" checked={useContext} onChange={(e) => setUseContext(e.target.checked)} className="accent-emerald-500" />
                 Contexto de Matrix

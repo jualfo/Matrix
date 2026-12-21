@@ -339,10 +339,9 @@ export const MODULES: MatrixModule[] = [
     ready: true,
     phase: 1,
     group: "system",
-    description: "Perfil, apariencia y seguridad",
+    description: "Perfil, apariencia, Inicio, facturación y seguridad",
     sections: [
-      { label: "Perfil", href: "/ajustes" },
-      { label: "Apariencia", href: "/ajustes/apariencia" },
+      { label: "General", href: "/ajustes" },
       { label: "Seguridad", href: "/ajustes/seguridad" },
       { label: "Sesiones", href: "/ajustes/sesiones" },
     ],

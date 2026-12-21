@@ -51,7 +51,9 @@ export function MobileNav({ projects, ia }: { projects: PaletteProject[]; ia?: M
             {mods.map((m) => {
               const expanded = open === m.id;
               const here = active.id === m.id;
-              const hasMore = m.sections.length > 1 || m.id === "proyectos" || m.id === "ia";
+              // Ajustes y Correo traen su propia navegación dentro de la página: aquí son un enlace, sin repetirla.
+              // IA sí se despliega: en el teléfono sus conversaciones solo están en este menú.
+              const hasMore = m.id === "proyectos" || m.id === "ia" || (m.sections.length > 1 && !m.ownNav);
               return (
                 <div key={m.id} className={cn("rounded-xl", expanded && hasMore && "bg-muted/40")}>
                   <div className="flex items-center">

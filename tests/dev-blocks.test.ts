@@ -95,3 +95,14 @@ describe("equipo", () => {
     expect(out).toContain("Editor");
   });
 });
+
+import { MODULES } from "@/lib/modules";
+
+describe("menú del teléfono sin duplicados", () => {
+  it("los módulos con navegación propia (salvo IA) no repiten sus secciones en el menú", async () => {
+    const src = (await import("node:fs")).readFileSync("src/components/shell/mobile-nav.tsx", "utf8");
+    expect(src).toContain('(m.sections.length > 1 && !m.ownNav)');
+    const own = MODULES.filter((m) => m.ownNav).map((m) => m.id).sort();
+    expect(own).toEqual(["ajustes", "correo", "ia"]);
+  });
+});

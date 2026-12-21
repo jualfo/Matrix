@@ -3,11 +3,12 @@ import { SpotifyProvider } from "@/components/music/spotify-provider";
 import { NowPlayingDock } from "@/components/music/now-playing-dock";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Notifications } from "./notifications";
 import type { NotificationItem } from "@/components/arc/notification-center/notification-center";
-import { ChevronLeft, Menu, PanelLeft, Search, X } from "lucide-react";
+import { ChevronLeft, Menu, Search, X } from "lucide-react";
+import * as Popover from "@radix-ui/react-popover";
 import { accents, type Panel } from "@/lib/panel";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
@@ -46,7 +47,6 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
     document.cookie = `matrix_nav=${expanded ? "icons" : "wide"}; path=/; max-age=31536000; samesite=lax`;
     setExpanded(!expanded);
   }
-  const [panelOpen, setPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const projectMatch = pathname.match(/^\/proyectos\/([^/]+)(?:\/([^/]+))?/);
@@ -55,54 +55,56 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
   const groups = ["main", "work", "money", "system"] as const;
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const panelNav = (
-            <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-3">
-              {project ? (
-                <>
-                  <Link href="/proyectos" className="mb-2 flex items-center gap-1 px-2 text-xs text-muted-foreground hover:text-foreground">
-                    <ChevronLeft className="size-3" /> Todos los proyectos
-                  </Link>
-                  <div className="mb-2 flex items-center gap-2 px-2">
-                    <span className="size-2.5 rounded-full" style={{ background: project.color }} />
-                    <span className="font-mono text-xs text-muted-foreground">{project.key}</span>
-                  </div>
-                  {PROJECT_SECTIONS.map((s) => {
-                    const href = `/proyectos/${project.slug}${s.id ? "/" + s.id : ""}`;
-                    const isActive = (projectMatch?.[2] ?? "") === s.id;
-                    return (
-                      <PanelLink key={s.id || "resumen"} href={href} active={isActive} muted={!s.ready}>
-                        {s.label}
-                      </PanelLink>
-                    );
-                  })}
-                </>
-              ) : (
-                <>
-                  {active.sections.map((s) => {
-                    const [path, query] = s.href.split("?");
-                    const current = search.toString();
-                    const isActive = pathname === path && (query ? current === query : current === "");
-                    return (
-                      <PanelLink key={s.href} href={s.href} active={isActive}>
-                        {s.label}
-                      </PanelLink>
-                    );
-                  })}
-                  {active.id === "proyectos" && projects.length > 0 && (
-                    <>
-                      <p className="mt-4 px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Proyectos</p>
-                      {projects.slice(0, 12).map((p) => (
-                        <PanelLink key={p.slug} href={`/proyectos/${p.slug}`} active={false}>
-                          <span className="size-2 rounded-full" style={{ background: p.color }} />
-                          <span className="truncate">{p.name}</span>
-                        </PanelLink>
-                      ))}
-                    </>
-                  )}
-                </>
-              )}
-            </nav>
-  );
+  /** Las secciones de un módulo (y, en Proyectos, los proyectos): van dentro del único menú. */
+  const sectionLinks = (m: (typeof MODULES)[number]) => {
+    const here = m.id === active.id;
+    if (here && m.id === "proyectos" && project)
+      return (
+        <>
+          <Link href="/proyectos" className="mb-1 flex items-center gap-1 px-2 text-xs text-muted-foreground hover:text-foreground">
+            <ChevronLeft className="size-3" /> Todos los proyectos
+          </Link>
+          <p className="mb-1 flex items-center gap-2 px-2 text-xs font-medium">
+            <span className="size-2 rounded-full" style={{ background: project.color }} />
+            <span className="truncate">{project.name}</span>
+          </p>
+          {PROJECT_SECTIONS.map((sec) => {
+            const href = `/proyectos/${project.slug}${sec.id ? "/" + sec.id : ""}`;
+            return (
+              <PanelLink key={sec.id || "resumen"} href={href} active={(projectMatch?.[2] ?? "") === sec.id} muted={!sec.ready}>
+                {sec.label}
+              </PanelLink>
+            );
+          })}
+        </>
+      );
+    return (
+      <>
+        {m.sections.map((sec) => {
+          const [path, query] = sec.href.split("?");
+          const isActive = here && pathname === path && (query ? search.toString() === query : search.toString() === "");
+          return (
+            <PanelLink key={sec.href} href={sec.href} active={isActive}>
+              {sec.label}
+            </PanelLink>
+          );
+        })}
+        {m.id === "proyectos" && projects.length > 0 && (
+          <>
+            <p className="mt-2 px-2 pb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Proyectos</p>
+            {projects.slice(0, 12).map((p) => (
+              <PanelLink key={p.slug} href={`/proyectos/${p.slug}`} active={false}>
+                <span className="size-2 shrink-0 rounded-full" style={{ background: p.color }} />
+                <span className="truncate">{p.name}</span>
+              </PanelLink>
+            ))}
+          </>
+        )}
+      </>
+    );
+  };
+  /** Módulos con secciones que mostrar (los de navegación propia ya la traen en la página). */
+  const hasSections = (m: (typeof MODULES)[number]) => !m.ownNav && (m.sections.length > 1 || m.id === "proyectos");
 
   return (
     <Tooltip.Provider delayDuration={150}>
@@ -124,11 +126,25 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
           {groups.map((g, gi) => (
             <div key={g} className="flex flex-col items-center gap-1 px-2">
               {gi > 0 && <div className={cn("my-1 h-px bg-border", expanded ? "w-full" : "w-6")} />}
-              {MODULES.filter((m) => m.group === g && m.id !== "ajustes").map((m) => (
-                <RailItem expanded={expanded} key={m.id} href={m.href} label={m.label} active={active.id === m.id} ready={m.ready}>
-                  <m.icon className="size-[18px]" />
-                </RailItem>
-              ))}
+              {MODULES.filter((m) => m.group === g && m.id !== "ajustes").map((m) => {
+                const here = active.id === m.id;
+                const icon = <m.icon className="size-[18px]" />;
+                if (!expanded && hasSections(m))
+                  return (
+                    <RailFlyout key={m.id} href={m.href} label={m.label} active={here} ready={m.ready} links={sectionLinks(m)}>
+                      {icon}
+                    </RailFlyout>
+                  );
+                return (
+                  <div key={m.id} className={cn("w-full", !expanded && "flex justify-center")}>
+                    <RailItem expanded={expanded} href={m.href} label={m.label} active={here} ready={m.ready}>
+                      {icon}
+                    </RailItem>
+                    {/* Un solo menú: las secciones del módulo abierto van debajo de él. */}
+                    {expanded && here && hasSections(m) && <div className="mb-1 ml-5 mt-0.5 grid gap-0.5 border-l border-border pl-2">{sectionLinks(m)}</div>}
+                  </div>
+                );
+              })}
             </div>
           ))}
           </div>
@@ -145,36 +161,11 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
           </div>
         </nav>
 
-        {/* Nivel 2: panel contextual del módulo */}
-        {panelOpen && !active.ownNav && (
-          <aside className={cn("hidden w-60 shrink-0 flex-col border-r border-border bg-sidebar/60", expanded ? "xl:flex" : "md:flex")}>
-            <div className="flex h-12 items-center justify-between px-3">
-              <span className="text-sm font-semibold">{project ? project.name : active.label}</span>
-              <button
-                onClick={() => setPanelOpen(false)}
-                className="rounded p-1 text-muted-foreground hover:bg-accent"
-                aria-label="Ocultar panel"
-              >
-                <PanelLeft className="size-4" />
-              </button>
-            </div>
-            {panelNav}
-          </aside>
-        )}
-
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:px-4">
             <button onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-muted-foreground hover:bg-accent md:hidden" aria-label="Abrir menú">
               <Menu className="size-5" />
             </button>
-            {(!panelOpen || expanded) && !active.ownNav && (
-              <button onClick={() => {
-                if (expanded && window.innerWidth < 1280) toggleRail();
-                setPanelOpen(true);
-              }} className={cn("hidden rounded p-1 text-muted-foreground hover:bg-accent md:block", panelOpen && "xl:hidden")} aria-label="Mostrar panel">
-                <PanelLeft className="size-4" />
-              </button>
-            )}
             <button
               onClick={() => setPaletteOpen(true)}
               className="flex h-8 w-full min-w-0 max-w-md items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-left text-xs text-muted-foreground hover:bg-muted"
@@ -292,5 +283,60 @@ function PanelLink({
     >
       {children}
     </Link>
+  );
+}
+
+/** Menú de iconos: al pasar por un módulo, sus secciones salen al lado, sin un segundo panel fijo. */
+function RailFlyout({ href, label, active, ready, links, children }: { href: string; label: string; active: boolean; ready: boolean; links: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const show = () => {
+    if (timer.current) clearTimeout(timer.current);
+    setOpen(true);
+  };
+  const hide = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(false), 140);
+  };
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Anchor asChild>
+        <Link
+          href={href}
+          aria-label={label}
+          aria-current={active ? "page" : undefined}
+          onPointerEnter={show}
+          onPointerLeave={hide}
+          onFocus={show}
+          onBlur={hide}
+          onClick={() => setOpen(false)}
+          className={cn(
+            "relative flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:shrink-0",
+            active && "bg-accent text-foreground",
+            !ready && "opacity-60",
+          )}
+        >
+          {children}
+          {active && <span className="absolute -left-2 matrix-nav-marker h-5 w-[3px] rounded-r bg-brand" />}
+        </Link>
+      </Popover.Anchor>
+      <Popover.Portal>
+        <Popover.Content
+          side="right"
+          align="start"
+          sideOffset={10}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onPointerEnter={show}
+          onPointerLeave={hide}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpen(false);
+          }}
+          className="z-50 grid max-h-[70dvh] w-56 gap-0.5 overflow-y-auto rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-xl"
+        >
+          <p className="px-2 pb-1 text-xs font-semibold">{label}</p>
+          {links}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

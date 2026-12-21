@@ -6,7 +6,7 @@ import { SpotifyError, sp } from "@/lib/spotify";
 export type MusicResult = { ok?: boolean; error?: string };
 
 const input = z.discriminatedUnion("op", [
-  z.object({ op: z.literal("play"), deviceId: z.string().optional(), contextUri: z.string().optional(), uris: z.array(z.string()).max(50).optional(), offset: z.number().int().min(0).optional() }),
+  z.object({ op: z.literal("play"), deviceId: z.string().optional(), contextUri: z.string().optional(), uris: z.array(z.string()).max(50).optional(), offset: z.number().int().min(0).optional(), offsetUri: z.string().startsWith("spotify:").optional() }),
   z.object({ op: z.literal("pause"), deviceId: z.string().optional() }),
   z.object({ op: z.literal("next") }),
   z.object({ op: z.literal("previous") }),
@@ -25,7 +25,7 @@ export async function musicControl(raw: unknown): Promise<MusicResult> {
     const dev = "deviceId" in a && a.deviceId ? `?device_id=${encodeURIComponent(a.deviceId)}` : "";
     switch (a.op) {
       case "play":
-        await sp(user.id, `/me/player/play${dev}`, { method: "PUT", body: JSON.stringify(a.contextUri ? { context_uri: a.contextUri, ...(a.offset != null ? { offset: { position: a.offset } } : {}) } : a.uris ? { uris: a.uris } : {}) });
+        await sp(user.id, `/me/player/play${dev}`, { method: "PUT", body: JSON.stringify(a.contextUri ? { context_uri: a.contextUri, ...(a.offsetUri ? { offset: { uri: a.offsetUri } } : a.offset != null ? { offset: { position: a.offset } } : {}) } : a.uris ? { uris: a.uris } : {}) });
         break;
       case "pause":
         await sp(user.id, `/me/player/pause${dev}`, { method: "PUT" });

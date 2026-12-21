@@ -1,4 +1,6 @@
 "use client";
+import { SpotifyProvider } from "@/components/music/spotify-provider";
+import { NowPlayingDock } from "@/components/music/now-playing-dock";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -18,6 +20,8 @@ import { YtProvider } from "@/components/music/yt-dock";
 import { MobileNav, type MobileIa } from "./mobile-nav";
 
 type Props = {
+  /** Spotify conectado: estado compartido y mini reproductor. */
+  music?: boolean;
   appearance: Panel;
   user: { name: string; email: string; image: string | null; role: string };
   initialExpanded: boolean;
@@ -31,7 +35,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function AppShell({ appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
+export function AppShell({ music = false, appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -180,11 +184,14 @@ export function AppShell({ appearance, initialExpanded, theme, user, projects, a
             <div className="ml-auto flex shrink-0"><Notifications items={notifications} count={alerts} /></div>
           </header>
           <YtProvider>
-            <TerminalProvider servers={servers} enabled={terminal}>
-              <main className="h-full overflow-y-auto">
-                {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
-              </main>
-            </TerminalProvider>
+            <SpotifyProvider enabled={music}>
+              <TerminalProvider servers={servers} enabled={terminal}>
+                <main className="h-full overflow-y-auto">
+                  {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
+                </main>
+              </TerminalProvider>
+              <NowPlayingDock />
+            </SpotifyProvider>
           </YtProvider>
         </div>
       </div>

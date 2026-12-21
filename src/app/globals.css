@@ -209,6 +209,8 @@
   --tone-rose: oklch(0.64 0.2 15);
   --tone-amber: oklch(0.78 0.15 75);
   --tone-green: oklch(0.7 0.15 150);
+  --control-fill: var(--foreground);
+  --leading-display: 1.15;
   --info: var(--tone-sky);
   --shadow-raised: 0 12px 32px #0003;
 }

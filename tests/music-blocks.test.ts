@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as html } from "react-dom/server";
-import { estimatePosition, nextRepeat, toMediaTrack } from "@/lib/music/tracks";
+import { estimatePosition, nextRepeat, pickSource, toMediaTrack, type HomePlayer } from "@/lib/music/tracks";
 import { MediaPlayerBlock } from "@/components/arc/blocks/media-player/media-player";
 import { NowPlaying } from "@/components/arc/now-playing/now-playing";
 
@@ -72,5 +72,22 @@ describe("música: bloques", () => {
     expect(out).toContain("Sonando en Spotify");
     expect(out).toContain("Abrir el reproductor: Ojalá, de Silvio Rodríguez");
     expect(out).not.toMatch(/Next track|Expand player/);
+  });
+});
+
+describe("música: un solo mini reproductor", () => {
+  const alexa: HomePlayer = { id: "media_player.echo", name: "Echo cocina", playing: true, title: "Bachata", artist: "Juan Luis Guerra", picture: null, duration: 240, position: 12, positionAt: null };
+  const paused = { ...alexa, id: "media_player.tv", playing: false };
+
+  it("YouTube Music manda: su vídeo tiene que verse", () => {
+    expect(pickSource({ youtube: true, spotify: true, spotifyPlaying: true, home: [alexa] })).toEqual({ kind: "youtube" });
+  });
+  it("después, lo que suena: Spotify antes que la casa", () => {
+    expect(pickSource({ youtube: false, spotify: true, spotifyPlaying: true, home: [alexa] })).toEqual({ kind: "spotify" });
+    expect(pickSource({ youtube: false, spotify: true, spotifyPlaying: false, home: [paused, alexa] })).toEqual({ kind: "home", player: alexa });
+  });
+  it("si nada suena, lo último en pausa; si no hay nada, no se muestra", () => {
+    expect(pickSource({ youtube: false, spotify: false, spotifyPlaying: false, home: [paused] })).toEqual({ kind: "home", player: paused });
+    expect(pickSource({ youtube: false, spotify: false, spotifyPlaying: false, home: [] })).toBeNull();
   });
 });

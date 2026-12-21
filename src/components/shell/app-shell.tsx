@@ -22,6 +22,8 @@ import { MobileNav, type MobileIa } from "./mobile-nav";
 type Props = {
   /** Spotify conectado: estado compartido y mini reproductor. */
   music?: boolean;
+  /** Puede ver la casa: el mini reproductor muestra también lo que suena en Home Assistant. */
+  home?: boolean;
   appearance: Panel;
   user: { name: string; email: string; image: string | null; role: string };
   initialExpanded: boolean;
@@ -35,7 +37,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-export function AppShell({ music = false, appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
+export function AppShell({ music = false, home = false, appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -190,7 +192,7 @@ export function AppShell({ music = false, appearance, initialExpanded, theme, us
                   {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
                 </main>
               </TerminalProvider>
-              <NowPlayingDock />
+              <NowPlayingDock home={home} />
             </SpotifyProvider>
           </YtProvider>
         </div>

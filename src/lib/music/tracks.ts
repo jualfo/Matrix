@@ -37,3 +37,31 @@ export function estimatePosition(progressMs: number | null, fetchedAt: number, p
   const base = progressMs ?? 0;
   return Math.min(durationMs, playing ? base + Math.max(0, now - fetchedAt) : base);
 }
+
+/** Un reproductor de la casa (Home Assistant) que está sonando o en pausa. */
+export type HomePlayer = {
+  id: string;
+  name: string;
+  playing: boolean;
+  title: string;
+  artist: string;
+  picture: string | null;
+  duration: number | null;
+  position: number | null;
+  positionAt: string | null;
+};
+
+export type MusicSource = { kind: "youtube" } | { kind: "spotify" } | { kind: "home"; player: HomePlayer };
+
+/**
+ * Qué enseña el único mini reproductor: YouTube Music si está abierto (su vídeo debe verse),
+ * luego lo que esté sonando (Spotify antes que la casa) y, si nada suena, lo último en pausa.
+ */
+export function pickSource({ youtube, spotify, spotifyPlaying, home }: { youtube: boolean; spotify: boolean; spotifyPlaying: boolean; home: HomePlayer[] }): MusicSource | null {
+  if (youtube) return { kind: "youtube" };
+  if (spotify && spotifyPlaying) return { kind: "spotify" };
+  const playing = home.find((p) => p.playing);
+  if (playing) return { kind: "home", player: playing };
+  if (spotify) return { kind: "spotify" };
+  return home[0] ? { kind: "home", player: home[0] } : null;
+}

@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   return (
     <Suspense>
-      <AppShell music={!!spotify} appearance={panel} initialExpanded={prefs.get("matrix_nav")?.value === "wide"}
+      <AppShell music={!!spotify} home={can(user.role, "infra.manage")} appearance={panel} initialExpanded={prefs.get("matrix_nav")?.value === "wide"}
         theme={prefs.get("matrix_theme")?.value === "light" ? "light" : "dark"} user={{ name: user.name, email: user.email, image: user.image, role: user.role }} projects={projects} alerts={alerts} notifications={recent.map(a => ({
           id: String(a.id), title: a.title, time: timeAgo(a.createdAt), description: a.body?.slice(0, 300) || undefined,
           href: a.href?.startsWith("/") && !a.href.startsWith("//") ? a.href : undefined,

@@ -38,8 +38,6 @@ import {
   RotateCcw,
   ScrollText,
   ShieldCheck,
-  SkipBack,
-  SkipForward,
   Sparkles,
   Square,
   Thermometer,
@@ -55,6 +53,7 @@ import {
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NowPlaying } from "@/components/arc/now-playing/now-playing";
 import { useCasa, type St } from "./store";
 
 export const domainOf = (id: string) => id.split(".")[0];
@@ -398,8 +397,17 @@ function LightColor({ initial, apply }: { initial: string; apply: (rgb: number[]
   </div>;
 }
 
+const BLANK_ART = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E";
+
+/** Posición de lo que suena: la última que dio Home Assistant más lo que ha pasado si sigue sonando. */
+function mediaPosition(a: Record<string, unknown>, playing: boolean, now: number) {
+  const base = typeof a.media_position === "number" ? a.media_position : 0;
+  const at = typeof a.media_position_updated_at === "string" ? Date.parse(a.media_position_updated_at) : NaN;
+  return playing && Number.isFinite(at) && now > at ? base + (now - at) / 1000 : base;
+}
+
 export function EntityControls({ s }: { s: St }) {
-  const { call } = useCasa();
+  const { call, now } = useCasa();
   const d = domainOf(s.id);
   const a = s.attrs;
   const e = { entity_id: s.id };
@@ -536,29 +544,21 @@ export function EntityControls({ s }: { s: St }) {
       const pic = typeof a.entity_picture === "string" && a.entity_picture.startsWith("/") ? `/api/casa/image?path=${encodeURIComponent(a.entity_picture)}` : null;
       return (
         <div className="grid gap-4">
-          {(a.media_title || pic) && (
-            <div className="flex items-center gap-3">
-              {pic && (
-                // eslint-disable-next-line @next/next/no-img-element -- portada vía proxy autenticado
-                <img src={pic} alt="" className="size-16 shrink-0 rounded-lg bg-muted object-cover" />
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{String(a.media_title ?? "")}</p>
-                <p className="truncate text-xs text-muted-foreground">{[a.media_artist, a.media_album_name, a.app_name].filter(Boolean).map(String).join(" · ")}</p>
-              </div>
-            </div>
-          )}
-          <div className="flex items-center justify-center gap-3">
-            <button className={iconBtn} onClick={() => call("media_player", "media_previous_track", e)} aria-label="Anterior">
-              <SkipBack className="size-4" />
-            </button>
-            <button className={cn(iconBtn, "size-12 bg-primary text-primary-foreground hover:bg-primary/90")} onClick={() => call("media_player", "media_play_pause", e)} aria-label="Reproducir o pausar">
-              {s.state === "playing" ? <Pause className="size-5" /> : <Play className="size-5" />}
-            </button>
-            <button className={iconBtn} onClick={() => call("media_player", "media_next_track", e)} aria-label="Siguiente">
-              <SkipForward className="size-4" />
-            </button>
-          </div>
+          {/* Lo que suena, como el resto de la música de Matrix: el bloque Pro «Now playing». */}
+          <NowPlaying
+            dock
+            className="justify-items-center"
+            label={`Sonando en ${s.name}`}
+            tracks={[{ id: `${s.id}:${String(a.media_title ?? "")}`, title: String(a.media_title || (s.state === "off" ? "Apagado" : "Nada sonando")), artist: [a.media_artist, a.media_album_name, a.app_name].filter(Boolean).map(String).join(" · ") || s.name, duration: Number(a.media_duration) || 3600, artwork: pic ?? BLANK_ART, artworkAlt: String(a.media_title ?? "") }]}
+            index={0}
+            playing={s.state === "playing"}
+            currentTime={mediaPosition(a, s.state === "playing", now)}
+            onPlayingChange={(play) => call("media_player", play ? "media_play" : "media_pause", e)}
+            onSeek={(sec) => call("media_player", "media_seek", { ...e, seek_position: Math.round(sec) })}
+            onSkip={(direction, auto) => {
+              if (!auto) call("media_player", direction > 0 ? "media_next_track" : "media_previous_track", e);
+            }}
+          />
           <div className="flex items-end gap-2">
             <button className={iconBtn} onClick={() => call("media_player", "volume_mute", { ...e, is_volume_muted: !a.is_volume_muted })} aria-label={a.is_volume_muted ? "Quitar silencio" : "Silenciar"}>
               {a.is_volume_muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}

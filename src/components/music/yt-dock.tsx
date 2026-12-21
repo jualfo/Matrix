@@ -1,14 +1,19 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ListMusic, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
+import { Play, X } from "lucide-react";
+import { NowPlaying, type NowPlayingTrack } from "@/components/arc/now-playing/now-playing";
 import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
+import { dockPosition } from "@/lib/music/dock";
 
 export type YtItem = { id: string; title: string; channel: string; thumb: string | null };
 type Ctx = { play: (queue: YtItem[], index?: number) => void; current: YtItem | null; playing: boolean };
 const YtCtx = createContext<Ctx>({ play: () => {}, current: null, playing: false });
 export const useYt = () => useContext(YtCtx);
 
-type YTPlayer = { loadVideoById: (id: string) => void; playVideo: () => void; pauseVideo: () => void; destroy: () => void };
+type YTPlayer = { loadVideoById: (id: string) => void; playVideo: () => void; pauseVideo: () => void; destroy: () => void; getCurrentTime?: () => number; getDuration?: () => number; seekTo?: (s: number, allowSeekAhead: boolean) => void };
+
+const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/%3E";
 declare global {
   interface Window {
     YT?: { Player: new (el: HTMLElement, o: Record<string, unknown>) => YTPlayer; PlayerState: Record<string, number> };
@@ -37,10 +42,12 @@ function loadApi(): Promise<void> {
  * Usa el reproductor oficial de YouTube (visible, como piden sus condiciones).
  */
 export function YtProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [queue, setQueue] = useState<YtItem[]>([]);
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [showQueue, setShowQueue] = useState(false);
+  const [time, setTime] = useState(0);
+  const [durations, setDurations] = useState<Record<string, number>>({});
   const box = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
   const next = useRef<() => void>(() => {});
@@ -82,6 +89,19 @@ export function YtProvider({ children }: { children: React.ReactNode }) {
     };
   }, [current]);
 
+  // Posición y duración reales del vídeo para el mini reproductor.
+  useEffect(() => {
+    if (!current) return;
+    const t = setInterval(() => {
+      const p = player.current;
+      if (!p?.getCurrentTime) return;
+      setTime(p.getCurrentTime() || 0);
+      const d = p.getDuration?.() || 0;
+      if (d > 0) setDurations((all) => (all[current.id] === d ? all : { ...all, [current.id]: d }));
+    }, 500);
+    return () => clearInterval(t);
+  }, [current]);
+
   const play = useCallback((q: YtItem[], i = 0) => {
     setQueue(q);
     setIdx(i);
@@ -98,51 +118,42 @@ export function YtProvider({ children }: { children: React.ReactNode }) {
   return (
     <YtCtx.Provider value={{ play, current, playing }}>
       {children}
-      <div className={cn("fixed bottom-4 right-4 z-40 w-[356px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-2xl", !current && "pointer-events-none invisible")} aria-label="Reproductor de YouTube Music">
-        <div ref={box} className="aspect-video w-full bg-black" />
+      {/* El vídeo queda visible, como piden las condiciones de YouTube; los controles son el bloque Pro «Now playing». */}
+      <div className={cn(dockPosition(pathname), "grid justify-items-end gap-2", !current && "invisible")} aria-label="Reproductor de YouTube Music">
+        <div className="pointer-events-auto relative w-full overflow-hidden rounded-xl border border-border bg-black shadow-2xl">
+          <div ref={box} className="aspect-video w-full" />
+          {current && (
+            <button onClick={close} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80" aria-label="Cerrar reproductor">
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
         {current && (
-          <div className="grid gap-2 p-3">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium">{current.title}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {current.channel}
-                {queue.length > 1 ? ` · ${idx + 1} de ${queue.length}` : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-1">
-              <button onClick={() => idx > 0 && setIdx(idx - 1)} disabled={idx === 0} className="rounded-full p-2 hover:bg-accent disabled:opacity-30" aria-label="Anterior">
-                <SkipBack className="size-4" />
-              </button>
-              <button onClick={() => (playing ? player.current?.pauseVideo() : player.current?.playVideo())} className="grid size-9 place-items-center rounded-full bg-red-600 text-white hover:bg-red-500" aria-label={playing ? "Pausar" : "Reproducir"}>
-                {playing ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}
-              </button>
-              <button onClick={() => next.current()} disabled={idx + 1 >= queue.length} className="rounded-full p-2 hover:bg-accent disabled:opacity-30" aria-label="Siguiente">
-                <SkipForward className="size-4" />
-              </button>
-              <div className="ml-auto flex gap-0.5 text-muted-foreground">
-                {queue.length > 1 && (
-                  <button onClick={() => setShowQueue((v) => !v)} className="rounded p-1.5 hover:bg-accent" aria-label="Cola">
-                    <ListMusic className="size-4" />
-                  </button>
-                )}
-                <button onClick={close} className="rounded p-1.5 hover:bg-accent" aria-label="Cerrar reproductor">
-                  <X className="size-4" />
-                </button>
-              </div>
-            </div>
-            {showQueue && (
-              <ol className="max-h-56 overflow-y-auto border-t border-border pt-2">
-                {queue.map((q, i) => (
-                  <li key={`${q.id}-${i}`}>
-                    <button onClick={() => setIdx(i)} className={cn("flex w-full gap-2 rounded px-1.5 py-1 text-left text-xs hover:bg-accent", i === idx && "text-red-400")}>
-                      <span className="w-5 shrink-0 text-right tabular-nums text-muted-foreground">{i + 1}</span>
-                      <span className="truncate">{q.title}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          <NowPlaying
+            dock
+            className="w-full"
+            label="Sonando en YouTube Music"
+            tracks={queue.map((q): NowPlayingTrack => ({ id: `${q.id}`, title: q.title, artist: q.channel, duration: durations[q.id] || 3600, artwork: q.thumb ?? BLANK, artworkAlt: q.title }))}
+            index={idx}
+            playing={playing}
+            currentTime={time}
+            onPlayingChange={(next) => {
+              setPlaying(next);
+              if (next) player.current?.playVideo();
+              else player.current?.pauseVideo();
+            }}
+            onSeek={(seconds) => {
+              player.current?.seekTo?.(seconds, true);
+              setTime(seconds);
+            }}
+            onSkip={(direction, auto) => {
+              // Al acabar el vídeo, YouTube avisa y pasa a la siguiente él solo.
+              if (auto) return;
+              if (direction > 0) next.current();
+              else if (idx > 0) setIdx(idx - 1);
+              else player.current?.seekTo?.(0, true);
+            }}
+          />
         )}
       </div>
     </YtCtx.Provider>

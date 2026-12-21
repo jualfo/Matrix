@@ -1,17 +1,12 @@
-import { DeleteForm } from "@/components/ui/confirm-delete";
-import { asc, notLike } from "drizzle-orm";
+import { asc, isNull, max, notLike } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { can, PERMISSIONS, ROLE_LABELS } from "@/lib/auth/permissions";
-import { changeRole, removeMember } from "@/lib/actions/team";
-import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
-import { Avatar } from "@/components/shell/avatar";
+import { TeamPanel } from "@/components/team/team-panel";
+import type { TeamInvite, TeamMember } from "@/components/arc/blocks/team-members/team-members";
 import { allowedEmails } from "@/lib/env";
-import { formatDate } from "@/lib/utils";
+import { formatDate, timeAgo } from "@/lib/utils";
 import type { Role } from "@/db/schema";
 
 export const metadata = { title: "Equipo" };
@@ -30,55 +25,35 @@ const PERM_LABELS: Record<string, string> = {
 
 export default async function TeamPage() {
   const { user } = await requireUser();
-  const users = await db().select().from(schema.users).where(notLike(schema.users.email, "removed+%")).orderBy(asc(schema.users.createdAt));
   const manage = can(user.role, "users.manage");
+  const d = db();
+  const [users, seen, pending] = await Promise.all([
+    d.select().from(schema.users).where(notLike(schema.users.email, "removed+%")).orderBy(asc(schema.users.createdAt)),
+    d.select({ userId: schema.sessions.userId, at: max(schema.sessions.lastSeenAt) }).from(schema.sessions).groupBy(schema.sessions.userId),
+    manage ? d.select().from(schema.invitations).where(isNull(schema.invitations.acceptedAt)).orderBy(asc(schema.invitations.createdAt)) : Promise.resolve([]),
+  ]);
+  const now = new Date().getTime();
+  const lastSeen = new Map(seen.map((x) => [x.userId, x.at ? new Date(x.at) : null]));
+  const members: TeamMember[] = users.map((u) => {
+    const at = lastSeen.get(u.id) ?? null;
+    const online = !!at && now - at.getTime() < 5 * 60_000;
+    return {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      photo: u.image ?? undefined,
+      role: u.role,
+      you: u.id === user.id,
+      online,
+      active: `${online ? "Activo ahora" : at ? `Activo ${timeAgo(at)}` : `Desde ${formatDate(u.createdAt)}`}${u.totpEnabled ? "" : " · sin 2FA"}`,
+    };
+  });
+  const invites: TeamInvite[] = pending.map((i) => ({ id: i.id, email: i.email, role: i.role, sent: `Invitada ${timeAgo(i.createdAt)}` }));
   const roles: Role[] = ["owner", "admin", "editor", "viewer"];
   return (
     <>
-      <PageHeader title="Equipo" description="Quién tiene acceso a Matrix y qué puede hacer." />
-      <div className="grid gap-4">
-        <Card className="divide-y divide-border">
-          {users.map((u) => (
-            <div key={u.id} className="flex flex-wrap items-center gap-3 p-3">
-              <Avatar name={u.name} image={u.image} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium">
-                  {u.name} {u.id === user.id && <span className="text-xs wrap-anywhere text-muted-foreground">(tú)</span>}
-                </p>
-                <p className="text-xs wrap-anywhere text-muted-foreground">
-                  {u.email} · desde {formatDate(u.createdAt)} {u.totpEnabled ? "· 2FA activo" : "· sin 2FA"}
-                </p>
-              </div>
-              {manage && u.role !== "owner" && u.id !== user.id ? (
-                <div className="flex items-center gap-2">
-                  <form action={changeRole} className="flex gap-1">
-                    <input type="hidden" name="id" value={u.id} />
-                    <Select name="role" defaultValue={u.role} className="h-8 w-28">
-                      {roles
-                        .filter((r) => r !== "owner")
-                        .map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_LABELS[r]}
-                          </option>
-                        ))}
-                    </Select>
-                    <Button size="sm" variant="secondary">
-                      Cambiar
-                    </Button>
-                  </form>
-                  <DeleteForm title="Quitar miembro" action={removeMember}>
-                    <input type="hidden" name="id" value={u.id} />
-                    <Button size="sm" variant="ghost" className="text-destructive">
-                      Quitar acceso
-                    </Button>
-                  </DeleteForm>
-                </div>
-              ) : (
-                <Badge>{ROLE_LABELS[u.role]}</Badge>
-              )}
-            </div>
-          ))}
-        </Card>
+      <div className="mx-auto grid w-full max-w-5xl gap-4">
+        <TeamPanel members={members} invites={invites} canManage={manage} />
         <Card>
           <CardHeader>
             <CardTitle>Qué puede hacer cada rol</CardTitle>

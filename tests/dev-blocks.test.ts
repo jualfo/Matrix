@@ -60,3 +60,38 @@ describe("integraciones", () => {
     expect(out).not.toMatch(/Slack|Snowflake|Mixpanel/);
   });
 });
+
+import { TeamMembers } from "@/components/arc/blocks/team-members/team-members";
+
+describe("equipo", () => {
+  const noop = async () => ({});
+  const props = {
+    members: [
+      { id: "1", name: "Julio Jiménez", email: "julio@ejemplo.com", role: "owner" as const, active: "Activo ahora", online: true, you: true },
+      { id: "2", name: "Ana Pérez", email: "ana@ejemplo.com", role: "editor" as const, active: "Activo hace 2 h" },
+    ],
+    invites: [{ id: "i1", email: "luis@ejemplo.com", role: "viewer" as const, sent: "Invitada hace 1 día" }],
+    onInvite: noop,
+    onChangeRole: noop,
+    onRemove: noop,
+    onResend: noop,
+    onRevoke: noop,
+  };
+
+  it("el Owner ve el formulario, los roles y las acciones", () => {
+    const out = html(h(TeamMembers, { ...props, canManage: true }));
+    expect(out).toContain("Invitar personas");
+    expect(out).toContain("Rol de Ana Pérez");
+    expect(out).toContain("Reenviar");
+    expect(out).toContain("3</span>");
+    expect(out).not.toMatch(/Fieldnote|Emma Collins|of \d+ seats/);
+  });
+
+  it("los demás solo ven el directorio", () => {
+    const out = html(h(TeamMembers, { ...props, canManage: false }));
+    expect(out).not.toContain("Invitar personas");
+    expect(out).not.toContain("Rol de Ana Pérez");
+    expect(out).not.toContain("Reenviar");
+    expect(out).toContain("Editor");
+  });
+});

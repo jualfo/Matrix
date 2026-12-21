@@ -151,10 +151,7 @@ export const MODULES: MatrixModule[] = [
     phase: 2,
     group: "work",
     description: "Directorio y roles",
-    sections: [
-      { label: "Directorio", href: "/equipo" },
-      { label: "Invitaciones", href: "/equipo/invitaciones" },
-    ],
+    sections: [{ label: "Equipo e invitaciones", href: "/equipo" }],
   },
   {
     id: "infra",

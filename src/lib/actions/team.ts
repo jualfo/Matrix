@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { authorize } from "@/lib/auth";
@@ -8,7 +8,7 @@ import { recordActivity } from "@/lib/activity";
 import { newId } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
-import { ROLES } from "@/db/schema";
+import { ROLES, type Role } from "@/db/schema";
 import { toActionError, type ActionState } from "./result";
 
 const assignable = z.enum(ROLES).refine((r) => r !== "owner", "Solo puede haber un Owner");
@@ -36,6 +36,84 @@ export async function inviteMember(_prev: ActionState, form: FormData): Promise<
     return { ok: true };
   } catch (err) {
     return toActionError(err);
+  }
+}
+
+// ─── Versión del bloque de Arc «Team members» ─────────────────────
+type TeamResult = { error?: string };
+const fail = (err: unknown): TeamResult => ({ error: toActionError(err)?.error ?? "No se pudo completar" });
+
+function inviteText(inviter: string, email: string) {
+  return `Hola,\n\n${inviter} te dio acceso a Matrix.\nEntra con tu cuenta de Google o GitHub de este correo (${email}):\n${env().APP_URL}/login\n\nLa primera vez tendrás que activar la verificación en dos pasos.`;
+}
+
+/** Invita a varios correos a la vez y les envía el enlace. Devuelve las invitaciones tal como las pinta el bloque. */
+export async function inviteMembers(emails: string[], role: string): Promise<TeamResult & { invites?: { id: string; email: string; role: Role; sent: string }[] }> {
+  try {
+    const { user } = await authorize("users.manage");
+    const input = z.object({ emails: z.array(z.string().trim().toLowerCase().email("Correo no válido")).min(1).max(50), role: assignable }).parse({ emails, role });
+    const d = db();
+    const taken = await d.select({ email: schema.users.email }).from(schema.users).where(inArray(schema.users.email, input.emails));
+    if (taken.length) return { error: `${taken[0].email} ya tiene cuenta` };
+    const out: { id: string; email: string; role: Role; sent: string }[] = [];
+    for (const email of input.emails) {
+      const [prev] = await d.select({ id: schema.invitations.id }).from(schema.invitations).where(eq(schema.invitations.email, email)).limit(1);
+      const id = prev?.id ?? newId();
+      await d.insert(schema.invitations).values({ id, email, role: input.role, invitedBy: user.id }).onDuplicateKeyUpdate({ set: { role: input.role, acceptedAt: null } });
+      await sendMail(user.id, { to: email, subject: `${user.name} te invitó a Matrix`, text: inviteText(user.name, email) }).catch(() => {});
+      out.push({ id, email, role: input.role, sent: "Invitada ahora" });
+    }
+    await recordActivity({ actorId: user.id, verb: "team.invited", entityType: "security", summary: `Invitó a ${input.emails.join(", ")} como ${input.role}` });
+    revalidatePath("/equipo", "layout");
+    return { invites: out };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function resendInvitation(id: string): Promise<TeamResult> {
+  try {
+    const { user } = await authorize("users.manage");
+    const [inv] = await db().select().from(schema.invitations).where(and(eq(schema.invitations.id, z.string().parse(id)), isNull(schema.invitations.acceptedAt))).limit(1);
+    if (!inv) return { error: "Esa invitación ya no está pendiente" };
+    await sendMail(user.id, { to: inv.email, subject: `${user.name} te invitó a Matrix`, text: inviteText(user.name, inv.email) });
+    await recordActivity({ actorId: user.id, verb: "team.invite_resent", entityType: "security", summary: `Reenvió la invitación a ${inv.email}` });
+    return {};
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+const withForm = (fields: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+};
+
+export async function revokeInvitationById(id: string): Promise<TeamResult> {
+  try {
+    await revokeInvitation(withForm({ id }));
+    return {};
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function changeMemberRole(id: string, role: string): Promise<TeamResult> {
+  try {
+    await changeRole(withForm({ id, role }));
+    return {};
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+export async function removeMemberById(id: string): Promise<TeamResult> {
+  try {
+    await removeMember(withForm({ id }));
+    return {};
+  } catch (err) {
+    return fail(err);
   }
 }
 

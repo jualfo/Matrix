@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { ProjectStatus, TaskStatus } from "@/db/schema";
 
@@ -52,11 +52,12 @@ export async function taskCounts(projectId: string) {
   return out;
 }
 
-export async function activityFeed(opts: { entityType?: string; projectId?: string; limit?: number; before?: number }) {
+export async function activityFeed(opts: { entityType?: string; projectId?: string; limit?: number; before?: number; after?: number }) {
   const conds: SQL[] = [];
   if (opts.entityType) conds.push(eq(schema.activityLog.entityType, opts.entityType));
   if (opts.projectId) conds.push(eq(schema.activityLog.projectId, opts.projectId));
   if (opts.before) conds.push(lt(schema.activityLog.id, opts.before));
+  if (opts.after !== undefined) conds.push(gt(schema.activityLog.id, opts.after));
   return db()
     .select({
       activity: schema.activityLog,

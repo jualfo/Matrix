@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffectEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Send, Undo2 } from "lucide-react";
 import type { Draft, Snapshot } from "@/lib/mail/drafts";
+import { replyHandoffKey, textToHtml } from "@/lib/ai/reply";
 import { syncDraft } from "@/lib/actions/mail-draft";
 import { sendComposed } from "@/lib/actions/mail";
 import { Input, Select } from "@/components/ui/input";
@@ -26,6 +27,8 @@ type Props = {
   accounts: { id: string; email: string; label: string; isDefault: boolean; signature?: string | null }[];
   defaults: ComposerDefaults;
   draftKey: string;
+  /** Correo al que se responde: puede traer un borrador de IA desde el lector. */
+  replyId?: string;
   snapshot: Snapshot | null;
 };
 const subscribe = () => () => {};
@@ -35,7 +38,7 @@ export function Composer(props: Props) {
   return ready ? <MessageForm key={version} {...props} snapshot={version ? null : props.snapshot} reset={() => setVersion(v => v + 1)} /> : <p role="status">Preparando editor…</p>;
 }
 
-function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & { reset: () => void }) {
+function MessageForm({ accounts, defaults, draftKey, replyId, snapshot, reset }: Props & { reset: () => void }) {
   const [scheduled, setScheduled] = useState("");
   const [later, setLater] = useState(false);
   const [discard, setDiscard] = useState(false);
@@ -55,6 +58,10 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
     } catch { /* El navegador puede bloquear el almacenamiento. */ }
     return snapshot && accounts.some(a => a.id === snapshot.draft.accountId) ? snapshot.draft : null;
   });
+  const [aiText] = useState(() => {
+    if (!replyId) return "";
+    try { return sessionStorage.getItem(replyHandoffKey(replyId)) ?? ""; } catch { return ""; }
+  });
   const [fields, setFields] = useState({
     accountId: draft?.accountId ?? defaults.accountId ?? accounts.find(a => a.isDefault)?.id ?? accounts[0].id,
     to: draft?.to ?? defaults.to ?? "",
@@ -71,10 +78,18 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
   const editor = useRef<RichTextEditorHandle>(null);
   const mounted = useRef(false);
   const flushOnExit = useEffectEvent(() => { if (pendingDraft.current) void flush(); });
+  // El borrador de IA se recoge una vez y queda guardado como cualquier otro cambio.
+  const keepAiText = useEffectEvent(() => {
+    if (!aiText || !replyId) return;
+    try { sessionStorage.removeItem(replyHandoffKey(replyId)); } catch { /* Sin caché local. */ }
+    save();
+  });
   useEffect(() => {
     mounted.current = true;
+    const kept = setTimeout(() => keepAiText(), 0);
     return () => {
       mounted.current = false;
+      clearTimeout(kept);
       if (timer.current) clearTimeout(timer.current);
       flushOnExit();
     };
@@ -163,7 +178,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
   }
   if (phase === "sent") return <p role="status" className="flex items-center gap-2 text-success"><Check /> {later ? <Link className="underline" href="/correo/programados">Correo programado. Ver envíos</Link> : "Correo enviado."} {error}</p>;
   const locked = phase !== "edit";
-  const initial = (defaults.body ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("\n", "<br>");
+  const initial = (aiText ? textToHtml(aiText) + "<br><br>" : "") + (draft?.html ?? textToHtml(defaults.body ?? ""));
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">
       <div inert={locked} className="grid min-w-0 grid-cols-1 gap-3">
@@ -197,7 +212,7 @@ function MessageForm({ accounts, defaults, draftKey, snapshot, reset }: Props & 
           }}>Escribir al principio</Button>
         </div>}
         <div className="min-w-0 rounded-xl border border-border p-3 focus-within:border-ring">
-          <RichTextEditor ref={editor} defaultValue={draft?.html ?? initial} onChange={() => save()}
+          <RichTextEditor ref={editor} defaultValue={initial} onChange={() => save()}
             aria-label="Mensaje" placeholder="Escribe tu mensaje…" blockHint="Escribe / para insertar un bloque" />
         </div>
         {signature && <details className="text-xs text-muted-foreground">

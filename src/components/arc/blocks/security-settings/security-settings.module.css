@@ -44,8 +44,8 @@
 .railMark, .railLabel { position: relative; z-index: 1; }
 .railMark { display: grid; width: 20px; height: 20px; flex: none; place-items: center; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 50%; font-size: var(--text-xs); font-variant-numeric: tabular-nums; line-height: 1; transition: background-color var(--duration-standard) var(--ease-standard), border-color var(--duration-standard) var(--ease-standard), color var(--duration-standard) var(--ease-standard); }
 .railMark > * { grid-area: 1 / 1; }
-.railItem[data-state="current"] .railMark { border-color: var(--accent); color: var(--foreground); }
-.railItem[data-state="done"] .railMark { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
+.railItem[data-state="current"] .railMark { border-color: var(--accent-strong); color: var(--foreground); }
+.railItem[data-state="done"] .railMark { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--on-accent); }
 
 .stage { position: relative; }
 .stagePane { min-width: 0; }

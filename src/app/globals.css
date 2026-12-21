@@ -135,6 +135,7 @@
   --text-muted: var(--muted-foreground);
   --danger: var(--destructive);
   --accent-strong: var(--brand);
+  --on-accent: oklch(0.16 0 0);
   --border-strong: var(--ring);
   --control-on: var(--brand);
   --control-track: var(--input);

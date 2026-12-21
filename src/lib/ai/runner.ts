@@ -100,7 +100,7 @@ export type RunEvent =
   | { type: "error"; message: string };
 
 /** Ejecuta un turno y va emitiendo el texto a medida que llega. */
-export async function* runAi(provider: AiProvider, opts: { prompt: string; system: string; model?: string | null }): AsyncGenerator<RunEvent> {
+export async function* runAi(provider: AiProvider, opts: { prompt: string; system: string; model?: string | null; signal?: AbortSignal }): AsyncGenerator<RunEvent> {
   const u = runUser();
   const home = u?.home ?? process.env.HOME ?? "/root";
   const cwd = path.join(home, "workspace");
@@ -149,6 +149,9 @@ export async function* runAi(provider: AiProvider, opts: { prompt: string; syste
   });
   child.stdin.end(stdin);
   const killer = setTimeout(() => child.kill("SIGTERM"), TIMEOUT_MS);
+  // Si quien pregunta se va, la CLI no sigue gastando el plan.
+  if (opts.signal?.aborted) child.kill("SIGTERM");
+  else opts.signal?.addEventListener("abort", () => child.kill("SIGTERM"), { once: true });
 
   let stderr = "";
   child.stderr.on("data", (d) => (stderr = (stderr + d.toString()).slice(-4000)));

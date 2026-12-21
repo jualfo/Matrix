@@ -75,7 +75,7 @@ export default async function ComposePage({
       <PageHeader title={sp.reply ? "Responder" : sp.reenviar ? "Reenviar" : "Nuevo correo"} />
       <Card>
         <CardContent className="pt-4">
-          <Composer snapshot={snapshot} key={draftKey} draftKey={draftKey} accounts={accounts.map((a) => ({ id: a.id, email: a.email, label: a.label, isDefault: a.isDefault, signature: a.signature }))} defaults={defaults} />
+          <Composer replyId={sp.reply} snapshot={snapshot} key={draftKey} draftKey={draftKey} accounts={accounts.map((a) => ({ id: a.id, email: a.email, label: a.label, isDefault: a.isDefault, signature: a.signature }))} defaults={defaults} />
         </CardContent>
       </Card>
     </div>

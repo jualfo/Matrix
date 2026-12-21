@@ -3,8 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { activityFeed } from "@/lib/queries";
 import { ENTITY_LABELS } from "@/lib/activity";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { ActivityList } from "@/components/activity/activity-list";
+import { toActivityEntries } from "@/lib/activity-view";
+import { LiveActivity } from "@/components/activity/live-activity";
 
 export const metadata = { title: "Actividad" };
 const PAGE = 50;
@@ -22,9 +22,8 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         title={entityType ? `Actividad · ${ENTITY_LABELS[entityType]}` : "Actividad"}
         description="Registro inmutable de accesos, cambios y acciones sensibles."
       />
-      <Card>
-        <CardContent className="pt-5">
-          <ActivityList items={items} />
+      <div className="grid gap-2">
+          <LiveActivity key={`${tipo}-${antes}`} items={toActivityEntries(items, ENTITY_LABELS)} entityType={entityType} live={!before} />
           {items.length === PAGE && last && (
             <Link
               href={`/actividad?${new URLSearchParams({ ...(entityType ? { tipo: entityType } : {}), antes: String(last) })}`}
@@ -33,8 +32,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
               Cargar más antiguos
             </Link>
           )}
-        </CardContent>
-      </Card>
+      </div>
     </>
   );
 }

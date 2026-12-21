@@ -16,7 +16,7 @@
 /* The shared counter carries display type by default; here it takes the surrounding text style. */
 .number > span, .count > span { color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; }
 .seatTrack { position: relative; height: 4px; overflow: hidden; border-radius: var(--radius-pill); background: var(--border); }
-.seatFill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); transition: background-color var(--duration-standard) var(--ease-standard); }
+.seatFill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent-strong); transition: background-color var(--duration-standard) var(--ease-standard); }
 .seats[data-full] .seatFill { background: var(--warning); }
 
 /* Invite. The field, role picker and send button share one 36px line. */

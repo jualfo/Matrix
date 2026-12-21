@@ -1,4 +1,5 @@
 "use client";
+import { SelectionToolbar } from "@/components/arc/selection-toolbar/selection-toolbar";
 import { SwipeActions, SwipeActionsRow } from "@/components/arc/swipe-actions/swipe-actions";
 import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { conversations } from "@/lib/mail/threads";
@@ -86,31 +87,9 @@ export function MailTable({
           onChange={() => setSelected(all ? new Set() : new Set(rows.map((m) => m.id)))}
           className="mx-2 size-4 accent-sky-500"
         />
-        {sel.length === 0 ? (
-          <ToolBtn label="Actualizar" onClick={() => start(() => router.refresh())}>
-            {pending ? <Loader2 className="animate-spin" /> : <RotateCw />}
-          </ToolBtn>
-        ) : (
-          <>
-            <ToolBtn label="Archivar" onClick={() => run(sel, "archive")}>
-              <Archive />
-            </ToolBtn>
-            <ToolBtn label="Marcar como spam" onClick={() => run(sel, "spam")}>
-              <OctagonAlert />
-            </ToolBtn>
-            <ToolBtn label="Eliminar" onClick={() => setTrash(sel)}>
-              <Trash2 />
-            </ToolBtn>
-            <span className="mx-1 h-5 w-px bg-border" />
-            <ToolBtn label={anyUnread ? "Marcar como leído" : "Marcar como no leído"} onClick={() => run(sel, anyUnread ? "read" : "unread")}>
-              {anyUnread ? <MailOpen /> : <Mail />}
-            </ToolBtn>
-            <ToolBtn label="Destacar" onClick={() => run(sel, "star")}>
-              <Star />
-            </ToolBtn>
-            <span className="ml-2 hidden text-xs text-muted-foreground sm:inline">{sel.length} seleccionados</span>
-          </>
-        )}
+        <ToolBtn label="Actualizar" onClick={() => start(() => router.refresh())}>
+          {pending ? <Loader2 className="animate-spin" /> : <RotateCw />}
+        </ToolBtn>
         <div className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">
           <span className="tabular-nums">
             {rows.length ? `${from + 1}–${from + rows.length}` : "0"} de {total.toLocaleString("es-DO")}
@@ -203,6 +182,20 @@ export function MailTable({
           }))}
         </SwipeActions>
       )}
+      <div className="pointer-events-none sticky bottom-3 z-20 mt-2 flex justify-center px-2 [&>*]:pointer-events-auto">
+        <SelectionToolbar
+          count={sel.length}
+          noun="correo"
+          onClear={() => setSelected(new Set())}
+          actions={[
+            { label: "Archivar", icon: <Archive size={15} />, onClick: () => run(sel, "archive") },
+            { label: anyUnread ? "Leído" : "No leído", icon: anyUnread ? <MailOpen size={15} /> : <Mail size={15} />, onClick: () => run(sel, anyUnread ? "read" : "unread") },
+            { label: "Destacar", icon: <Star size={15} />, onClick: () => run(sel, "star") },
+            { label: "Spam", icon: <OctagonAlert size={15} />, onClick: () => run(sel, "spam") },
+            { label: "Eliminar", icon: <Trash2 size={15} />, destructive: true, onClick: () => setTrash(sel) },
+          ]}
+        />
+      </div>
     </div>
   );
 }

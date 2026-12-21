@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { MailBody } from "@/components/mail/mail-body";
 import { MailActions } from "@/components/mail/mail-actions";
 
+import { firstConnected } from "@/lib/ai/oneshot";
+import { PROVIDERS } from "@/lib/ai/runner";
+import { AiReply } from "./ai-reply";
 import { Attachments } from "./attachments";
 
 export async function MailReader({ id, userId, back }: { id: string; userId: string; back: string }) {
@@ -21,6 +24,7 @@ export async function MailReader({ id, userId, back }: { id: string; userId: str
     await p.close?.();
   }
   const reply = new URLSearchParams({ reply: id });
+  const ai = firstConnected();
   const date = new Date(m.date).toLocaleString("es-DO", { dateStyle: "full", timeStyle: "short", timeZone: "America/Santo_Domingo" });
 
   return (
@@ -66,6 +70,14 @@ export async function MailReader({ id, userId, back }: { id: string; userId: str
       <Card className="p-1">
         <MailBody html={m.html} text={m.text} />
       </Card>
+      {ai && (
+        <AiReply
+          key={id}
+          mailId={id}
+          model={PROVIDERS[ai].label}
+          message={{ from: { name: m.from.name || m.from.address, email: m.from.address }, subject: m.subject, body: "", receivedAt: date }}
+        />
+      )}
     </div>
   );
 }

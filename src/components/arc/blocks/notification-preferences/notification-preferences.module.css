@@ -12,7 +12,7 @@
 .headerActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .status { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: var(--text-xs); white-space: nowrap; }
 .statusDot { width: 6px; height: 6px; flex: none; border-radius: var(--radius-pill); background: var(--border-strong); transition: background-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
-.status[data-phase="saving"] .statusDot { background: var(--accent); animation: saving 1s var(--ease-standard) infinite alternate; }
+.status[data-phase="saving"] .statusDot { background: var(--accent-strong); animation: saving 1s var(--ease-standard) infinite alternate; }
 .status[data-phase="saved"] .statusDot { background: var(--success); }
 .status[data-phase="error"] { color: var(--danger); }
 .status[data-phase="error"] .statusDot { background: var(--danger); }
@@ -48,7 +48,7 @@
 .groupLabel { padding: 16px 12px 6px; color: var(--text-muted); font-size: var(--text-xs); }
 
 .labelCell { position: relative; display: flex; min-width: 0; align-self: stretch; }
-.selectedBar { position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: var(--radius-pill); background: var(--accent); }
+.selectedBar { position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: var(--radius-pill); background: var(--accent-strong); }
 .labelButton { display: flex; width: 100%; min-width: 0; min-height: 44px; align-items: center; gap: 8px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .eventName { min-width: 0; transition: color var(--duration-fast) var(--ease-standard); }
 .row[data-muted] .eventName { color: var(--text-muted); }
@@ -67,7 +67,7 @@
 .cell[data-locked] { cursor: default; }
 .lock { display: grid; width: 18px; height: 18px; place-items: center; color: var(--text-muted); }
 .ripple { width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--control-on); pointer-events: none; }
-.diffDot { width: 6px; height: 6px; place-self: start end; margin: 7px 7px 0 0; border-radius: var(--radius-pill); background: var(--accent); }
+.diffDot { width: 6px; height: 6px; place-self: start end; margin: 7px 7px 0 0; border-radius: var(--radius-pill); background: var(--accent-strong); }
 .tick { display: grid; width: 14px; height: 14px; place-self: start end; place-items: center; margin: 3px 3px 0 0; border-radius: var(--radius-pill); background: var(--success); color: var(--surface); pointer-events: none; }
 
 .mark { position: relative; display: block; width: 18px; height: 18px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--surface); transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-spring) var(--ease-spring); }
@@ -130,7 +130,7 @@
 .inApp { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; }
 .inAppText { color: var(--foreground); }
 .inAppMeta { color: var(--text-muted); font-size: var(--text-xs); }
-.unread { width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: var(--radius-pill); background: var(--accent); }
+.unread { width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: var(--radius-pill); background: var(--accent-strong); }
 
 .previewEmpty { display: grid; justify-items: center; gap: 4px; padding: 32px 16px; border: 1px dashed var(--border); border-radius: 12px; color: var(--text-muted); text-align: center; }
 .previewEmpty > svg { margin-bottom: 4px; }
@@ -139,7 +139,7 @@
 .emptyBody { max-width: 30ch; color: var(--text-secondary); }
 .notSent { color: var(--text-muted); font-size: var(--text-xs); }
 .overrideNote { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin-top: 8px; color: var(--text-muted); font-size: var(--text-xs); }
-.linkButton { padding: 0; border: 0; background: transparent; color: var(--accent-strong); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
+.linkButton { padding: 0; border: 0; background: transparent; color: var(--accent-strong); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--accent-strong) 35%, transparent); text-underline-offset: 3px; transition: text-decoration-color var(--duration-fast) var(--ease-standard); }
 @media (hover: hover) and (pointer: fine) { .linkButton:hover { text-decoration-color: currentColor; } }
 .linkButton:focus-visible { text-decoration-color: currentColor; }
 

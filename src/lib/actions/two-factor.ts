@@ -1,6 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/auth";
@@ -114,6 +115,7 @@ export async function signOutOtherSessions() {
   if (!s?.session.twoFactorVerifiedAt) redirect("/login");
   await invalidateOtherSessions(s.user.id, s.session.id);
   await recordActivity({ actorId: s.user.id, verb: "sessions.revoked", entityType: "security", summary: "Se cerraron las demás sesiones" });
+  revalidatePath("/ajustes");
 }
 
 function safeNext(next: string) {

@@ -30,7 +30,7 @@ export async function revokeSession(form: FormData) {
   if (!s) return;
   await invalidateSession(id);
   await recordActivity({ actorId: user.id, verb: "session.revoked", entityType: "security", summary: "Cerró una sesión en otro dispositivo" });
-  revalidatePath("/ajustes/sesiones");
+  revalidatePath("/ajustes");
 }
 
 // ─── Centro de ajustes (paleta Arc «Settings command») ───────────

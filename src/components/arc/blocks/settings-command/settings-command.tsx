@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from "react";
 import { AnimatePresence, LayoutGroup, animate, motion, useMotionValue, useReducedMotion } from "motion/react";
 import type { MotionValue } from "motion/react";
 import { CornerDownLeft, Search, SlidersHorizontal } from "lucide-react";
@@ -32,6 +32,10 @@ export interface SettingsCommandProps {
   onSave?: (values: SettingValues, changedIds: string[]) => Promise<void> | void;
   /** Called on every edit with the full draft. */
   onValuesChange?: (values: SettingValues) => void;
+  /** Contenido de los ajustes `custom`, por id. */
+  controls?: Record<string, ReactNode>;
+  /** Sección a la que se salta al abrir la página. */
+  initialSection?: SettingsSectionId;
   /** Heading shown above the section nav. */
   title?: string;
   className?: string;
@@ -227,20 +231,20 @@ function Control({ def, id, value, error, onChange, labelId }: { def: SettingDef
   </span>;
 }
 
-function Row({ def, uid, value, dirty, error, pulse, onChange, rowRef }: { def: SettingDefinition; uid: string; value: SettingValue; dirty: boolean; error?: string; pulse: number; onChange: (value: SettingValue) => void; rowRef: (node: HTMLDivElement | null) => void }) {
+function Row({ def, uid, value, dirty, error, pulse, onChange, rowRef, custom }: { def: SettingDefinition; uid: string; value: SettingValue; dirty: boolean; error?: string; pulse: number; onChange: (value: SettingValue) => void; rowRef: (node: HTMLDivElement | null) => void; custom?: ReactNode }) {
   const reduce = useReducedMotion();
   const id = `${uid}-${def.id}`, labelId = `${id}-label`;
   const pulseClass = pulse ? (pulse % 2 ? styles.pulseA : styles.pulseB) : "";
-  return <div ref={rowRef} className={`${styles.row} ${def.kind === "text" ? styles.rowWide : ""} ${pulseClass}`} data-setting={def.id} data-kind={def.kind}>
+  return <div ref={rowRef} className={`${styles.row} ${def.kind === "text" ? styles.rowWide : ""} ${def.stacked ? styles.rowStacked : ""} ${pulseClass}`} data-setting={def.id} data-kind={def.kind}>
     <div className={styles.rowText}>
       <span className={styles.rowLabel}>
-        <label id={labelId} htmlFor={def.kind === "segmented" || def.kind === "select" ? undefined : id}>{def.label}</label>
+        <label id={labelId} htmlFor={def.kind === "segmented" || def.kind === "select" || def.kind === "custom" ? undefined : id}>{def.label}</label>
         <AnimatePresence initial={false}>{dirty && <motion.span className={styles.dirty} initial={{ opacity: 0, scale: .7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .7 }} transition={reduce ? { duration: 0 } : motionTokens.spring.snappy}><span className={styles.srOnly}>Con cambios</span></motion.span>}</AnimatePresence>
       </span>
       <p id={`${id}-hint`}>{def.description}</p>
       <AnimatePresence initial={false}>{error && <motion.p id={`${id}-error`} className={styles.error} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={reduce ? { duration: 0 } : motionTokens.spring.smooth}>{error}</motion.p>}</AnimatePresence>
     </div>
-    <div className={styles.rowControl}><Control def={def} id={id} value={value} error={error} onChange={onChange} labelId={labelId} /></div>
+    <div className={styles.rowControl}>{def.kind === "custom" ? custom : <Control def={def} id={id} value={value} error={error} onChange={onChange} labelId={labelId} />}</div>
   </div>;
 }
 
@@ -292,7 +296,7 @@ function ChangesBar({ state, count, invalid, onDiscard, onSave, shake, barRef }:
   </motion.div>;
 }
 
-export function SettingsCommand({ sections = settingsSections, settings = settingDefinitions, defaultValues = savedSettings, suggested = suggestedSettingIds, onSave, onValuesChange, title = "Ajustes", className }: SettingsCommandProps) {
+export function SettingsCommand({ sections = settingsSections, settings = settingDefinitions, defaultValues = savedSettings, suggested = suggestedSettingIds, onSave, onValuesChange, controls, initialSection, title = "Ajustes", className }: SettingsCommandProps) {
   const uid = useId().replace(/:/g, "");
   const reduce = !!useReducedMotion();
   const [baseline, setBaseline] = useState<SettingValues>(defaultValues);
@@ -317,7 +321,7 @@ export function SettingsCommand({ sections = settingsSections, settings = settin
   const spyFrame = useRef(0);
   const shake = useMotionValue(0);
 
-  const changed = settings.filter(def => draft[def.id] !== baseline[def.id]).map(def => def.id);
+  const changed = settings.filter(def => def.kind !== "custom" && draft[def.id] !== baseline[def.id]).map(def => def.id);
   const errors = useMemo(() => Object.fromEntries(settings.flatMap(def => { const message = validate(def, draft[def.id]); return message ? [[def.id, message]] : []; })) as Record<string, string>, [draft, settings]);
   const firstError = settings.find(def => errors[def.id]);
   const results = useMemo(() => search(settings, sections, query), [query, sections, settings]);
@@ -339,6 +343,15 @@ export function SettingsCommand({ sections = settingsSections, settings = settin
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+
+  // Abre en la sección pedida (p. ej. /ajustes?seccion=seguridad).
+  useEffect(() => {
+    if (!initialSection) return;
+    const node = scroller.current, el = sectionNodes.current.get(initialSection);
+    if (!node || !el) return;
+    setCurrent(initialSection);
+    node.scrollTo({ top: Math.max(0, el.offsetTop - 16) });
+  }, [initialSection]);
 
   // When the bar's buttons leave, keep focus inside the block rather than dropping it on the document.
   useEffect(() => {
@@ -498,7 +511,7 @@ export function SettingsCommand({ sections = settingsSections, settings = settin
               <p>{section.description}</p>
             </div>
             <div className={styles.rows}>
-              {defs.map(def => <Row key={def.id} def={def} uid={uid} value={draft[def.id] ?? ""} dirty={changed.includes(def.id)} error={showErrors || changed.includes(def.id) ? errors[def.id] : undefined}
+              {defs.map(def => <Row key={def.id} def={def} uid={uid} custom={controls?.[def.id]} value={draft[def.id] ?? ""} dirty={changed.includes(def.id)} error={showErrors || changed.includes(def.id) ? errors[def.id] : undefined}
                 pulse={pulse.id === def.id ? pulse.tick : 0} onChange={value => update(def.id, value)}
                 rowRef={node => { if (node) rows.current.set(def.id, node); else rows.current.delete(def.id); }} />)}
             </div>

@@ -22,7 +22,7 @@ describe("centro de ajustes", () => {
     expect(flat["widget.stats"]).toBe(true);
     expect(flat.density).toBe("normal");
     expect(flat["billing.dueDays"]).toBe("15");
-    for (const def of settingDefinitions) expect(flat, def.id).toHaveProperty([def.id]);
+    for (const def of settingDefinitions.filter((d) => d.kind !== "custom")) expect(flat, def.id).toHaveProperty([def.id]);
   });
 
   it("sin permiso de facturación no expone datos del emisor", () => {
@@ -61,5 +61,15 @@ describe("centro de ajustes", () => {
     expect(out).toContain("Empresa y facturación");
     expect(out).toContain("Zona horaria");
     expect(out).not.toMatch(/Search settings|Northwind/);
+  });
+
+  it("pinta Seguridad y Sesiones con su contenido propio y sin contarlos como cambios", () => {
+    const controls = { "two-factor": h("b", null, "2FA-ACTIVA"), "sessions-list": h("ul", null, h("li", null, "Chrome en macOS")) };
+    const out = html(h(SettingsCommand, { sections: settingsSections, settings: settingDefinitions, defaultValues: toFlat(snap), controls }));
+    expect(out).toContain("Seguridad");
+    expect(out).toContain("Sesiones abiertas");
+    expect(out).toContain("2FA-ACTIVA");
+    expect(out).toContain("Chrome en macOS");
+    expect(out).not.toContain("sin guardar");
   });
 });

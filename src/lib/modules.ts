@@ -339,11 +339,13 @@ export const MODULES: MatrixModule[] = [
     ready: true,
     phase: 1,
     group: "system",
-    description: "Perfil, apariencia, Inicio, facturación y seguridad",
+    description: "Perfil, apariencia, Inicio, seguridad, sesiones y facturación",
+    // El centro de ajustes trae su propia navegación por secciones.
+    ownNav: true,
     sections: [
       { label: "General", href: "/ajustes" },
-      { label: "Seguridad", href: "/ajustes/seguridad" },
-      { label: "Sesiones", href: "/ajustes/sesiones" },
+      { label: "Seguridad", href: "/ajustes?seccion=seguridad" },
+      { label: "Sesiones", href: "/ajustes?seccion=sesiones" },
     ],
   },
 ];

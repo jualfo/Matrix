@@ -33,13 +33,16 @@ export function UserMenu({ user, theme, expanded, onNavigate }: Props) {
           if (pending) return;
           setFailed(false);
           start(async () => {
-            try { await setTheme(next); } catch { setFailed(true); }
+            try {
+              await setTheme(next);
+              document.documentElement.classList.toggle("dark", next === "dark");
+            } catch { setFailed(true); }
           });
         }}
         items={[
           { label: "Perfil y ajustes", icon: <Settings size={16} />, onSelect: go("/ajustes") },
-          { label: "Seguridad", icon: <ShieldCheck size={16} />, onSelect: go("/ajustes/seguridad") },
-          { label: "Sesiones", icon: <Monitor size={16} />, onSelect: go("/ajustes/sesiones") },
+          { label: "Seguridad", icon: <ShieldCheck size={16} />, onSelect: go("/ajustes?seccion=seguridad") },
+          { label: "Sesiones", icon: <Monitor size={16} />, onSelect: go("/ajustes?seccion=sesiones") },
         ]}
         onSignOut={() => logout.current?.requestSubmit()}
       />

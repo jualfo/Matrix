@@ -1,5 +1,5 @@
 /** Ajustes de Matrix que se editan desde la paleta de ajustes (bloque Pro «Settings command» de Arc). */
-import { Building2, House, Palette, UserRound, type LucideIcon } from "lucide-react";
+import { Building2, House, MonitorSmartphone, Palette, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 
 export type SettingsSectionId = string;
 export type SettingOption = { value: string; label: string };
@@ -13,8 +13,11 @@ export type SettingDefinition = {
   section: SettingsSectionId;
   label: string;
   description: string;
-  /** switch: sí o no. segmented: dos o tres opciones cortas. select: una lista larga. text: una línea. */
-  kind: "switch" | "segmented" | "select" | "text";
+  /** switch: sí o no. segmented: dos o tres opciones cortas. select: una lista larga. text: una línea.
+   *  custom: el control lo pone la página (botones, formularios, listas); no cuenta como cambio sin guardar. */
+  kind: "switch" | "segmented" | "select" | "text" | "custom";
+  /** custom: el contenido va debajo del texto, a todo el ancho de la fila. */
+  stacked?: boolean;
   options?: SettingOption[];
   /** Palabras extra con las que se busca, como «2fa» para la verificación en dos pasos. */
   keywords?: string[];
@@ -30,6 +33,8 @@ export const settingsSections: SettingsSection[] = [
   { id: "profile", label: "Perfil", description: "Tu nombre y tu zona horaria dentro de Matrix.", icon: UserRound },
   { id: "appearance", label: "Apariencia", description: "Cómo se ve Matrix para ti.", icon: Palette },
   { id: "home", label: "Inicio", description: "Qué bloques ves en el resumen del día.", icon: House },
+  { id: "security", label: "Seguridad", description: "Verificación en dos pasos, códigos de respaldo y cuentas con las que entras.", icon: ShieldCheck },
+  { id: "sessions", label: "Sesiones", description: "Dispositivos con la sesión abierta.", icon: MonitorSmartphone },
   { id: "billing", label: "Empresa y facturación", description: "Datos del emisor que salen en cada factura y e-CF.", icon: Building2 },
 ];
 
@@ -57,6 +62,13 @@ export const settingDefinitions: SettingDefinition[] = [
   { id: "widget.agenda", section: "home", label: "Próximas entregas", description: "Lo que viene en el calendario.", kind: "switch", keywords: ["calendario", "agenda", "panel"] },
   { id: "widget.activity", section: "home", label: "Actividad", description: "Lo último que pasó en Matrix.", kind: "switch", keywords: ["historial", "registro", "panel"] },
 
+  { id: "two-factor", section: "security", label: "Verificación en dos pasos", description: "Obligatoria en Matrix. Se pide al entrar y antes de ver secretos del Vault.", kind: "custom", keywords: ["2fa", "mfa", "otp", "autenticador", "totp", "teléfono"] },
+  { id: "backup-codes", section: "security", label: "Códigos de respaldo", description: "Para entrar si pierdes el teléfono. Generar nuevos invalida los anteriores.", kind: "custom", stacked: true, keywords: ["recuperación", "respaldo", "2fa", "códigos"] },
+  { id: "linked-google", section: "security", label: "Google", description: "Entrar con tu cuenta de Google.", kind: "custom", keywords: ["cuentas vinculadas", "oauth", "login", "gmail"] },
+  { id: "linked-github", section: "security", label: "GitHub", description: "Entrar con tu cuenta de GitHub.", kind: "custom", keywords: ["cuentas vinculadas", "oauth", "login"] },
+
+  { id: "sessions-list", section: "sessions", label: "Sesiones abiertas", description: "Cierra las que no reconozcas.", kind: "custom", stacked: true, keywords: ["dispositivos", "cerrar sesión", "navegador", "ip", "logout"] },
+
   { id: "billing.razonSocial", section: "billing", label: "Razón social", description: "Nombre legal del emisor ante la DGII.", kind: "text", maxLength: 150, keywords: ["empresa", "nombre legal", "dgii"] },
   { id: "billing.nombreComercial", section: "billing", label: "Nombre comercial", description: "El que ven tus clientes en la factura.", kind: "text", maxLength: 150, keywords: ["marca", "empresa"] },
   { id: "billing.rnc", section: "billing", label: "RNC o cédula", description: "Se valida con el dígito verificador.", kind: "text", format: "rnc", placeholder: "101000000", keywords: ["rnc", "cedula", "impuestos", "dgii", "fiscal"] },
@@ -70,7 +82,7 @@ export const settingDefinitions: SettingDefinition[] = [
 ];
 
 /** Antes de escribir: los ajustes que más se buscan. */
-export const suggestedSettingIds = ["theme", "accent", "timezone", "billing.ecfEnvironment", "widget.activity"];
+export const suggestedSettingIds = ["theme", "two-factor", "sessions-list", "timezone", "billing.ecfEnvironment"];
 
 /** Valores vacíos: la página los sustituye por los guardados. */
 export const savedSettings: SettingValues = {};

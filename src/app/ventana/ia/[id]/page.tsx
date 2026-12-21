@@ -45,6 +45,7 @@ export default async function ChatWindow({ params }: { params: Promise<{ id: str
           initial={messages.map((m) => ({ id: m.id, role: m.role, content: m.content, provider: m.provider, model: m.model, error: m.error, meta: m.role === "assistant" && !m.error ? (m.model ?? undefined) : undefined }))}
           providers={data.providers}
           prompts={data.prompts}
+        projects={data.projects}
           defaults={{ provider: conv.provider, model: conv.model ?? "", useContext: conv.useContext }}
           projectId={conv.projectId}
           projectName={project[0]?.name}

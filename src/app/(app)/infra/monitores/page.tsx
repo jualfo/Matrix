@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { asc } from "drizzle-orm";
+import { asc, gte } from "drizzle-orm";
+import { monitorHealth } from "@/lib/infra/monitor-health";
+import { MonitorStatus } from "@/components/infra/monitor-status";
 import { Activity, Plus } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -17,7 +19,29 @@ const KIND = { http: "Web", tcp: "Puerto", ssl: "SSL" } as const;
 
 export default async function MonitorsPage() {
   await requireUser();
-  const monitors = await db().select().from(schema.monitors).orderBy(asc(schema.monitors.name));
+  const monitors = await db()
+    .select()
+    .from(schema.monitors)
+    .orderBy(asc(schema.monitors.name));
+  const active = monitors.filter((m) => m.enabled);
+  const checks = active.length
+    ? await db()
+        .select({
+          monitorId: schema.monitorChecks.monitorId,
+          ok: schema.monitorChecks.ok,
+          latencyMs: schema.monitorChecks.latencyMs,
+          error: schema.monitorChecks.error,
+          createdAt: schema.monitorChecks.createdAt,
+        })
+        .from(schema.monitorChecks)
+        .where(
+          gte(
+            schema.monitorChecks.createdAt,
+            new Date(new Date().getTime() - 30 * 86_400_000),
+          ),
+        )
+    : [];
+  const health = monitorHealth(active, checks);
   return (
     <>
       <PageHeader
@@ -34,27 +58,41 @@ export default async function MonitorsPage() {
       {monitors.length === 0 ? (
         <EmptyState icon={Activity} title="Sin monitores" />
       ) : (
-        <Card className="divide-y divide-border">
-          {monitors.map((m) => (
-            <div key={m.id} className="flex items-center gap-3 p-3">
-              <StatusDot status={m.enabled ? m.status : "unknown"} />
-              <Link href={`/infra/monitores/${m.id}`} className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium">{m.name}</p>
-                <p className="truncate font-mono text-[11px] text-muted-foreground">
-                  {KIND[m.kind]} · {m.target}
-                </p>
-              </Link>
-              <span className="hidden text-xs text-muted-foreground sm:block">{m.lastError && m.status !== "up" ? m.lastError : m.lastLatencyMs != null ? `${m.lastLatencyMs} ms` : ""}</span>
-              <span className="hidden w-24 text-right text-[11px] text-muted-foreground md:block">{m.lastCheckAt ? timeAgo(m.lastCheckAt) : "—"}</span>
-              <form action={toggleMonitor}>
-                <input type="hidden" name="id" value={m.id} />
-                <Button size="sm" variant="ghost">
-                  {m.enabled ? "Pausar" : "Activar"}
-                </Button>
-              </form>
-            </div>
-          ))}
-        </Card>
+        <div className="grid gap-4">
+          {health.length > 0 && <MonitorStatus monitors={health} />}
+          <Card className="divide-y divide-border">
+            {monitors.map((m) => (
+              <div key={m.id} className="flex items-center gap-3 p-3">
+                <StatusDot status={m.enabled ? m.status : "unknown"} />
+                <Link
+                  href={`/infra/monitores/${m.id}`}
+                  className="min-w-0 flex-1"
+                >
+                  <p className="truncate text-[13px] font-medium">{m.name}</p>
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    {KIND[m.kind]} · {m.target}
+                  </p>
+                </Link>
+                <span className="hidden text-xs text-muted-foreground sm:block">
+                  {m.lastError && m.status !== "up"
+                    ? m.lastError
+                    : m.lastLatencyMs != null
+                      ? `${m.lastLatencyMs} ms`
+                      : ""}
+                </span>
+                <span className="hidden w-24 text-right text-[11px] text-muted-foreground md:block">
+                  {m.lastCheckAt ? timeAgo(m.lastCheckAt) : "—"}
+                </span>
+                <form action={toggleMonitor}>
+                  <input type="hidden" name="id" value={m.id} />
+                  <Button size="sm" variant="ghost">
+                    {m.enabled ? "Pausar" : "Activar"}
+                  </Button>
+                </form>
+              </div>
+            ))}
+          </Card>
+        </div>
       )}
     </>
   );

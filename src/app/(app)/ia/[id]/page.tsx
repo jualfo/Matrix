@@ -62,6 +62,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         }))}
         providers={data.providers}
         prompts={data.prompts}
+        projects={data.projects}
         defaults={{ provider: conv.provider, model: conv.model ?? "", useContext: conv.useContext }}
         projectId={conv.projectId}
         projectName={project[0]?.name}

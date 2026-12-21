@@ -27,6 +27,8 @@ export interface ProviderStatusProps {
   error?: string | null;
   /** Card title. Defaults to "AI providers". */
   title?: string;
+  /** Cabecera de la primera columna (Matrix: «Proveedor» o «Monitor»). */
+  nameLabel?: string;
   /** Which provider's incident is open. Pair with onExpandedChange. */
   expandedId?: string | null;
   defaultExpandedId?: string | null;
@@ -121,7 +123,7 @@ function summarize(list: ProviderStatusItem[]) {
 }
 
 function ProviderStatusView({
-  providers, onRefresh, refreshInterval = 30_000, loading = false, error = null, title = "Proveedores de IA", expandedId: expandedProp, defaultExpandedId = null,
+  providers, onRefresh, refreshInterval = 30_000, loading = false, error = null, title = "Proveedores de IA", nameLabel = "Proveedor", expandedId: expandedProp, defaultExpandedId = null,
   onExpandedChange, onOpenIncident, footnote, notice, className, simulated = false,
 }: ProviderStatusProps & { providers: ProviderStatusItem[]; simulated?: boolean }) {
   const reduced = useReducedMotion() ?? false;
@@ -311,7 +313,7 @@ function ProviderStatusView({
       ) : (
         <>
           <div className={styles.columns} aria-hidden="true">
-            <span className={styles.colName}>Proveedor</span>
+            <span className={styles.colName}>{nameLabel}</span>
             <span className={styles.colStatus}>Estado</span>
             <span className={styles.colLatency}>p50</span>
             <span className={styles.colBar}>Últimos 30 días</span>

@@ -1,11 +1,10 @@
 "use client";
-import { ComposeTools } from "./compose-tools";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUp, BookText, Loader2, Sparkles, Square } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import type { AiProvider } from "@/db/schema";
 import { Markdown } from "./markdown";
-import { ModelChoice } from "./model-choice";
+import { ChatComposer, MAX_MESSAGE } from "./chat-composer";
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; provider?: AiProvider | null; model?: string | null; error?: string | null; meta?: string };
 type ProviderInfo = { id: AiProvider; label: string; color: string; connected: boolean; models: { id: string; label: string }[] };
@@ -16,6 +15,7 @@ export function Chat({
   providers,
   defaults,
   prompts,
+  projects = [],
   projectId,
   projectName,
   suggestions = [],
@@ -25,18 +25,17 @@ export function Chat({
   providers: ProviderInfo[];
   defaults: { provider: AiProvider; model: string; useContext: boolean };
   prompts: { id: string; title: string; body: string }[];
+  projects?: { id: string; name: string }[];
   projectId?: string | null;
   projectName?: string | null;
   suggestions?: string[];
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>(initial);
-  const [text, setText] = useState("");
   const [provider, setProvider] = useState<AiProvider>(defaults.provider);
   const [model, setModel] = useState(defaults.model);
   const [useContext, setUseContext] = useState(defaults.useContext);
   const [busy, setBusy] = useState(false);
-  const [showPrompts, setShowPrompts] = useState(false);
   const convRef = useRef<string | undefined>(conversationId);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -45,12 +44,11 @@ export function Chat({
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
-  const info = providers.find((p) => p.id === provider)!;
+  const info = providers.find((p) => p.id === provider);
 
-  async function send(content?: string) {
-    const message = (content ?? text).trim();
-    if (!message || message.length > 40000 || busy) return;
-    setText("");
+  async function send(content: string, mentionedProject?: string | null) {
+    const message = content.trim();
+    if (!message || message.length > MAX_MESSAGE || busy || !info?.connected) return;
     setBusy(true);
     const aid = `a-${Date.now()}`;
     setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", content: message }, { id: aid, role: "assistant", content: "", provider, model }]);
@@ -61,7 +59,7 @@ export function Chat({
       const res = await fetch("/api/ia/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: convRef.current, message, provider, model: model || null, projectId, useContext }),
+        body: JSON.stringify({ conversationId: convRef.current, message, provider, model: model || null, projectId: mentionedProject ?? projectId, useContext }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) throw new Error((await res.text()) || `Error ${res.status}`);
@@ -153,76 +151,26 @@ export function Chat({
       </div>
 
       <div className="border-t border-border bg-background/80 px-4 py-3 backdrop-blur">
-        <div className="mx-auto w-full max-w-3xl">
-          <div className="relative rounded-2xl border border-border bg-card focus-within:border-ring">
-            <ComposeTools text={text} setText={setText} busy={busy} />
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              rows={Math.min(8, Math.max(2, text.split("\n").length))}
-              placeholder={info.connected ? `Escribe a ${info.label}…` : `${info.label} no está conectado: ve a Conexiones`}
-              className="w-full resize-none bg-transparent px-4 pt-3 text-[14px] outline-none placeholder:text-muted-foreground"
-            />
-            <div className="flex flex-wrap items-center gap-2 px-3 pb-2.5">
-              <ModelChoice
-                providers={providers}
-                provider={provider}
-                model={model}
-                onChange={(p, m) => {
-                  setProvider(p);
-                  setModel(m);
-                }}
-              />
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground" title="Añade el estado de tus proyectos, tareas, cobros y alertas">
-                <input type="checkbox" checked={useContext} onChange={(e) => setUseContext(e.target.checked)} className="accent-emerald-500" />
-                Contexto de Matrix
-              </label>
-              {projectName && <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Proyecto: {projectName}</span>}
-              <div className="relative">
-                <button type="button" onClick={() => setShowPrompts(!showPrompts)} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent">
-                  <BookText className="size-3.5" /> Prompts
-                </button>
-                {showPrompts && (
-                  <div className="absolute bottom-9 left-0 z-20 max-h-72 w-72 overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-xl">
-                    {prompts.length === 0 && <p className="p-2 text-xs text-muted-foreground">Guarda prompts en IA 360 › Prompts.</p>}
-                    {prompts.map((p) => (
-                      <button
-                        key={p.id}
-                        onClick={() => {
-                          setText((t) => (t ? `${t}\n\n${p.body}` : p.body));
-                          setShowPrompts(false);
-                        }}
-                        className="block w-full rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-accent"
-                      >
-                        {p.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {busy ? (
-                <button onClick={() => abortRef.current?.abort()} className="ml-auto grid size-8 place-items-center rounded-full bg-foreground text-background" aria-label="Detener">
-                  <Square className="size-3.5" />
-                </button>
-              ) : (
-                <button
-                  onClick={() => send()}
-                  disabled={!text.trim() || !info.connected}
-                  className="ml-auto grid size-8 place-items-center rounded-full bg-foreground text-background disabled:opacity-30"
-                  aria-label="Enviar"
-                >
-                  <ArrowUp className="size-4" />
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="mt-1.5 text-center text-[11px] text-muted-foreground">Usa el límite de tu plan. La IA puede equivocarse: revisa lo importante.</p>
+        <div className="mx-auto grid w-full max-w-3xl gap-1.5">
+          <ChatComposer
+            providers={providers}
+            provider={provider}
+            model={model}
+            onModel={(p, m) => {
+              setProvider(p);
+              setModel(m);
+            }}
+            prompts={prompts}
+            projects={projects}
+            useContext={useContext}
+            onUseContext={setUseContext}
+            busy={busy}
+            onSend={(message, mentioned) => send(message, mentioned)}
+            onStop={() => abortRef.current?.abort()}
+          />
+          <p className="text-center text-[11px] text-muted-foreground">
+            {projectName ? `Proyecto: ${projectName} · ` : ""}Usa el límite de tu plan. La IA puede equivocarse: revisa lo importante.
+          </p>
         </div>
       </div>
     </div>

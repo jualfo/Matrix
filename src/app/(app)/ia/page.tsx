@@ -22,6 +22,7 @@ export default async function IaPage({ searchParams }: { searchParams: Promise<{
         initial={[]}
         providers={data.providers}
         prompts={data.prompts}
+        projects={data.projects}
         defaults={{ provider: data.first, model: "", useContext: true }}
         projectId={p?.id}
         projectName={p?.name}

@@ -6,7 +6,7 @@ import { db, schema } from "@/db";
 import { authorize } from "@/lib/auth";
 import { recordActivity } from "@/lib/activity";
 import { newId } from "@/lib/crypto";
-import { createGoogleEvent, deleteGoogleEvent, updateGoogleEvent } from "@/lib/calendar";
+import { calendarItems, createGoogleEvent, deleteGoogleEvent, updateGoogleEvent } from "@/lib/calendar";
 import { toActionError, type ActionState } from "./result";
 import { addDays } from "@/lib/dates";
 
@@ -163,4 +163,106 @@ export async function deleteCalendarItem(itemId: string): Promise<{ error?: stri
   await recordActivity({ actorId: user.id, verb: "event.deleted", entityType: "settings", summary: "Borró un evento del calendario" });
   revalidatePath("/calendario");
   return {};
+}
+
+/* ----- Calendario semanal (bloque Pro «Week calendar») ----- */
+
+const boardInput = z.object({
+  /** Vacío al crear; "m:<id>" o "g:<integración>:<evento>" al editar. */
+  itemId: z.string().optional(),
+  /** "matrix" o "google:<integración>". */
+  calendarId: z.string().min(1),
+  title: z.string().trim().max(200),
+  allDay: z.boolean(),
+  /** Con allDay: días YYYY-MM-DD y el final exclusivo; si no, instantes ISO. */
+  start: z.string().min(10),
+  end: z.string().min(10),
+  location: z.string().max(255).optional(),
+  description: z.string().max(4000).optional(),
+});
+export type BoardEventInput = z.infer<typeof boardInput>;
+
+async function ownGoogle(userId: string, integrationId: string) {
+  const [integ] = await db()
+    .select({ id: schema.integrations.id })
+    .from(schema.integrations)
+    .where(and(eq(schema.integrations.id, integrationId), eq(schema.integrations.userId, userId)))
+    .limit(1);
+  if (!integ) throw new Error("Calendario no encontrado.");
+  return integ.id;
+}
+
+/** Los elementos del calendario entre dos días (YYYY-MM-DD, el final exclusivo). */
+export async function loadCalendarRange(fromDay: string, toDay: string) {
+  const { user } = await authorize();
+  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  const from = day.parse(fromDay), to = day.parse(toDay);
+  if (to <= from || addDays(from, 120) < to) throw new Error("Rango no válido.");
+  return calendarItems(user.id, localToDate(from), localToDate(to));
+}
+
+/** Crea o guarda un evento movido, estirado, renombrado o pasado a otro calendario. Devuelve su id. */
+export async function saveBoardEvent(raw: BoardEventInput): Promise<{ id: string } | { error: string }> {
+  try {
+    const { user } = await authorize();
+    const input = boardInput.parse(raw);
+    const title = input.title || "Sin título";
+    const lastDay = input.allDay ? addDays(input.end.slice(0, 10), -1) : "";
+    if (input.allDay && lastDay < input.start.slice(0, 10)) return { error: "La fecha final debe ser igual o posterior a la inicial." };
+    const startsAt = input.allDay ? localToDate(input.start.slice(0, 10)) : new Date(input.start);
+    const endsAt = input.allDay ? localToDate(lastDay, "23:59") : new Date(input.end);
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) return { error: "Horario no válido." };
+    const google = {
+      title,
+      start: input.allDay ? input.start.slice(0, 10) : startsAt.toISOString(),
+      end: input.allDay ? input.end.slice(0, 10) : endsAt.toISOString(),
+      allDay: input.allDay,
+      location: input.location,
+      description: input.description,
+    };
+    const [kind, a] = (input.itemId ?? "").split(":");
+    const target = input.calendarId === "matrix" ? "matrix" : input.calendarId.startsWith("google:") ? input.calendarId.slice(7) : null;
+    if (!target) return { error: "Este calendario es de solo lectura." };
+    const sameCalendar = (kind === "m" && target === "matrix") || (kind === "g" && target === a);
+
+    if (input.itemId && sameCalendar) {
+      if (kind === "m") {
+        await db()
+          .update(schema.events)
+          .set({ title, startsAt, endsAt, allDay: input.allDay, location: input.location || null, notes: input.description || null })
+          .where(and(eq(schema.events.id, a), eq(schema.events.ownerId, user.id)));
+      } else {
+        await updateGoogleEvent(await ownGoogle(user.id, a), input.itemId.slice(input.itemId.indexOf(":", 2) + 1), google);
+      }
+      await recordActivity({ actorId: user.id, verb: "event.updated", entityType: "settings", summary: `Editó el evento «${title}»` });
+      revalidatePath("/calendario");
+      return { id: input.itemId };
+    }
+
+    // Nuevo, o pasado a otro calendario: se crea en el destino y, si existía, se borra del origen.
+    let id: string;
+    let projectId: string | null = null;
+    if (kind === "m") {
+      const [old] = await db().select({ projectId: schema.events.projectId }).from(schema.events).where(and(eq(schema.events.id, a), eq(schema.events.ownerId, user.id))).limit(1);
+      projectId = old?.projectId ?? null;
+    }
+    if (target === "matrix") {
+      const eventId = newId();
+      await db().insert(schema.events).values({ id: eventId, ownerId: user.id, projectId, title, startsAt, endsAt, allDay: input.allDay, location: input.location || null, notes: input.description || null });
+      id = `m:${eventId}`;
+    } else {
+      const integ = await ownGoogle(user.id, target);
+      id = `g:${integ}:${await createGoogleEvent(integ, google)}`;
+    }
+    if (input.itemId && (kind === "m" || kind === "g")) {
+      const removed = await deleteCalendarItem(input.itemId);
+      if (removed.error) return { error: `Se creó la copia, pero no se pudo quitar el original: ${removed.error}` };
+    }
+    await recordActivity({ actorId: user.id, verb: input.itemId ? "event.updated" : "event.created", entityType: "settings", projectId, summary: input.itemId ? `Movió «${title}» a otro calendario` : `Agendó «${title}» para el ${input.start.slice(0, 10)}` });
+    revalidatePath("/calendario");
+    return { id };
+  } catch (err) {
+    if (err instanceof z.ZodError) return { error: "Datos no válidos." };
+    return { error: err instanceof Error ? err.message : "No se pudo guardar." };
+  }
 }

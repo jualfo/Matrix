@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EventChip } from "@/components/calendar/event-chip";
 import { NewEvent } from "@/components/calendar/new-event";
+import { WeekBoard } from "@/components/calendar/week-board";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Calendario" };
@@ -24,8 +25,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   let from: string, days: number;
   if (view === "semana") {
-    from = startOfWeek(anchor);
-    days = 7;
+    // El tablero navega sin recargar: se cargan cuatro semanas antes y ocho después.
+    from = addDays(startOfWeek(anchor), -28);
+    days = 84;
   } else if (view === "mes") {
     from = startOfWeek(startOfMonth(anchor));
     days = 42;
@@ -66,8 +68,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Calendario"
         description={calendars.length ? `Google Calendar: ${calendars.map((c) => c.account).join(", ")}` : "Conecta Google en Correo › Cuentas para ver tu Google Calendar."}
-        actions={<NewEvent day={anchor} calendars={calendars.map((c) => ({ id: c.id, account: c.account }))} projects={projects} />}
+        actions={view === "semana" ? undefined : <NewEvent day={anchor} calendars={calendars.map((c) => ({ id: c.id, account: c.account }))} projects={projects} />}
       />
+      {view === "semana" ? (
+        <>
+          <div className="mb-3 flex justify-end">
+            <ViewTabs view={view} link={(v) => link(anchor, v)} />
+          </div>
+          <WeekBoard items={items} range={{ from, to }} anchor={anchor} google={calendars.map((c) => ({ id: c.id, account: c.account }))} errors={errors} />
+        </>
+      ) : (
+      <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Button asChild variant="outline" size="icon-sm">
           <Link href={link(prev)} aria-label="Anterior">
@@ -83,12 +94,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </Link>
         </Button>
         <span className="ml-2 text-sm font-medium capitalize">{title}</span>
-        <div className="ml-auto flex rounded-md border border-border p-0.5">
-          {(["semana", "mes", "agenda"] as const).map((v) => (
-            <Link key={v} href={link(anchor, v)} className={cn("rounded px-2.5 py-1 text-xs capitalize", view === v ? "bg-accent font-medium" : "text-muted-foreground")}>
-              {v}
-            </Link>
-          ))}
+        <div className="ml-auto">
+          <ViewTabs view={view} link={(v) => link(anchor, v)} />
         </div>
       </div>
       {errors.length > 0 && <p className="mb-3 text-xs text-destructive">{errors.join(" · ")}</p>}
@@ -127,7 +134,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                   key={d}
                   className={cn(
                     "flex min-w-0 flex-col gap-1 overflow-hidden border-b border-r border-border p-1.5",
-                    view === "semana" ? "min-h-[60vh]" : "min-h-28",
+                    "min-h-28",
                     weekdayMon(d) === 6 && "border-r-0",
                     outside && "bg-muted/20 opacity-60",
                   )}
@@ -149,6 +156,20 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </div>
         </Card>
       )}
+      </>
+      )}
     </>
+  );
+}
+
+function ViewTabs({ view, link }: { view: string; link: (v: string) => string }) {
+  return (
+    <div className="flex rounded-md border border-border p-0.5">
+      {(["semana", "mes", "agenda"] as const).map((v) => (
+        <Link key={v} href={link(v)} className={cn("rounded px-2.5 py-1 text-xs capitalize", view === v ? "bg-accent font-medium" : "text-muted-foreground")}>
+          {v}
+        </Link>
+      ))}
+    </div>
   );
 }

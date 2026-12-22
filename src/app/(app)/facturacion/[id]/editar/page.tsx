@@ -21,6 +21,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
         references={lookups.references.filter((r) => r.id !== id)}
         retain={{ itbisPct: lookups.settings.retainItbisPct, isrPct: lookups.settings.retainIsrPct }}
         ecfReady={lookups.ecfReady}
+        fx={inv.exchangeRateDate ? { day: inv.exchangeRateDate, sell: inv.exchangeRate } : null}
         initial={{
           id: inv.id,
           kind: inv.kind,
@@ -30,6 +31,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
           dueDate: inv.dueDate,
           currency: inv.currency,
           exchangeRate: inv.exchangeRate,
+          exchangeRateManual: inv.currency === "USD" && !inv.exchangeRateDate,
           ecfType: inv.ecfType,
           notes: inv.notes,
           terms: inv.terms,

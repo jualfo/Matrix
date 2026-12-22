@@ -123,7 +123,7 @@ async function letter(c: Ctx, qrUrl: string | null, logo: string | null) {
   if (inv.sequenceExpiresAt && inv.ecfType && inv.ecfType !== "34" && inv.ecfType !== "32") rows.push(["Vence secuencia", dgiiDate(inv.sequenceExpiresAt)]);
   rows.push([inv.kind === "quote" ? "Cotización No." : "No. interno", String(inv.number).padStart(5, "0")]);
   if (inv.dueDate) rows.push([inv.kind === "quote" ? "Válida hasta" : "Fecha de pago", dgiiDate(inv.dueDate)]);
-  if (inv.currency === "USD") rows.push(["Tasa", `RD$ ${inv.exchangeRate.toFixed(2)}`]);
+  if (inv.currency === "USD") rows.push([inv.exchangeRateDate ? `Tasa BCRD ${dgiiDate(inv.exchangeRateDate)}` : "Tasa", `RD$ ${inv.exchangeRate.toFixed(4)}`]);
   const bh = 74 + Math.ceil(rows.length / 2) * 26;
   doc.roundedRect(bx, 28, bw, bh, 9).fill(DARK);
   doc.font("m").fontSize(7).fillColor(MINT).text(c.typeLabel.toUpperCase(), bx + 14, 40, { width: bw - 28, characterSpacing: 0.6 });
@@ -258,6 +258,13 @@ async function letter(c: Ctx, qrUrl: string | null, logo: string | null) {
   doc.font("m").fontSize(8).fillColor(MINT).text(inv.kind === "quote" ? "TOTAL COTIZADO" : "TOTAL", tx + 12, ty + 12, { characterSpacing: 0.6 });
   doc.font("b").fontSize(14).fillColor("#ffffff").text(money(t.total), tx + 90, ty + 8, { width: tw - 102, align: "right" });
   ty += 42;
+  if (inv.currency === "USD") {
+    // Equivalente en pesos con la tasa de la factura (la del Banco Central del día, salvo que se escribiera a mano).
+    const dop = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" }).format(Math.round(t.total * inv.exchangeRate * 100) / 100);
+    const src = inv.exchangeRateDate ? `tasa del Banco Central del ${dgiiDate(inv.exchangeRateDate)}` : "tasa acordada";
+    doc.font("r").fontSize(7.6).fillColor(MUTED).text(`Equivale a ${dop} (${src}: RD$ ${inv.exchangeRate.toFixed(4)})`, tx + 12, ty - 4, { width: tw - 24, align: "right" });
+    ty += 10;
+  }
   if (c.itbisWithheld || c.isrWithheld) {
     doc.font("m").fontSize(7).fillColor(MUTED).text("RETENCIONES DEL CLIENTE (AL PAGAR)", tx + 12, ty, { characterSpacing: 0.4 });
     ty += 13;
@@ -454,6 +461,10 @@ function drawThermal(doc: PDFKit.PDFDocument, c: Ctx, logoImg: Buffer | null, qr
   kv("Total ITBIS", t.itbisTotal ? money(t.itbisTotal) : "—");
   y += 2;
   kv("TOTAL", money(t.total), true, 10);
+  if (inv.currency === "USD") {
+    kv(inv.exchangeRateDate ? `Tasa BCRD ${dgiiDate(inv.exchangeRateDate)}` : "Tasa", `RD$ ${inv.exchangeRate.toFixed(4)}`);
+    kv("Equivale a", new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" }).format(Math.round(t.total * inv.exchangeRate * 100) / 100));
+  }
   if (c.itbisWithheld || c.isrWithheld) {
     if (c.itbisWithheld) kv("ITBIS retenido", `-${money(c.itbisWithheld)}`);
     if (c.isrWithheld) kv("ISR retenido", `-${money(c.isrWithheld)}`);

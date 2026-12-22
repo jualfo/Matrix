@@ -3,7 +3,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
-import { saveInvoice, issueInvoice, type InvoicePayload } from "@/lib/actions/billing";
+import { fxRateFor, saveInvoice, issueInvoice, type InvoicePayload } from "@/lib/actions/billing";
 import { computeTotals, formatMoney, type LineInput } from "@/lib/billing/money";
 import { ECF_LABELS, MODIFICATION_CODES, SALES_ECF_TYPES } from "@/lib/billing/ecf-xml";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +24,7 @@ export function InvoiceStudio({
   references,
   retain,
   ecfReady,
+  fx: initialFx = null,
 }: {
   initial: StudioInitial;
   clients: ClientOpt[];
@@ -31,12 +32,33 @@ export function InvoiceStudio({
   references: RefOpt[];
   retain: { itbisPct: number; isrPct: number };
   ecfReady: boolean;
+  /** Tasa del Banco Central ya puesta en la factura (día y venta), o null. */
+  fx?: { day: string; sell: number } | null;
 }) {
   const router = useRouter();
   const [f, setF] = useState<StudioInitial>(initial);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = <K extends keyof StudioInitial>(k: K, v: StudioInitial[K]) => setF((x) => ({ ...x, [k]: v }));
+  const [fx, setFx] = useState(initialFx);
+  const [fxBusy, setFxBusy] = useState(false);
+  /** Pone la tasa del Banco Central del día de la factura (venta), salvo que se haya escrito a mano. */
+  const loadRate = (currency: "DOP" | "USD", day: string, force = false) => {
+    if (currency !== "USD" || (f.exchangeRateManual && !force) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    setFxBusy(true);
+    void fxRateFor(day)
+      .then((r) => {
+        if ("error" in r) {
+          setFx(null);
+          setError(r.error);
+          return;
+        }
+        setFx({ day: r.day, sell: r.sell });
+        setF((x) => ({ ...x, exchangeRate: r.sell, exchangeRateManual: false }));
+      })
+      .finally(() => setFxBusy(false));
+  };
+  const shortDay = (d: string) => d.split("-").reverse().join("/");
   const setLine = (i: number, patch: Partial<LineInput>) => setF((x) => ({ ...x, lines: x.lines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const client = clients.find((c) => c.id === f.clientId);
   const isQuote = f.kind === "quote";
@@ -107,6 +129,7 @@ export function InvoiceStudio({
                     onChange={(e) => {
                       const c = clients.find((x) => x.id === e.target.value);
                       setF((x) => ({ ...x, clientId: e.target.value, currency: c?.currency ?? x.currency }));
+                      if (c?.currency === "USD" && f.currency !== "USD") loadRate("USD", f.issueDate);
                     }}
                   >
                     <option value="" disabled>
@@ -141,20 +164,55 @@ export function InvoiceStudio({
             </div>
             <div className="grid gap-4 sm:grid-cols-4">
               <Field label="Fecha">
-                <Input type="date" value={f.issueDate} onChange={(e) => set("issueDate", e.target.value)} />
+                <Input
+                  type="date"
+                  value={f.issueDate}
+                  onChange={(e) => {
+                    set("issueDate", e.target.value);
+                    loadRate(f.currency, e.target.value);
+                  }}
+                />
               </Field>
               <Field label={isQuote ? "Válida hasta" : "Vence"}>
                 <Input type="date" value={f.dueDate ?? ""} onChange={(e) => set("dueDate", e.target.value || null)} />
               </Field>
               <Field label="Moneda">
-                <Select value={f.currency} onChange={(e) => set("currency", e.target.value as "DOP" | "USD")}>
+                <Select
+                  value={f.currency}
+                  onChange={(e) => {
+                    const cur = e.target.value as "DOP" | "USD";
+                    set("currency", cur);
+                    loadRate(cur, f.issueDate);
+                  }}
+                >
                   <option value="DOP">RD$ (DOP)</option>
                   <option value="USD">US$ (USD)</option>
                 </Select>
               </Field>
               {f.currency === "USD" && (
                 <Field label="Tasa (RD$ por US$)">
-                  <Input type="number" step="0.0001" value={Number(f.exchangeRate ?? 1)} onChange={(e) => set("exchangeRate", Number(e.target.value))} />
+                  <Input
+                    type="number"
+                    step="0.0001"
+                    value={f.exchangeRate ?? ""}
+                    onChange={(e) => setF((x) => ({ ...x, exchangeRate: Number(e.target.value), exchangeRateManual: true }))}
+                  />
+                  <span className="text-[11px] text-muted-foreground">
+                    {fxBusy ? (
+                      "Buscando la tasa del Banco Central…"
+                    ) : f.exchangeRateManual ? (
+                      <>
+                        Escrita a mano.{" "}
+                        <button type="button" className="underline" onClick={() => loadRate("USD", f.issueDate, true)}>
+                          Usar la del Banco Central
+                        </button>
+                      </>
+                    ) : fx ? (
+                      `Banco Central, venta del ${shortDay(fx.day)}. Queda fija al emitir.`
+                    ) : (
+                      "Se pone la del Banco Central al guardar."
+                    )}
+                  </span>
                 </Field>
               )}
             </div>
@@ -285,7 +343,12 @@ export function InvoiceStudio({
                 <Row label="Recibirás" value={money(totals.netToReceive)} strong />
               </>
             )}
-            {f.currency === "USD" && <p className="text-[11px] text-muted-foreground">≈ {formatMoney(totals.total * (Number(f.exchangeRate) || 1), "DOP")}</p>}
+            {f.currency === "USD" && f.exchangeRate ? (
+              <p className="text-[11px] text-muted-foreground">
+                Equivale a {formatMoney(Math.round(totals.total * Number(f.exchangeRate) * 100) / 100, "DOP")} · tasa RD${Number(f.exchangeRate).toFixed(4)}
+                {!f.exchangeRateManual && fx ? ` del ${shortDay(fx.day)}` : ""}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
         {!isQuote && (

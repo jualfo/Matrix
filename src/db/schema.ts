@@ -478,6 +478,14 @@ export const clients = mysqlTable("clients", {
   updatedAt: updatedAt(),
 });
 
+/** Tasa de referencia del dólar del Banco Central (mercado spot), un registro por día hábil publicado. */
+export const exchangeRates = mysqlTable("exchange_rates", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  buy: decimal("buy", { precision: 10, scale: 4, mode: "number" }).notNull(),
+  sell: decimal("sell", { precision: 10, scale: 4, mode: "number" }).notNull(),
+  fetchedAt: datetime("fetched_at", { mode: "date" }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 /** Padrón público de contribuyentes de la DGII (DGII_RNC.zip), para autocompletar clientes y proveedores. */
 export const dgiiRnc = mysqlTable(
   "dgii_rnc",
@@ -529,6 +537,8 @@ export const invoices = mysqlTable(
     dueDate: date("due_date", { mode: "string" }),
     currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
     exchangeRate: decimal("exchange_rate", { precision: 10, scale: 4, mode: "number" }).notNull().default(1),
+    /** Día de la tasa del Banco Central usada; null = tasa escrita a mano (o factura en pesos). */
+    exchangeRateDate: date("exchange_rate_date", { mode: "string" }),
     subtotal: money("subtotal"),
     discountTotal: money("discount_total"),
     itbisTotal: money("itbis_total"),

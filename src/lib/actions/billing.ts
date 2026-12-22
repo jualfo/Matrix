@@ -17,6 +17,7 @@ import { invoiceWithLines, nextInvoiceNumber } from "@/lib/billing/queries";
 import { ECF_TYPES } from "@/db/schema";
 import { todayLocal, addDays } from "@/lib/dates";
 import { toActionError, type ActionState } from "./result";
+import { invoiceRate } from "@/lib/billing/fx";
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 
@@ -78,7 +79,9 @@ const invoiceInput = z.object({
   issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().or(z.literal("").transform(() => null)),
   currency: z.enum(["DOP", "USD"]),
-  exchangeRate: z.coerce.number().positive().default(1),
+  /** Solo cuenta si exchangeRateManual es true; si no, Matrix pone la tasa del Banco Central del día de la factura. */
+  exchangeRate: z.coerce.number().positive().optional(),
+  exchangeRateManual: z.boolean().optional(),
   ecfType: z.enum(ECF_TYPES).nullable().optional(),
   notes: z.string().max(4000).optional().nullable(),
   terms: z.string().max(4000).optional().nullable(),
@@ -93,6 +96,22 @@ const invoiceInput = z.object({
 export type InvoicePayload = z.input<typeof invoiceInput>;
 
 /** Guarda el borrador (Invoice Studio). Devuelve el id. */
+/** Tasa a usar: pesos = 1; dólares = la escrita a mano o la venta del Banco Central del día (o del último día hábil). */
+async function pickRate(currency: "DOP" | "USD", day: string, manual?: number): Promise<{ rate: number; day: string | null } | { error: string }> {
+  if (currency === "DOP") return { rate: 1, day: null };
+  if (manual && manual > 0) return { rate: manual, day: null };
+  const r = await invoiceRate(day);
+  if (!r) return { error: "No tengo la tasa del Banco Central para esa fecha. Escríbela a mano." };
+  return { rate: r.sell, day: r.day };
+}
+
+/** Tasa del Banco Central para un día (venta, que es la que usa la factura), para el formulario y el MCP. */
+export async function fxRateFor(day: string): Promise<{ day: string; buy: number; sell: number } | { error: string }> {
+  await authorize("billing.view");
+  const d = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(day);
+  return (await invoiceRate(d)) ?? { error: "Sin tasa del Banco Central para esa fecha." };
+}
+
 export async function saveInvoice(payload: InvoicePayload): Promise<{ id?: string; error?: string }> {
   try {
     const { user } = await authorize("billing.manage");
@@ -102,6 +121,8 @@ export async function saveInvoice(payload: InvoicePayload): Promise<{ id?: strin
     const [client] = await d.select().from(schema.clients).where(eq(schema.clients.id, input.clientId)).limit(1);
     if (!client) return { error: "Cliente no encontrado." };
     const t = computeTotals(input.lines, { withholds: client.withholds && input.kind === "invoice", itbisPct: s.retainItbisPct, isrPct: s.retainIsrPct });
+    const fx = await pickRate(input.currency, input.issueDate, input.exchangeRateManual ? input.exchangeRate : undefined);
+    if ("error" in fx) return { error: fx.error };
     const values = {
       kind: input.kind,
       clientId: input.clientId,
@@ -109,7 +130,8 @@ export async function saveInvoice(payload: InvoicePayload): Promise<{ id?: strin
       issueDate: input.issueDate,
       dueDate: input.dueDate || null,
       currency: input.currency,
-      exchangeRate: input.currency === "DOP" ? 1 : input.exchangeRate,
+      exchangeRate: fx.rate,
+      exchangeRateDate: fx.day,
       ecfType: input.kind === "quote" ? null : (input.ecfType ?? null),
       notes: input.notes || null,
       terms: input.terms || null,
@@ -152,6 +174,12 @@ export async function issueInvoice(id: string): Promise<{ error?: string; status
   const [inv] = await d.select().from(schema.invoices).where(eq(schema.invoices.id, id)).limit(1);
   if (!inv || inv.kind !== "invoice") return { error: "Factura no encontrada." };
   try {
+    // La tasa del Banco Central queda fija al emitir: la del día de la factura (la escrita a mano no se toca).
+    if (inv.status === "draft" && inv.currency === "USD" && inv.exchangeRateDate) {
+      const fx = await pickRate("USD", inv.issueDate);
+      if ("error" in fx) return { error: fx.error };
+      await d.update(schema.invoices).set({ exchangeRate: fx.rate, exchangeRateDate: fx.day }).where(eq(schema.invoices.id, id));
+    }
     if (inv.ecfType) {
       await authorize("billing.ecf");
       const r = await emitEcf(id);
@@ -227,6 +255,8 @@ export async function copyInvoice(form: FormData) {
     dueDate: as === "credit" ? null : addDays(today, s.dueDays),
     currency: src.inv.currency,
     exchangeRate: src.inv.exchangeRate,
+    // Con tasa del Banco Central, la copia la vuelve a tomar al guardarse o emitirse.
+    exchangeRateDate: src.inv.exchangeRateDate,
     ecfType: as === "credit" ? "34" : kind === "invoice" ? (src.inv.ecfType && !["33", "34"].includes(src.inv.ecfType) ? src.inv.ecfType : "31") : null,
     referenceId: as === "credit" ? src.inv.id : null,
     modificationCode: as === "credit" ? "1" : null,
@@ -260,6 +290,9 @@ export async function convertQuote(id: string): Promise<{ id?: string; error?: s
   const [client] = await d.select().from(schema.clients).where(eq(schema.clients.id, src.inv.clientId)).limit(1);
   // Como factura sí aplican las retenciones del cliente (ISR e ITBIS), que en la cotización no se restaban.
   const t = computeTotals(src.lines, { withholds: !!client?.withholds, itbisPct: s.retainItbisPct, isrPct: s.retainIsrPct });
+  // Cotización con tasa del Banco Central: la factura toma la de hoy. Con tasa a mano, se conserva.
+  const fx = src.inv.currency === "USD" && src.inv.exchangeRateDate ? await pickRate("USD", today) : { rate: src.inv.exchangeRate, day: src.inv.exchangeRateDate };
+  if ("error" in fx) return { error: fx.error };
   await d.insert(schema.invoices).values({
     id: newIdStr,
     number: await nextInvoiceNumber("invoice"),
@@ -269,7 +302,8 @@ export async function convertQuote(id: string): Promise<{ id?: string; error?: s
     issueDate: today,
     dueDate: addDays(today, s.dueDays),
     currency: src.inv.currency,
-    exchangeRate: src.inv.exchangeRate,
+    exchangeRate: fx.rate,
+    exchangeRateDate: fx.day,
     ecfType: "31",
     notes: src.inv.notes,
     terms: src.inv.terms,

@@ -117,6 +117,20 @@ export const ACTION_CATALOG: CatalogEntry[] = [
   "doc": ""
  },
  {
+  "id": "billing.fxRateFor",
+  "mod": "billing",
+  "fn": "fxRateFor",
+  "kind": "args",
+  "params": [
+   "day"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": true,
+  "doc": "Tasa del Banco Central para un día (venta, que es la que usa la factura), para el formulario y el MCP."
+ },
+ {
   "id": "billing.saveInvoice",
   "mod": "billing",
   "fn": "saveInvoice",
@@ -128,7 +142,7 @@ export const ACTION_CATALOG: CatalogEntry[] = [
    "InvoicePayload"
   ],
   "read": false,
-  "doc": "Guarda el borrador (Invoice Studio). Devuelve el id."
+  "doc": ""
  },
  {
   "id": "billing.issueInvoice",

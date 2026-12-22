@@ -18,6 +18,8 @@ export type StudioRow = {
   dueDate: string | null;
   currency: "DOP" | "USD";
   exchangeRate: number;
+  /** Día de la tasa del Banco Central; null = escrita a mano. */
+  exchangeRateDate: string | null;
   ecfType: string | null;
   notes: string | null;
   terms: string | null;
@@ -170,6 +172,7 @@ export function StudioView({ kind, focus, counts, rows, clients, studio, viewer 
           dueDate: inv.terms ? due : null,
           currency: r.currency,
           exchangeRate: r.exchangeRate,
+          exchangeRateManual: r.currency === "USD" && !r.exchangeRateDate,
           ecfType: (r.ecfType as never) ?? null,
           notes: inv.notes,
           terms: r.terms,

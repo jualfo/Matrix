@@ -41,6 +41,7 @@ export default async function InvoiceStudioPage({ searchParams }: { searchParams
     dueDate: inv.dueDate,
     currency: inv.currency,
     exchangeRate: inv.exchangeRate,
+    exchangeRateDate: inv.exchangeRateDate,
     ecfType: inv.ecfType,
     notes: inv.notes,
     terms: inv.terms,

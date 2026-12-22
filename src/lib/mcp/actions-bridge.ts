@@ -37,7 +37,8 @@ export const MODULES: Record<string, Record<string, unknown>> = {
 /** Forma de los argumentos que el catálogo no puede leer solo del código. */
 const HINTS: Record<string, string> = {
   "billing.saveInvoice":
-    "payload: { id?, kind: 'invoice'|'quote', clientId, projectId?, issueDate: YYYY-MM-DD, dueDate?, currency: 'DOP'|'USD', exchangeRate?, ecfType?: 'E31'|'E32'|'E33'|'E34'|'E44'|'E45'…, notes?, terms?, paymentInfo?, reminders?, referenceId?, modificationCode?, modificationReason?, lines: [{ description, quantity, unitPrice, itbisRate (0|16|18), discount? }] }. Guarda borrador; luego billing.issueInvoice(id) lo emite a la DGII.",
+    "payload: { id?, kind: 'invoice'|'quote', clientId, projectId?, issueDate: YYYY-MM-DD, dueDate?, currency: 'DOP'|'USD', exchangeRate? y exchangeRateManual? (en USD, sin exchangeRateManual: true Matrix pone sola la venta del Banco Central del día y la fija al emitir), ecfType?: 'E31'|'E32'|'E33'|'E34'|'E44'|'E45'…, notes?, terms?, paymentInfo?, reminders?, referenceId?, modificationCode?, modificationReason?, lines: [{ description, quantity, unitPrice, itbisRate (0|16|18), discount? }] }. Guarda borrador; luego billing.issueInvoice(id) lo emite a la DGII.",
+  "billing.fxRateFor": "day: YYYY-MM-DD. Devuelve la tasa del Banco Central (compra y venta) de ese día o del último día hábil antes.",
   "calendar.saveBoardEvent": "raw: { itemId? ('m:<id>' o 'g:<integración>:<evento>' al editar), calendarId: 'matrix' | 'google:<integración>', title, allDay, start, end (días YYYY-MM-DD con fin exclusivo si allDay; si no, ISO), location?, description? }",
   "planning.planPreview": "input: { days?: 1-10, workStart?: 5-12, workEnd?: 13-23, projectId? }",
   "planning.createSubtasks": "items: [{ title, estimateHours, description? }]",

@@ -4,7 +4,7 @@
 import re,json,glob,os
 EXCLUDE={"cards","vault","two-factor","password-auth","onboarding","result","mail-draft","activity"}
 EXCL_FN={"changePassword","revokeSessionById","createApiKey","createApiKeyFromBlock","uploadCertificate","saveCardData","connectGodaddy","connectHa","connectTwelve","addImapAccount","saveProjectFtp","saveLibraryEntry","openTerminal","signOutOtherSessions","finishOnboarding","syncDraft","quickAsk","setTheme","saveSettingsCenter","scanReceipt","createProjectWizard"}
-READ={"readBudget","loadCalendarRange","fsList","fsRead","readPanel","haTemplate","haLoadConfig","domainCertificate","verifyDomainRecords","testDgii","checkEcf","haCheckConfig","planPreview","breakdownTask","aiReleaseNotes"}
+READ={"fxRateFor","readBudget","loadCalendarRange","fsList","fsRead","readPanel","haTemplate","haLoadConfig","domainCertificate","verifyDomainRecords","testDgii","checkEcf","haCheckConfig","planPreview","breakdownTask","aiReleaseNotes"}
 out=[]
 def objkeys(src,i):
     depth=1;j=i

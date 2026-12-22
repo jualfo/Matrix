@@ -13,7 +13,7 @@ import { ScreenShell, ScreenShellButton, ScreenShellMark, useScreenShell } from 
 import type { ScreenShellNavItem, ScreenShellSection } from "../../screen-shell/screen-shell";
 import { motionTokensV2 as motionTokens } from "../../lib/motion-tokens";
 import {
-  NOW_LABEL, TODAY, compactMoney, dueDay, dueText, formatDay, invoiceClients, money, paidWithNames, stateNames, stateOf, studioInfo, studioInvoices, totalsOf, viewer,
+  NOW_LABEL, TODAY, compactMoney, dueDay, dueText, formatDay, invoiceClients, money, paidWithNames, setStudioCurrency, stateNames, stateOf, studioInfo, studioInvoices, totalsOf, viewer as demoViewer,
 } from "./invoice-studio-data";
 import type { InvoiceClient, InvoiceItem, InvoiceState, InvoiceStudioInfo, PaidWith, StudioInvoice } from "./invoice-studio-data";
 import { InvoicePaper } from "./invoice-studio-paper";
@@ -31,7 +31,7 @@ export type InvoiceLine = { description: string; quantity: number; rate: number 
 
 export interface InvoiceStudioProps {
   /** Called with the selected draft's parsed lines when it autosaves and every line has a description. Awaited; a thrown error shows a save error. */
-  onSave?: (lines: InvoiceLine[]) => void | Promise<void>;
+  onSave?: (lines: InvoiceLine[], invoice: StudioInvoice) => void | Promise<void>;
   /** Every invoice in the studio. Defaults to the sample studio's twelve invoices. */
   invoices?: StudioInvoice[];
   /** Clients that invoices bill. Defaults to seven sample clients. */
@@ -44,6 +44,17 @@ export interface InvoiceStudioProps {
   onSend?: (invoice: StudioInvoice, details: { to: string; message: string; attachPdf: boolean; copyMe: boolean }) => void | Promise<void>;
   /** Called when a payment is recorded on an open or overdue invoice. */
   onRecordPayment?: (invoice: StudioInvoice) => void;
+  /** Moneda de los importes (DOP o USD). */
+  currency?: string;
+  /** Quien usa el estudio (nombre, correo y avatar). */
+  viewer?: { name: string; email: string; avatar?: string };
+  /** Crear una factura nueva o duplicar una: si se pasa, no se crea un borrador local. */
+  onNew?: (base?: StudioInvoice) => void;
+  /** Borrar un borrador. Lanza un error para cancelarlo. */
+  onDeleteDraft?: (invoice: StudioInvoice) => void | Promise<void>;
+  /** Enviar un recordatorio de pago. */
+  onRemind?: (invoice: StudioInvoice) => void | Promise<void>;
+  onSettings?: () => void;
   className?: string;
 }
 
@@ -53,7 +64,7 @@ type SaveState = "saved" | "saving" | "invalid" | "error";
 
 const groupOrder: InvoiceState[] = ["overdue", "open", "draft", "paid"];
 type Confirming = { kind: "record" | "delete" | "remind"; id: string; done?: () => void };
-const payOptions = [{ value: "bank", label: "Bank transfer" }, { value: "card", label: "Card" }, { value: "check", label: "Check" }];
+const payOptions = [{ value: "bank", label: "Transferencia" }, { value: "card", label: "Tarjeta" }, { value: "check", label: "Cheque" }];
 const groupNames: Record<InvoiceState, string> = { overdue: "Overdue", open: "Open", draft: "Drafts", paid: "Paid" };
 const viewStates: Partial<Record<View, InvoiceState>> = { drafts: "draft", open: "open", overdue: "overdue", paid: "paid" };
 
@@ -70,7 +81,7 @@ function sortInGroup(state: InvoiceState) {
 
 function toCsv(rows: StudioInvoice[], clientOf: (id: string) => InvoiceClient) {
   const quote = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
-  const head = ["Number", "Client", "Status", "Issued", "Due", "Total"].map(quote).join(",");
+  const head = ["Número", "Cliente", "Estado", "Emitida", "Vence", "Total"].map(quote).join(",");
   return [head, ...rows.map(invoice => [invoice.number, clientOf(invoice.clientId).name, stateNames[stateOf(invoice)], invoice.issued, dueDay(invoice), totalsOf(invoice).total.toFixed(2)].map(quote).join(","))].join("\n");
 }
 
@@ -78,7 +89,8 @@ function toCsv(rows: StudioInvoice[], clientOf: (id: string) => InvoiceClient) {
  * Screen
  * ---------------------------------------------------------------------------------------------- */
 
-export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoices, clients = invoiceClients, studio = studioInfo, defaultInvoiceId = "ns-1049", onSend, onRecordPayment, className }: InvoiceStudioProps) {
+export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoices, clients = invoiceClients, studio = studioInfo, defaultInvoiceId = "ns-1049", onSend, onRecordPayment, currency = "DOP", viewer = demoViewer, onNew, onDeleteDraft, onRemind, onSettings, className }: InvoiceStudioProps) {
+  setStudioCurrency(currency);
   const [invoices, setInvoices] = useState(initialInvoices);
   const [selectedId, setSelectedId] = useState(() => initialInvoices.some(invoice => invoice.id === defaultInvoiceId) ? defaultInvoiceId : initialInvoices[0]?.id ?? "");
   const [view, setView] = useState<View>("all");
@@ -166,7 +178,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
   const groups = useMemo(() => groupOrder.map(state => ({ state, rows: visible.filter(invoice => states.get(invoice.id) === state).sort(sortInGroup(state)) })).filter(group => group.rows.length), [visible, states]);
   const ordered = useMemo(() => groups.flatMap(group => group.rows), [groups]);
 
-  const viewLabel = view.startsWith("client:") ? clientOf(view.slice(7)).name : { all: "All invoices", drafts: "Drafts", open: "Open", overdue: "Overdue", paid: "Paid" }[view as Exclude<View, `client:${string}`>];
+  const viewLabel = view.startsWith("client:") ? clientOf(view.slice(7)).name : { all: "Todas las facturas", drafts: "Borradores", open: "Pendientes", overdue: "Vencidas", paid: "Cobradas" }[view as Exclude<View, `client:${string}`>];
 
   /* ---------------------------------------------------------------- Changes */
 
@@ -180,7 +192,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       if (!invoice || invoice.status !== "draft") { setSave(null); return; }
       if (invoice.items.some(item => !item.description.trim())) { setSave({ id, state: "invalid" }); return; }
       const lines = invoice.items.map(item => ({ description: item.description.trim(), quantity: item.quantity, rate: item.rate }));
-      Promise.resolve().then(() => onSave?.(lines)).then(() => setSave({ id, state: "saved" }), () => setSave({ id, state: "error" }));
+      Promise.resolve().then(() => onSave?.(lines, invoice)).then(() => setSave({ id, state: "saved" }), () => setSave({ id, state: "error" }));
     }, 700);
   }, [onSave]);
 
@@ -204,25 +216,29 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
   const nextNumber = () => Math.max(0, ...invoices.map(numberOf)) + 1;
 
   const createDraft = (base?: StudioInvoice) => {
+    if (onNew) { onNew(base); return; }
     const n = nextNumber();
     const clientId = base?.clientId ?? (view.startsWith("client:") ? view.slice(7) : clients[0].id);
     const lineId = `n${++sequence.current}`;
     const draft: StudioInvoice = {
       id: `ns-${n}`, number: `NS-${n}`, clientId, status: "draft", issued: TODAY, terms: base?.terms ?? 30, taxRate: base?.taxRate ?? 0,
       items: base ? base.items.map(item => ({ ...item, id: `n${++sequence.current}` })) : [{ id: lineId, description: "", quantity: 1, rate: 0 }],
-      notes: base?.notes ?? "Thank you for working with us. Payment is due by the date above.",
+      notes: base?.notes ?? "Gracias por su confianza.",
       methods: base?.methods ?? { card: true, applePay: true, googlePay: true, bank: true }, reminders: true,
-      activity: [{ id: `e${++sequence.current}`, text: base ? `Emma Collins duplicated ${base.number}` : "Emma Collins created this draft", when: NOW_LABEL, avatar: viewer.avatar }],
+      activity: [{ id: `e${++sequence.current}`, text: base ? `${viewer.name} duplicó ${base.number}` : `${viewer.name} creó este borrador`, when: NOW_LABEL, avatar: viewer.avatar }],
     };
     setInvoices(current => [draft, ...current]);
     if (view !== "all" && view !== "drafts" && view !== `client:${clientId}`) setView("drafts");
     setQuery("");
     select(draft.id, true);
     if (!base) setFocusLine(lineId);
-    notify({ text: base ? `${draft.number} created from ${base.number}` : `${draft.number} created` });
+    notify({ text: base ? `${draft.number} creada a partir de ${base.number}` : `${draft.number} creada` });
   };
 
-  const removeDraft = (invoice: StudioInvoice) => {
+  const removeDraft = async (invoice: StudioInvoice) => {
+    if (onDeleteDraft) {
+      try { await onDeleteDraft(invoice); } catch (e) { notify({ text: e instanceof Error ? e.message : "No se pudo borrar", tone: "error" }); return; }
+    }
     const index = invoices.indexOf(invoice);
     const position = ordered.findIndex(item => item.id === invoice.id);
     const neighbour = ordered[position + 1] ?? ordered[position - 1];
@@ -230,15 +246,15 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     if (neighbour) select(neighbour.id);
     setPane("list");
     notify({
-      text: `${invoice.number} deleted`,
-      undo: () => { setInvoices(current => { const next = [...current]; next.splice(index, 0, invoice); return next; }); select(invoice.id); setNotice(null); },
+      text: `${invoice.number} borrada`,
+      undo: onDeleteDraft ? undefined : () => { setInvoices(current => { const next = [...current]; next.splice(index, 0, invoice); return next; }); select(invoice.id); setNotice(null); },
     });
   };
 
   const openSend = (trigger: HTMLElement) => {
     const blank = selected.items.find(item => !item.description.trim());
-    if (blank) { setShowErrors(true); setFocusLine(blank.id); notify({ text: "Describe every line before sending", tone: "error" }); return; }
-    if (totalsOf(selected).total <= 0) { notify({ text: "Add an amount before sending", tone: "error" }); return; }
+    if (blank) { setShowErrors(true); setFocusLine(blank.id); notify({ text: "Describe cada línea antes de enviar", tone: "error" }); return; }
+    if (totalsOf(selected).total <= 0) { notify({ text: "Pon un monto antes de enviar", tone: "error" }); return; }
     sendTrigger.current = trigger;
     setSending(true);
   };
@@ -249,26 +265,29 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     const before = selected;
     if (onSend) await onSend(before, details);
     else await new Promise(resolve => window.setTimeout(resolve, 700));
-    const event = { id: `e${++sequence.current}`, text: `Sent to ${details.to}`, when: NOW_LABEL, avatar: viewer.avatar };
+    const event = { id: `e${++sequence.current}`, text: `Enviada a ${details.to}`, when: NOW_LABEL, avatar: viewer.avatar };
     setInvoices(current => current.map(invoice => invoice.id === before.id ? { ...invoice, status: "sent", issued: TODAY, activity: [event, ...invoice.activity] } : invoice));
     window.clearTimeout(saveTimer.current);
     setSave(null);
-    notify({ text: `${before.number} sent to ${details.to}`, undo: () => { setInvoices(current => current.map(invoice => invoice.id === before.id ? before : invoice)); setNotice(null); } });
+    notify({ text: `${before.number} enviada a ${details.to}`, undo: () => { setInvoices(current => current.map(invoice => invoice.id === before.id ? before : invoice)); setNotice(null); } });
   };
 
   const recordPayment = (invoice: StudioInvoice, method: PaidWith = "bank") => {
-    const event = { id: `e${++sequence.current}`, text: `Emma Collins recorded a ${method === "card" ? "card payment" : paidWithNames[method]}`, when: NOW_LABEL, avatar: viewer.avatar };
+    const event = { id: `e${++sequence.current}`, text: `${viewer.name} registró un cobro por ${paidWithNames[method]}`, when: NOW_LABEL, avatar: viewer.avatar };
     const paid: StudioInvoice = { ...invoice, status: "paid", paidOn: TODAY, paidWith: method, activity: [event, ...invoice.activity] };
     setInvoices(current => current.map(item => item.id === invoice.id ? paid : item));
     onRecordPayment?.(paid);
-    notify({ text: `${money(totalsOf(invoice).total)} recorded on ${invoice.number}`, undo: () => { setInvoices(current => current.map(item => item.id === invoice.id ? invoice : item)); setNotice(null); } });
+    notify({ text: `${money(totalsOf(invoice).total)} cobrados en ${invoice.number}`, undo: () => { setInvoices(current => current.map(item => item.id === invoice.id ? invoice : item)); setNotice(null); } });
   };
 
-  const remind = (invoice: StudioInvoice) => {
+  const remind = async (invoice: StudioInvoice) => {
     const client = clientOf(invoice.clientId);
-    const event = { id: `e${++sequence.current}`, text: `Reminder sent to ${client.email}`, when: NOW_LABEL, avatar: viewer.avatar };
+    if (onRemind) {
+      try { await onRemind(invoice); } catch (e) { notify({ text: e instanceof Error ? e.message : "No se pudo enviar", tone: "error" }); return; }
+    }
+    const event = { id: `e${++sequence.current}`, text: `Recordatorio enviado a ${client.email}`, when: NOW_LABEL, avatar: viewer.avatar };
     setInvoices(current => current.map(item => item.id === invoice.id ? { ...item, activity: [event, ...item.activity] } : item));
-    notify({ text: `Reminder sent to ${client.contact}. Sending is simulated.` });
+    notify({ text: `Recordatorio enviado a ${client.contact}.` });
   };
 
   // Recording a payment, deleting a draft and emailing a reminder each ask first in a small confirm dialog.
@@ -296,23 +315,23 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `northstar-invoices-${TODAY}.csv`;
+    link.download = `facturas-${TODAY}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify({ text: `Exported ${ordered.length} ${ordered.length === 1 ? "invoice" : "invoices"} as CSV` });
+    notify({ text: `${ordered.length} ${ordered.length === 1 ? "factura exportada" : "facturas exportadas"} a CSV` });
   };
 
   /* ---------------------------------------------------------------- Shell config */
 
   const nav: ScreenShellNavItem[] = [
-    { id: "all", label: "All invoices", icon: Files, count: invoices.length },
-    { id: "drafts", label: "Drafts", icon: FilePen, count: counts.draft },
-    { id: "open", label: "Open", icon: Clock3, count: counts.open },
-    { id: "overdue", label: "Overdue", icon: CircleAlert, count: counts.overdue },
-    { id: "paid", label: "Paid", icon: CircleCheck, count: counts.paid },
+    { id: "all", label: "Todas", icon: Files, count: invoices.length },
+    { id: "drafts", label: "Borradores", icon: FilePen, count: counts.draft },
+    { id: "open", label: "Pendientes", icon: Clock3, count: counts.open },
+    { id: "overdue", label: "Vencidas", icon: CircleAlert, count: counts.overdue },
+    { id: "paid", label: "Cobradas", icon: CircleCheck, count: counts.paid },
   ];
   const sections: ScreenShellSection[] = [{
-    id: "receivables", label: "Clients", icon: HandCoins, items: [],
+    id: "receivables", label: "Clientes", icon: HandCoins, items: [],
     content: <Receivables rows={receivables} open={sums.open} overdue={sums.overdue} view={view} onView={navigate} />,
   }];
 
@@ -323,19 +342,18 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     <ScreenShell
       search={false}
       className={styles.shell}
-      aria-label="Invoices"
+      aria-label="Facturas"
       workspace={{
-        name: studio.name, detail: "Billing in USD", mark: <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={22} />,
+        name: studio.name, detail: `Facturación en ${currency}`, mark: <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={22} />,
         actions: [
-          { id: "new", label: "New invoice", icon: Plus, shortcut: "N", onSelect: () => createDraft() },
-          { id: "export", label: "Export as CSV", icon: Download, onSelect: exportCsv },
+          { id: "new", label: "Nueva factura", icon: Plus, shortcut: "N", onSelect: () => createDraft() },
+          { id: "export", label: "Exportar a CSV", icon: Download, onSelect: exportCsv },
         ],
       }}
       account={{
         name: viewer.name, detail: viewer.email, avatar: viewer.avatar,
         menu: [
-          { id: "settings", label: "Billing settings", icon: Settings, onSelect: () => notify({ text: "Billing settings are not part of this preview" }) },
-          { id: "sign-out", label: "Sign out", icon: LogOut, danger: true, separatorBefore: true, onSelect: () => notify({ text: "Signing out is simulated in this preview" }) },
+          { id: "settings", label: "Ajustes de facturación", icon: Settings, onSelect: () => (onSettings ? onSettings() : notify({ text: "Ajustes no disponibles aquí" })) },
         ],
       }}
       nav={nav}
@@ -348,7 +366,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
         meta: <span className={styles.headerMeta}>{ordered.length} {ordered.length === 1 ? "invoice" : "invoices"}</span>,
         actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} />,
       }}
-      rightPanel={{ label: "Invoice details", defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
+      rightPanel={{ label: "Detalle de la factura", defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
       sidebarFooter={<Collected amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
       scroll={false}
       padding="none"
@@ -371,21 +389,21 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
         }}
         onSend={openSend} onRecord={() => ask({ kind: "record", id: selected.id })} onRemind={done => ask({ kind: "remind", id: selected.id, done })}
         onDuplicate={() => createDraft(selected)} onDelete={() => ask({ kind: "delete", id: selected.id })} onNew={() => createDraft()}
-        onCopyFailed={() => notify({ text: "Could not copy the link", tone: "error" })}
+        onCopyFailed={() => notify({ text: "No se pudo copiar el enlace", tone: "error" })}
         notice={notice} onDismissNotice={() => setNotice(null)}
         dialog={<AnimatePresence>
           {sending && <SendDialog key="send" invoice={selected} client={selectedClient} studioName={studio.name} onClose={closeSend} onSend={send} />}
-          {confirming?.kind === "record" && confirmInvoice && confirmClient && <ConfirmDialog key="record" title={`Record payment on ${confirmInvoice.number}`} confirmLabel="Record payment" onConfirm={runConfirm} onClose={closeConfirm}>
+          {confirming?.kind === "record" && confirmInvoice && confirmClient && <ConfirmDialog key="record" title={`Registrar cobro de ${confirmInvoice.number}`} confirmLabel="Registrar cobro" onConfirm={runConfirm} onClose={closeConfirm}>
             <div className={styles.confirmSummary}>
               <span className={styles.confirmAmount}>{money(totalsOf(confirmInvoice).total)}</span>
               <span className={styles.confirmMeta}>From {confirmClient.name}, marked paid today</span>
             </div>
-            <SegmentedControl label="Paid with" options={payOptions} value={payMethod} onValueChange={value => setPayMethod(value as PaidWith)} fullWidth className={styles.segmented} />
+            <SegmentedControl label="Cobrado por" options={payOptions} value={payMethod} onValueChange={value => setPayMethod(value as PaidWith)} fullWidth className={styles.segmented} />
           </ConfirmDialog>}
-          {confirming?.kind === "delete" && confirmInvoice && confirmClient && <ConfirmDialog key="delete" title={`Delete ${confirmInvoice.number}`} confirmLabel="Delete draft" destructive onConfirm={runConfirm} onClose={closeConfirm}>
+          {confirming?.kind === "delete" && confirmInvoice && confirmClient && <ConfirmDialog key="delete" title={`Borrar ${confirmInvoice.number}`} confirmLabel="Borrar borrador" destructive onConfirm={runConfirm} onClose={closeConfirm}>
             <p>The {money(totalsOf(confirmInvoice).total)} draft for {confirmClient.name} is removed. You can undo right after.</p>
           </ConfirmDialog>}
-          {confirming?.kind === "remind" && confirmInvoice && confirmClient && <ConfirmDialog key="remind" title="Send a reminder" confirmLabel="Send reminder" note="Simulated in this preview" onConfirm={runConfirm} onClose={closeConfirm}>
+          {confirming?.kind === "remind" && confirmInvoice && confirmClient && <ConfirmDialog key="remind" title="Enviar un recordatorio" confirmLabel="Enviar recordatorio" note="Se envía desde tu correo" onConfirm={runConfirm} onClose={closeConfirm}>
             <p>Email {confirmClient.contact} at {confirmClient.email} about {money(totalsOf(confirmInvoice).total)}, due {formatDay(dueDay(confirmInvoice))}.</p>
           </ConfirmDialog>}
         </AnimatePresence>}
@@ -399,8 +417,8 @@ function HeaderActions({ editing, onExport, onNew }: { editing: boolean; onExpor
   const { size } = useScreenShell();
   const phone = size === "phone";
   return <>
-    <ScreenShellButton variant="ghost" icon={Download} iconOnly={phone} aria-label={phone ? "Export as CSV" : undefined} onClick={onExport}>{phone ? null : "Export"}</ScreenShellButton>
-    <ScreenShellButton variant={editing ? "secondary" : "primary"} icon={Plus} iconOnly={phone} aria-label={phone ? "New invoice" : undefined} onClick={onNew}>{phone ? null : "New invoice"}</ScreenShellButton>
+    <ScreenShellButton variant="ghost" icon={Download} iconOnly={phone} aria-label={phone ? "Exportar a CSV" : undefined} onClick={onExport}>{phone ? null : "Exportar"}</ScreenShellButton>
+    <ScreenShellButton variant={editing ? "secondary" : "primary"} icon={Plus} iconOnly={phone} aria-label={phone ? "Nueva factura" : undefined} onClick={onNew}>{phone ? null : "Nueva factura"}</ScreenShellButton>
   </>;
 }
 
@@ -460,7 +478,7 @@ function Workspace(props: WorkspaceProps) {
 
   return <div ref={page} className={styles.page} data-pane={narrow ? pane : undefined}>
     <InvoiceList key={props.view} {...props} ledger={ledger} search={search} onOpen={open} narrow={narrow} />
-    <section className={styles.doc} aria-label={`Invoice ${selected.number}`}>
+    <section className={styles.doc} aria-label={`Factura ${selected.number}`}>
       <DocBar {...props} narrow={narrow} titleRef={docTitle} onBack={() => { setPane("list"); requestAnimationFrame(() => search.current?.focus()); }} />
       <DocBody {...props} />
       <NoticeBar notice={props.notice} onDismiss={props.onDismissNotice} />
@@ -540,10 +558,10 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
     focusRow(Math.max(0, Math.min(sorted.length - 1, next)));
   };
 
-  return <section className={styles.list} aria-label="Invoices">
+  return <section className={styles.list} aria-label="Facturas">
     <div className={styles.listTop} data-ss-toolbar="">
       <div className={styles.search}>
-        <SearchField ref={search} label="Search invoices" placeholder="Search invoices" value={query} onValueChange={value => { setPage(0); setQuery(value); }} aria-keyshortcuts="/" autoComplete="off" spellCheck={false}
+        <SearchField ref={search} label="Buscar facturas" placeholder="Buscar facturas" value={query} onValueChange={value => { setPage(0); setQuery(value); }} aria-keyshortcuts="/" autoComplete="off" spellCheck={false}
           onKeyDown={event => {
             if (event.key === "Escape") { event.stopPropagation(); if (query) { event.preventDefault(); setQuery(""); } else event.currentTarget.blur(); }
             if ((event.key === "ArrowDown" || event.key === "Enter") && ordered[0]) { event.preventDefault(); focusRow(0); }
@@ -558,7 +576,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
         const active = sort?.key === key;
         const Arrow = active && sort.descending ? ArrowDown : ArrowUp;
         return <Button key={key} type="button" variant="ghost" size="sm" className={styles[key]} data-ss-sort="" data-active={active || undefined} aria-pressed={active}
-          aria-label={active ? `${label}, sorted ${sort.descending ? "descending" : "ascending"}` : `Sort by ${label.toLowerCase()}`}
+          aria-label={active ? `${label}, sorted ${sort.descending ? "descending" : "ascending"}` : `Ordenar por ${label.toLowerCase()}`}
           onClick={() => {
             setSort(active && sort.descending ? null : { key, descending: active });
             setPage(0);
@@ -571,10 +589,10 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
     <div ref={scroller} className={styles.listScroll}>
       {groups.length === 0
         ? <div className={styles.empty}>
-          <p>{query ? `No invoices match “${query.trim()}”` : "No invoices here yet"}</p>
-          {query && <Button variant="ghost" size="sm" type="button" className={styles.textButton} onClick={() => setQuery("")}>Clear search</Button>}
+          <p>{query ? `Ninguna factura coincide con «${query.trim()}»` : "Aún no hay facturas aquí"}</p>
+          {query && <Button variant="ghost" size="sm" type="button" className={styles.textButton} onClick={() => setQuery("")}>Borrar búsqueda</Button>}
         </div>
-        : <div role="listbox" aria-label="Invoices" className={styles.groups} onKeyDown={onKeyDown}>
+        : <div role="listbox" aria-label="Facturas" className={styles.groups} onKeyDown={onKeyDown}>
           {(ledger ? [{ state: "ledger" as const, rows: visibleRows }] : groups).map(group => <div key={group.state} role={ledger ? "presentation" : "group"} aria-labelledby={ledger ? undefined : `group-${group.state}`} className={styles.group}>
             {group.state !== "ledger" && <div className={styles.groupHead} id={`group-${group.state}`}>
               <span>{groupNames[group.state]}</span>
@@ -608,10 +626,10 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
             })}
           </div>)}
         </div>}
-      {ledger && lastPage > 0 && <nav className={styles.pages} aria-label="Invoice pages">
+      {ledger && lastPage > 0 && <nav className={styles.pages} aria-label="Páginas de facturas">
         <span aria-live="polite">{start + 1}–{start + visibleRows.length} of {ordered.length}</span>
-        <ScreenShellButton icon={ChevronLeft} iconOnly aria-label="Previous page" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} />
-        <ScreenShellButton icon={ChevronRight} iconOnly aria-label="Next page" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)} />
+        <ScreenShellButton icon={ChevronLeft} iconOnly aria-label="Página anterior" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)} />
+        <ScreenShellButton icon={ChevronRight} iconOnly aria-label="Página siguiente" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)} />
       </nav>}
     </div>
   </section>;
@@ -650,10 +668,10 @@ function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRe
     exit: { opacity: 0, transition: reduce ? instant : { duration: motionTokens.duration.exit, ease: easeExit } },
   };
   const sent = reminded === selected.id;
-  const saveText = { saved: "Saved", saving: "Saving", invalid: "Describe every line to save", error: "Could not save" }[save];
+  const saveText = { saved: "Guardado", saving: "Guardando", invalid: "Describe cada línea para guardar", error: "No se pudo guardar" }[save];
 
   return <div className={styles.docBar} data-ss-toolbar="">
-    {narrow && <ScreenShellButton variant="ghost" icon={ChevronLeft} iconOnly aria-label="Back to invoices" onClick={onBack} />}
+    {narrow && <ScreenShellButton variant="ghost" icon={ChevronLeft} iconOnly aria-label="Volver a las facturas" onClick={onBack} />}
     <div className={styles.docTitle}>
       <h2 ref={titleRef} tabIndex={-1}>{selected.number}</h2>
       <StatusTag state={state} />
@@ -662,24 +680,24 @@ function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRe
       </span>}
     </div>
     <div className={styles.docActions}>
-      <Tooltip content={copied ? "Link copied" : "Copy payment link"} side="bottom">
-        <ScreenShellButton variant="ghost" className={styles.iconOnly} aria-label={copied ? "Payment link copied" : "Copy payment link"} onClick={() => void copy()}>
+      <Tooltip content={copied ? "Enlace copiado" : "Copiar enlace"} side="bottom">
+        <ScreenShellButton variant="ghost" className={styles.iconOnly} aria-label={copied ? "Enlace copiado" : "Copiar enlace"} onClick={() => void copy()}>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span key={copied ? "done" : "copy"} {...swap} className={styles.iconSwap}>{copied ? <Check size={16} strokeWidth={1.75} aria-hidden="true" /> : <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />}</motion.span>
           </AnimatePresence>
         </ScreenShellButton>
       </Tooltip>
-      <Tooltip content="Duplicate" side="bottom"><ScreenShellButton variant="ghost" icon={CopyPlus} iconOnly aria-label="Duplicate invoice" onClick={onDuplicate} /></Tooltip>
-      {state === "draft" && <Tooltip content="Delete draft" side="bottom"><ScreenShellButton variant="ghost" icon={Trash2} iconOnly aria-label="Delete draft" onClick={onDelete} /></Tooltip>}
-      {(state === "open" || state === "overdue") && <ScreenShellButton variant="secondary" className={narrow ? styles.iconOnly : styles.remindButton} aria-label={narrow ? (sent ? "Reminder sent" : "Send reminder") : undefined} onClick={() => { if (!sent) remindNow(); }} aria-disabled={sent || undefined}>
+      <Tooltip content="Duplicar" side="bottom"><ScreenShellButton variant="ghost" icon={CopyPlus} iconOnly aria-label="Duplicar factura" onClick={onDuplicate} /></Tooltip>
+      {state === "draft" && <Tooltip content="Borrar borrador" side="bottom"><ScreenShellButton variant="ghost" icon={Trash2} iconOnly aria-label="Borrar borrador" onClick={onDelete} /></Tooltip>}
+      {(state === "open" || state === "overdue") && <ScreenShellButton variant="secondary" className={narrow ? styles.iconOnly : styles.remindButton} aria-label={narrow ? (sent ? "Recordatorio enviado" : "Enviar recordatorio") : undefined} onClick={() => { if (!sent) remindNow(); }} aria-disabled={sent || undefined}>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={sent ? "sent" : "remind"} {...swap} className={styles.buttonLabel}>
-            {sent ? <><Check size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Reminder sent"}</> : <><BellRing size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Send reminder"}</>}
+            {sent ? <><Check size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Recordatorio enviado"}</> : <><BellRing size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Enviar recordatorio"}</>}
           </motion.span>
         </AnimatePresence>
       </ScreenShellButton>}
-      {state === "draft" && <ScreenShellButton variant="primary" icon={Send} className={styles.primaryAction} onClick={event => onSend(event.currentTarget)}><span>Send<span className={styles.longAction}> invoice</span></span></ScreenShellButton>}
-      {(state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Record<span className={styles.longAction}> payment</span></span></ScreenShellButton>}
+      {state === "draft" && <ScreenShellButton variant="primary" icon={Send} className={styles.primaryAction} onClick={event => onSend(event.currentTarget)}><span>Enviar<span className={styles.longAction}> invoice</span></span></ScreenShellButton>}
+      {(state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Cobrar<span className={styles.longAction}> payment</span></span></ScreenShellButton>}
     </div>
   </div>;
 }
@@ -696,7 +714,7 @@ function DocBody({ selected, clientOf, studio, showErrors, focusLine, onFocused,
         <InvoicePaper invoice={selected} client={client} studio={studio} editable={selected.status === "draft"} showErrors={showErrors}
           onItems={onItems} onNotes={onNotes} focusId={focusLine} onFocused={onFocused} onAddLine={onAddLine} />
         <p className={styles.paperCaption}>
-          {selected.status === "draft" ? `Edit the page directly. Issued ${formatDay(selected.issued)} once sent.` : `Issued ${formatDay(selected.issued)}, due ${formatDay(dueDay(selected))}`}
+          {selected.status === "draft" ? `Edita la página directamente. Se emite desde Facturación.` : `Emitida ${formatDay(selected.issued)}, vence ${formatDay(dueDay(selected))}`}
         </p>
       </motion.div>
     </AnimatePresence>
@@ -712,8 +730,8 @@ function NoticeBar({ notice, onDismiss }: { notice: Notice | null; onDismiss: ()
         exit={{ opacity: 0, y: reduce ? 0 : 4, transition: reduce ? instant : { duration: motionTokens.duration.exit, ease: easeExit } }}>
         {notice.tone === "error" ? <CircleAlert size={15} strokeWidth={1.75} aria-hidden="true" /> : <Check size={15} strokeWidth={2} aria-hidden="true" />}
         <span className={styles.noticeText}>{notice.text}</span>
-        {notice.undo && <Button variant="ghost" size="sm" type="button" className={styles.noticeAction} onClick={notice.undo}>Undo</Button>}
-        <Button variant="ghost" size="sm" type="button" className={styles.noticeClose} aria-label="Dismiss" onClick={onDismiss}><X size={14} strokeWidth={1.75} aria-hidden="true" /></Button>
+        {notice.undo && <Button variant="ghost" size="sm" type="button" className={styles.noticeAction} onClick={notice.undo}>Deshacer</Button>}
+        <Button variant="ghost" size="sm" type="button" className={styles.noticeClose} aria-label="Cerrar" onClick={onDismiss}><X size={14} strokeWidth={1.75} aria-hidden="true" /></Button>
       </motion.div>}
     </AnimatePresence>
   </div>;
@@ -732,11 +750,11 @@ function Receivables({ rows, open, overdue, view, onView }: { rows: ReceivableRo
       <span className={styles.ledgerTotal}>{money(open + overdue)}</span>
       <span className={styles.muted}>outstanding{overdue > 0 && <>, <span className={styles.ledgerLate}>{compactMoney(overdue)} overdue</span></>}</span>
     </p>
-    <ul className={styles.ledgerList} aria-label="Balance by client">
+    <ul className={styles.ledgerList} aria-label="Saldo por cliente">
       {rows.map(({ client, owed, late, drafts }) => {
         const id: View = `client:${client.id}`;
         const on = view === id;
-        const label = owed > 0 ? compactMoney(owed) : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}` : "Settled";
+        const label = owed > 0 ? compactMoney(owed) : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}` : "Al día";
         return <li key={client.id}>
           <button type="button" className={styles.ledgerRow} aria-current={on || undefined} data-state={late > 0 ? "late" : owed > 0 ? "owed" : "clear"} onClick={() => onView(on ? "all" : id)}
             aria-label={`${client.name}, ${late > 0 ? `${money(owed)} outstanding, ${money(late)} overdue` : owed > 0 ? `${money(owed)} outstanding` : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}, nothing owed` : "settled"}`}>
@@ -755,9 +773,9 @@ function Collected({ amount, payments, active, onSelect }: { amount: number; pay
   return <button type="button" className={styles.collected} aria-current={active || undefined} onClick={onSelect}>
     <span className={styles.collectedHead}>
       <CircleCheck size={16} strokeWidth={1.75} className={styles.collectedIcon} aria-hidden="true" />
-      <span>Nov collected</span>
+      <span>Cobrado este mes</span>
     </span>
-    <span className={styles.collectedValue}><AnimatedCounter value={Math.round(amount)} prefix="$" /></span>
+    <span className={styles.collectedValue}><AnimatedCounter value={Math.round(amount)} prefix={currency === "USD" ? "US$" : "RD$"} /></span>
     <span className={styles.collectedDetail}>{payments} {payments === 1 ? "payment" : "payments"} received</span>
   </button>;
 }

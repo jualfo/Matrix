@@ -67,8 +67,9 @@ export interface InvoiceStudioInfo {
   bank: string;
 }
 
-export const TODAY = "2026-11-12";
-export const NOW_LABEL = "Today, 2:20 PM";
+/** Hoy en Santo Domingo (UTC-4), como día ISO. */
+export const TODAY = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
+export const NOW_LABEL = "Ahora";
 
 export const studioInfo: InvoiceStudioInfo = {
   name: "Northstar Studio",
@@ -244,19 +245,21 @@ export const studioInvoices: StudioInvoice[] = [
 const dayMs = 86_400_000;
 const toUtc = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); };
 const fromUtc = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const longDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const longDay = new Intl.DateTimeFormat("es-DO", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+const shortDay = new Intl.DateTimeFormat("es-DO", { month: "short", day: "numeric", timeZone: "UTC" });
 
 export const addDays = (iso: string, days: number) => fromUtc(toUtc(iso) + days * dayMs);
 export const daysBetween = (from: string, to: string) => Math.round((toUtc(to) - toUtc(from)) / dayMs);
 export const formatDay = (iso: string) => longDay.format(toUtc(iso));
 export const formatShortDay = (iso: string) => shortDay.format(toUtc(iso));
 
-const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-export const money = (value: number) => currency.format(value);
-export const compactMoney = (value: number) => value >= 1000 ? `$${(value / 1000).toFixed(1).replace(/\.0$/, "")}k` : `$${Math.round(value)}`;
+/** Moneda del estudio (DOP por defecto); setStudioCurrency la cambia antes de pintar. */
+let currencyCode = "DOP";
+export const setStudioCurrency = (code: string) => { currencyCode = code; };
+export const money = (value: number) => new Intl.NumberFormat("es-DO", { style: "currency", currency: currencyCode }).format(value);
+export const compactMoney = (value: number) => { const sym = currencyCode === "USD" ? "US$" : "RD$"; return value >= 1000 ? `${sym}${(value / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${sym}${Math.round(value)}`; };
 
-export const termLabel = (terms: number) => terms === 0 ? "Due on receipt" : `Net ${terms}`;
+export const termLabel = (terms: number) => terms === 0 ? "Al recibir" : `${terms} días`;
 export const dueDay = (invoice: StudioInvoice) => addDays(invoice.issued, invoice.terms);
 
 export function stateOf(invoice: StudioInvoice, today = TODAY): InvoiceState {
@@ -274,14 +277,14 @@ export function totalsOf(invoice: Pick<StudioInvoice, "items" | "taxRate">) {
 /** The second line of a list row: when it is due, how late it is or when it was paid. */
 export function dueText(invoice: StudioInvoice, today = TODAY) {
   const state = stateOf(invoice, today);
-  if (state === "paid") return `Paid ${formatShortDay(invoice.paidOn ?? today)}`;
+  if (state === "paid") return `Cobrada ${formatShortDay(invoice.paidOn ?? today)}`;
   const days = daysBetween(today, dueDay(invoice));
-  if (state === "overdue") return `${-days} ${-days === 1 ? "day" : "days"} overdue`;
-  if (state === "draft") return `Draft, ${termLabel(invoice.terms).toLowerCase()}`;
-  if (days === 0) return "Due today";
-  return days === 1 ? "Due tomorrow" : `Due in ${days} days`;
+  if (state === "overdue") return `Vencida hace ${-days} ${-days === 1 ? "día" : "días"}`;
+  if (state === "draft") return `Borrador, ${termLabel(invoice.terms).toLowerCase()}`;
+  if (days === 0) return "Vence hoy";
+  return days === 1 ? "Vence mañana" : `Vence en ${days} días`;
 }
 
-export const stateNames: Record<InvoiceState, string> = { draft: "Draft", open: "Open", overdue: "Overdue", paid: "Paid" };
+export const stateNames: Record<InvoiceState, string> = { draft: "Borrador", open: "Pendiente", overdue: "Vencida", paid: "Cobrada" };
 export const stateTones: Record<InvoiceState, InvoiceTone | null> = { draft: null, open: "sky", overdue: "rose", paid: "green" };
-export const paidWithNames: Record<PaidWith, string> = { card: "card through Stripe", bank: "bank transfer", check: "check" };
+export const paidWithNames: Record<PaidWith, string> = { card: "tarjeta", bank: "transferencia", check: "cheque" };

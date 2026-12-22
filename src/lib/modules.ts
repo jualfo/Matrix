@@ -217,6 +217,7 @@ export const MODULES: MatrixModule[] = [
     description: "Invoice Studio y cobros",
     sections: [
       { label: "Facturas", href: "/facturacion" },
+      { label: "Estudio de facturas", href: "/facturacion/estudio" },
       { label: "Nueva factura", href: "/facturacion/nueva" },
       { label: "Cotizaciones", href: "/facturacion?tipo=quote" },
       { label: "Por cobrar", href: "/facturacion?estado=pendiente" },

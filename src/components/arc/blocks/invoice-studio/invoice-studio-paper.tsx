@@ -51,7 +51,7 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
     if (invoice.items.length <= 1) return;
     const index = invoice.items.findIndex(item => item.id === id);
     const next = invoice.items.filter(item => item.id !== id);
-    onItems(next, "Line removed");
+    onItems(next, "Línea quitada");
     const neighbour = next[Math.max(0, index - 1)];
     requestAnimationFrame(() => descriptions.current.get(neighbour.id)?.focus());
   };
@@ -61,10 +61,10 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
     if (target < 0 || target >= invoice.items.length) return;
     const next = [...invoice.items];
     [next[index], next[target]] = [next[target], next[index]];
-    onItems(next, `Moved to line ${target + 1} of ${next.length}`);
+    onItems(next, `Movida a la línea ${target + 1} de ${next.length}`);
   };
 
-  return <article className={styles.paper} aria-label={`Invoice ${invoice.number} for ${client.name}`} data-editable={editable ? "" : undefined}>
+  return <article className={styles.paper} aria-label={`Factura ${invoice.number} para ${client.name}`} data-editable={editable ? "" : undefined}>
     <header className={styles.paperHead}>
       <div className={styles.studio}>
         <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={32} />
@@ -74,14 +74,14 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
         </div>
       </div>
       <div className={styles.paperTitle}>
-        <h2>Invoice</h2>
+        <h2>Factura</h2>
         <span className={styles.muted}>{invoice.number}</span>
       </div>
     </header>
 
     <div className={styles.paperMeta}>
       <div className={styles.metaBlock}>
-        <span className={styles.metaLabel}>Billed to</span>
+        <span className={styles.metaLabel}>Facturar a</span>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div key={client.id} className={styles.metaStack} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1, transition: reduce ? instant : { duration: motionTokens.duration.fast, ease: easeEnter } }} exit={{ opacity: 0, transition: reduce ? instant : { duration: motionTokens.duration.exit } }}>
             <span className={styles.metaStrong}>{client.name}</span>
@@ -92,14 +92,14 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
         </AnimatePresence>
       </div>
       <div className={styles.metaBlock}>
-        <span className={styles.metaLabel}>Issued</span>
+        <span className={styles.metaLabel}>Emitida</span>
         <span className={styles.metaStrong}>{formatDay(invoice.issued)}</span>
-        <span className={cx(styles.metaLabel, styles.metaGap)}>Due</span>
+        <span className={cx(styles.metaLabel, styles.metaGap)}>Vence</span>
         <span className={styles.metaStrong}>{formatDay(dueDay(invoice))}</span>
         <span className={styles.muted}>{termLabel(invoice.terms)}</span>
       </div>
       <div className={cx(styles.metaBlock, styles.metaDue)}>
-        <span className={styles.metaLabel}>{state === "paid" ? "Amount paid" : "Amount due"}</span>
+        <span className={styles.metaLabel}>{state === "paid" ? "Monto cobrado" : "Monto a pagar"}</span>
         <Money value={total} className={styles.dueFigure} />
         {state === "paid" && invoice.paidOn && <span className={styles.paidNote}>Paid {formatDay(invoice.paidOn)} by {paidWithNames[invoice.paidWith ?? "bank"]}</span>}
       </div>
@@ -108,65 +108,65 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
     <div className={styles.lines}>
       <div className={styles.linesHead} aria-hidden="true">
         <span />
-        <span>Description</span>
-        <span className={styles.end}>Qty</span>
-        <span className={styles.end}>Rate</span>
-        <span className={styles.end}>Amount</span>
+        <span>Descripción</span>
+        <span className={styles.end}>Cant.</span>
+        <span className={styles.end}>Precio</span>
+        <span className={styles.end}>Importe</span>
         <span />
       </div>
       {editable
-        ? <Reorder.Group as="div" axis="y" values={invoice.items} onReorder={items => onItems(items)} className={styles.lineList} aria-label="Line items">
+        ? <Reorder.Group as="div" axis="y" values={invoice.items} onReorder={items => onItems(items)} className={styles.lineList} aria-label="Líneas">
           <AnimatePresence initial={false}>
             {invoice.items.map((item, index) => <LineRow key={item.id} item={item} index={index} count={invoice.items.length} invalid={showErrors && !item.description.trim()}
               inputRef={node => { if (node) descriptions.current.set(item.id, node); else descriptions.current.delete(item.id); }}
               onPatch={change => patch(item.id, change)} onRemove={() => remove(item.id)} onMove={step => move(item.id, step)} onEnter={() => onAddLine(item.id)} />)}
           </AnimatePresence>
         </Reorder.Group>
-        : <div className={styles.lineList} role="list" aria-label="Line items">
+        : <div className={styles.lineList} role="list" aria-label="Líneas">
           {invoice.items.map(item => <div key={item.id} className={styles.line} role="listitem">
             <span />
             <span className={styles.lineText}>{item.description}</span>
-            <span className={cx(styles.lineText, styles.end, styles.tabular)}><span className={styles.narrowLabel}>Qty </span>{item.quantity}</span>
+            <span className={cx(styles.lineText, styles.end, styles.tabular)}><span className={styles.narrowLabel}>Cant. </span>{item.quantity}</span>
             <span className={cx(styles.lineText, styles.end, styles.tabular)}><span className={styles.narrowLabel}>× </span>${plain.format(item.rate)}</span>
             <span className={cx(styles.lineAmount, styles.tabular)}>${plain.format(item.quantity * item.rate)}</span>
             <span />
           </div>)}
         </div>}
-      {editable && <Button variant="secondary" size="sm" type="button" className={styles.addLine} data-ss-action="" onClick={() => onAddLine()}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />Add line</Button>}
+      {editable && <Button variant="secondary" size="sm" type="button" className={styles.addLine} data-ss-action="" onClick={() => onAddLine()}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />Añadir línea</Button>}
     </div>
 
     <div className={styles.paperBottom}>
       <div className={styles.notes}>
-        <span className={styles.metaLabel}>Notes</span>
+        <span className={styles.metaLabel}>Notas</span>
         {editable
-          ? <textarea className={styles.notesInput} value={invoice.notes} rows={3} aria-label="Notes to the client" onChange={event => onNotes(event.target.value)} />
+          ? <textarea className={styles.notesInput} value={invoice.notes} rows={3} aria-label="Notas para el cliente" onChange={event => onNotes(event.target.value)} />
           : <p className={styles.notesText}>{invoice.notes}</p>}
       </div>
       <dl className={styles.totals}>
         <div><dt>Subtotal</dt><dd><Money value={subtotal} /></dd></div>
-        <div><dt>{invoice.taxRate ? `Sales tax ${invoice.taxRate}%` : "No sales tax"}</dt><dd><Money value={tax} /></dd></div>
+        <div><dt>{invoice.taxRate ? `ITBIS ${invoice.taxRate}%` : "Exento de ITBIS"}</dt><dd><Money value={tax} /></dd></div>
         <div className={styles.totalRow}><dt>Total</dt><dd><Money value={total} /></dd></div>
       </dl>
     </div>
 
     <footer className={styles.paperFoot}>
       {online.length > 0 && <div className={styles.payRow}>
-        <span className={styles.metaLabel}>Pay online</span>
+        <span className={styles.metaLabel}>Pago en línea</span>
         <span className={styles.payMarks}>
           <AnimatePresence initial={false} mode="popLayout">
             {online.map(method => <motion.span key={method} className={styles.payMark} title={methodNames[method]}
               initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1, transition: reduce ? instant : { duration: motionTokens.duration.fast } }} exit={{ opacity: 0, transition: reduce ? instant : { duration: motionTokens.duration.exit } }}>
-              <PaymentMark method={method} size={14} /><span>{method === "card" ? "Card" : methodNames[method]}</span>
+              <PaymentMark method={method} size={14} /><span>{method === "card" ? "Tarjeta" : methodNames[method]}</span>
             </motion.span>)}
           </AnimatePresence>
         </span>
         <span className={cx(styles.muted, styles.payLink)}>pay.northstar.studio/{invoice.number.toLowerCase()}</span>
       </div>}
       {invoice.methods.bank && <div className={styles.payRow}>
-        <span className={styles.metaLabel}>Bank transfer</span>
+        <span className={styles.metaLabel}>Transferencia</span>
         <span className={styles.muted}>{studio.bank}</span>
       </div>}
-      {methods.length === 0 && <div className={styles.payRow}><span className={styles.muted}>Payment details follow by email.</span></div>}
+      {methods.length === 0 && <div className={styles.payRow}><span className={styles.muted}>Los datos de pago van en el correo.</span></div>}
       <div className={styles.payRow}><span className={styles.muted}>Questions about this invoice: {studio.email}</span></div>
     </footer>
   </article>;
@@ -195,21 +195,21 @@ function LineRow({ item, index, count, invalid, inputRef, onPatch, onRemove, onM
     exit={reduce ? { opacity: 0, transition: instant } : { height: 0, opacity: 0, transition: { height: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.exit } } }}
     transition={reduce ? instant : { default: motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.standard, ease: easeEnter } }}>
     <div className={styles.line} onKeyDown={onKeys}>
-      <button type="button" className={styles.handle} aria-label={`Move line ${n} of ${count}. Use the up and down arrows.`}
+      <button type="button" className={styles.handle} aria-label={`Mover la línea ${n} de ${count}. Usa las flechas.`}
         onPointerDown={event => { event.preventDefault(); controls.start(event); }}
         onKeyDown={event => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); onMove(event.key === "ArrowUp" ? -1 : 1); } }}>
         <GripVertical size={14} strokeWidth={1.75} aria-hidden="true" />
       </button>
-      <input ref={inputRef} className={styles.cellInput} value={item.description} placeholder="Describe the work" aria-label={`Line ${n} description`} aria-invalid={invalid || undefined} data-invalid={invalid ? "" : undefined}
+      <input ref={inputRef} className={styles.cellInput} value={item.description} placeholder="Describe el trabajo" aria-label={`Descripción de la línea ${n}`} aria-invalid={invalid || undefined} data-invalid={invalid ? "" : undefined}
         onChange={event => onPatch({ description: event.target.value })}
         onKeyDown={event => {
           if (event.key === "Enter") { event.preventDefault(); onEnter(); }
           if (event.key === "Backspace" && !item.description && count > 1) { event.preventDefault(); onRemove(); }
         }} />
-      <NumberCell value={item.quantity} label={`Line ${n} quantity`} narrowLabel="Qty" min={0} max={999} decimals={0} onCommit={quantity => onPatch({ quantity })} />
-      <NumberCell value={item.rate} label={`Line ${n} rate in dollars`} narrowLabel="×" prefix="$" min={0} max={1_000_000} decimals={2} onCommit={rate => onPatch({ rate })} />
-      <span className={cx(styles.lineAmount, styles.tabular)} aria-label={`Line ${n} amount`}><Money value={item.quantity * item.rate} /></span>
-      <Button variant="ghost" size="sm" type="button" className={styles.removeLine} aria-label={`Remove line ${n}`} disabled={count <= 1} onClick={onRemove}><X size={14} strokeWidth={1.75} aria-hidden="true" /></Button>
+      <NumberCell value={item.quantity} label={`Cantidad de la línea ${n}`} narrowLabel="Cant." min={0} max={999} decimals={0} onCommit={quantity => onPatch({ quantity })} />
+      <NumberCell value={item.rate} label={`Precio de la línea ${n}`} narrowLabel="×" prefix="$" min={0} max={1_000_000} decimals={2} onCommit={rate => onPatch({ rate })} />
+      <span className={cx(styles.lineAmount, styles.tabular)} aria-label={`Importe de la línea ${n}`}><Money value={item.quantity * item.rate} /></span>
+      <Button variant="ghost" size="sm" type="button" className={styles.removeLine} aria-label={`Quitar la línea ${n}`} disabled={count <= 1} onClick={onRemove}><X size={14} strokeWidth={1.75} aria-hidden="true" /></Button>
     </div>
   </Reorder.Item>;
 }

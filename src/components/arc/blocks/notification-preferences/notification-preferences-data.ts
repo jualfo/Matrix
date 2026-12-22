@@ -91,6 +91,7 @@ export const categories: EventCategory[] = [
     events: [
       ev("booking.new", "Nueva cita", "🔵 Nueva cita: Ana Pérez", "Consulta de 30 min · jueves 10:00", "Reservas"),
       ev("booking.cancelled", "Cita cancelada", "🔵 Cita cancelada: Ana Pérez", "Consulta de 30 min · jueves 10:00", "Reservas"),
+      ev("files.received", "Un cliente envía documentos", "🔵 Ana Pérez envió los documentos: Datos para la web", "4 archivos en Proyecto › Archivos › Del cliente", "Proyectos · Archivos"),
     ],
   },
 ];

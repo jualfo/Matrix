@@ -13,6 +13,7 @@ import * as dev from "@/lib/actions/dev";
 import * as dns from "@/lib/actions/dns";
 import * as domainVerify from "@/lib/actions/domain-verify";
 import * as envVars from "@/lib/actions/env-vars";
+import * as fileRequests from "@/lib/actions/file-requests";
 import * as files from "@/lib/actions/files";
 import * as finance from "@/lib/actions/finance";
 import * as github from "@/lib/actions/github";
@@ -32,7 +33,7 @@ import type { ToolCtx } from "./tools";
 
 type Fn = (...a: unknown[]) => Promise<unknown>;
 export const MODULES: Record<string, Record<string, unknown>> = {
-  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, files, finance, github, ha, infra, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
+  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, "file-requests": fileRequests, files, finance, github, ha, infra, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
 };
 
 /** Forma de los argumentos que el catálogo no puede leer solo del código. */
@@ -41,6 +42,7 @@ const HINTS: Record<string, string> = {
     "payload: { id?, kind: 'invoice'|'quote', clientId, projectId?, issueDate: YYYY-MM-DD, dueDate?, currency: 'DOP'|'USD', exchangeRate? y exchangeRateManual? (en USD, sin exchangeRateManual: true Matrix pone sola la venta del Banco Central del día y la fija al emitir), ecfType?: 'E31'|'E32'|'E33'|'E34'|'E44'|'E45'…, notes?, terms?, paymentInfo?, reminders?, referenceId?, modificationCode?, modificationReason?, lines: [{ description, quantity, unitPrice, itbisRate (0|16|18), discount? }] }. Guarda borrador; luego billing.issueInvoice(id) lo emite a la DGII.",
   "billing.fxRateFor": "day: YYYY-MM-DD. Devuelve la tasa del Banco Central (compra y venta) de ese día o del último día hábil antes.",
   "legal.saveLegalDocument": "payload: { id? (borrador), templateId, clientId?, projectId?, title, data: { clave del cuestionario: valor } }. Lee las plantillas con records_list table legalTemplates (fields = el cuestionario). Crea o edita un borrador.",
+  "file-requests.createFileRequest": "raw: { projectId, title, items: 'un documento por línea', message?, recipientName?, recipientEmail?, days? (1-90, 14), folder?, sendEmail? (true) }. Crea el enlace para que el cliente suba documentos a Archivos del proyecto; confirma con Julio antes de enviar el correo.",
   "legal.sendLegalDocument": "payload: { id, signerName, signerEmail, signerPhone?, days?, sendEmail? }. Congela el PDF y envía el enlace de aceptación; confirma con Julio antes.",
   "calendar.saveBoardEvent": "raw: { itemId? ('m:<id>' o 'g:<integración>:<evento>' al editar), calendarId: 'matrix' | 'google:<integración>', title, allDay, start, end (días YYYY-MM-DD con fin exclusivo si allDay; si no, ISO), location?, description? }",
   "planning.planPreview": "input: { days?: 1-10, workStart?: 5-12, workEnd?: 13-23, projectId? }",

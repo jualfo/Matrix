@@ -815,6 +815,66 @@ export const ACTION_CATALOG: CatalogEntry[] = [
   "doc": "Da o quita a un proyecto el acceso a variables de la biblioteca."
  },
  {
+  "id": "file-requests.createFileRequest",
+  "mod": "file-requests",
+  "fn": "createFileRequest",
+  "kind": "args",
+  "params": [
+   "raw"
+  ],
+  "types": [
+   "z.input<typeof createSchema>"
+  ],
+  "read": false,
+  "doc": "Crea la solicitud y su enlace; si hay correo y se pide, se lo envía al cliente."
+ },
+ {
+  "id": "file-requests.resendFileRequest",
+  "mod": "file-requests",
+  "fn": "resendFileRequest",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Vuelve a enviar el correo con el enlace (si venció, lo extiende 7 días)."
+ },
+ {
+  "id": "file-requests.setFileRequestOpen",
+  "mod": "file-requests",
+  "fn": "setFileRequestOpen",
+  "kind": "args",
+  "params": [
+   "id",
+   "openIt",
+   "days"
+  ],
+  "types": [
+   "string",
+   "boolean",
+   ""
+  ],
+  "read": false,
+  "doc": "Cierra el enlace (el cliente ya no puede subir) o lo vuelve a abrir por N días."
+ },
+ {
+  "id": "file-requests.deleteFileRequest",
+  "mod": "file-requests",
+  "fn": "deleteFileRequest",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Borra la solicitud (el enlace deja de funcionar). Los archivos recibidos se quedan en Archivos."
+ },
+ {
   "id": "files.deleteFile",
   "mod": "files",
   "fn": "deleteFile",

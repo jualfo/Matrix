@@ -71,6 +71,14 @@ ${[0, 1, 2, 3].map((c) => [0, 1, 2].map((r) => `<rect x="${222 + c * 32}" y="${9
 <circle cx="242" cy="78" r="26" fill="${MINT_SOFT}" ${S}/><path d="M196 172 c0 -36 20 -56 46 -56 s46 20 46 56" fill="${MINT_SOFT}" ${S}/>
 <circle cx="320" cy="70" r="30" fill="${MINT}" ${S}/><path d="M266 172 c0 -42 24 -64 54 -64 s54 22 54 64" fill="${MINT}" ${S}/>
 <circle cx="398" cy="58" r="16" fill="#ffffff" ${S}/><path d="M398 50 v16 M390 58 h16" ${S}/>`,
+  // Carpeta con documentos y flecha de subida.
+  documentos: `
+<rect x="226" y="40" width="92" height="110" rx="6" fill="#ffffff" ${S} transform="rotate(-8 272 95)"/>
+<rect x="244" y="34" width="92" height="110" rx="6" fill="#ffffff" ${S}/>
+<rect x="260" y="52" width="40" height="9" rx="3" fill="${MINT}" stroke="none"/>
+<line x1="260" y1="76" x2="320" y2="76" ${S} stroke-width="2.5"/><line x1="260" y1="92" x2="310" y2="92" ${S} stroke-width="2.5"/>
+<path d="M200 96 h58 l12 14 h88 a8 8 0 0 1 8 8 v52 a8 8 0 0 1 -8 8 h-150 a8 8 0 0 1 -8 -8 z" fill="${MINT}" ${S}/>
+<circle cx="400" cy="92" r="28" fill="#ffffff" ${S}/><path d="M400 106 v-28 M388 90 l12 -12 l12 12" ${S} stroke-width="3.5"/>`,
   // Campana.
   aviso: `
 <path d="M234 150 c10 -12 12 -28 12 -50 c0 -26 16 -46 34 -50 c18 4 34 24 34 50 c0 22 2 38 12 50 z" fill="${MINT}" ${S}/>
@@ -79,10 +87,10 @@ ${[0, 1, 2, 3].map((c) => [0, 1, 2].map((r) => `<rect x="${222 + c * 32}" y="${9
 };
 
 /** Corrimiento horizontal para centrar cada figura. */
-const SHIFT: Record<string, number> = { contrato: -36, codigo: -48, aceptado: -23, cita: -29, factura: -35, equipo: -25, aviso: 0 };
+const SHIFT: Record<string, number> = { contrato: -36, codigo: -48, aceptado: -23, cita: -29, factura: -35, equipo: -25, aviso: 0, documentos: -24 };
 
 export const ILLUSTRATIONS = Object.keys(ART) as Illustration[];
-export type Illustration = "contrato" | "codigo" | "aceptado" | "cita" | "factura" | "equipo" | "aviso";
+export type Illustration = "contrato" | "codigo" | "aceptado" | "cita" | "factura" | "equipo" | "aviso" | "documentos";
 
 export function illustrationSvg(name: string) {
   const art = ART[name];

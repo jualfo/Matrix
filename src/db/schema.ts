@@ -946,9 +946,13 @@ export const files = mysqlTable(
     storageKey: varchar("storage_key", { length: 300 }).notNull(),
     sha256: varchar("sha256", { length: 64 }).notNull(),
     uploadedBy: id("uploaded_by").notNull(),
+    /** Si lo subió el cliente desde un enlace de solicitud de documentos. */
+    requestId: varchar("request_id", { length: 26 }),
+    /** Documento de la solicitud al que corresponde (vacío: «otros documentos»). */
+    requestItem: varchar("request_item", { length: 200 }),
     createdAt: createdAt(),
   },
-  (t) => [index("files_project_idx").on(t.projectId, t.folder)],
+  (t) => [index("files_project_idx").on(t.projectId, t.folder), index("files_request_idx").on(t.requestId)],
 );
 
 export type User = typeof users.$inferSelect;
@@ -1034,6 +1038,36 @@ export type LegalField = {
   default?: string;
   source?: string;
 };
+
+/** Solicitud de documentos al cliente: enlace público (único, vence) donde los sube a los Archivos del proyecto. */
+export const fileRequests = mysqlTable(
+  "file_requests",
+  {
+    id: id().primaryKey(),
+    projectId: id("project_id").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    message: text("message"),
+    /** Documentos pedidos, uno por línea. */
+    items: json("items").$type<string[]>().notNull(),
+    recipientName: varchar("recipient_name", { length: 150 }),
+    recipientEmail: varchar("recipient_email", { length: 255 }),
+    /** Carpeta de Archivos donde caen los documentos. */
+    folder: varchar("folder", { length: 200 }).notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    /** El token cifrado, para volver a copiar el enlace desde Matrix. */
+    tokenSealed: text("token_sealed").notNull(),
+    status: mysqlEnum("status", ["open", "completed", "closed"]).notNull().default("open"),
+    expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
+    createdBy: id("created_by").notNull(),
+    sentAt: datetime("sent_at", { mode: "date" }),
+    viewedAt: datetime("viewed_at", { mode: "date" }),
+    lastUploadAt: datetime("last_upload_at", { mode: "date" }),
+    completedAt: datetime("completed_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("file_requests_token").on(t.tokenHash), index("file_requests_project").on(t.projectId)],
+);
+export type FileRequest = typeof fileRequests.$inferSelect;
 
 export const legalTemplates = mysqlTable("legal_templates", {
   id: id().primaryKey(),

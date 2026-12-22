@@ -15,6 +15,8 @@ import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/auth/permissions";
 import { ServerFiles } from "@/components/projects/server-files";
 import { hasRemote } from "@/lib/infra/remote-fs";
+import { FileRequests, type RequestRow } from "@/components/files/file-requests";
+import { requestLink, requestState } from "@/lib/files/requests";
 
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 const ICONS = { image: FileImage, pdf: FileText, text: FileCode, video: Film, audio: Music } as const;
@@ -49,7 +51,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
   }
   const folder = (sp.carpeta ?? "").replace(/^\/+|\/+$/g, "");
   const base = `/proyectos/${p.slug}/archivos`;
-  const href = (f: string, extra = "") => `${base}?carpeta=${encodeURIComponent(f)}${extra}`;
+  const href = (f: string, extra = "") => `${base}?${hasServer ? "origen=documentos&" : ""}carpeta=${encodeURIComponent(f)}${extra}`;
   const rows = await db()
     .select()
     .from(schema.files)
@@ -66,6 +68,25 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
     text = buf ? buf.subarray(0, 300_000).toString("utf8") + (buf.length > 300_000 ? "\n… (recortado)" : "") : null;
   }
   const crumbs = folder ? folder.split("/") : [];
+  const reqs = await db().select().from(schema.fileRequests).where(eq(schema.fileRequests.projectId, p.id)).orderBy(desc(schema.fileRequests.createdAt)).limit(20);
+  const reqFiles = reqs.length ? await db().select({ requestId: schema.files.requestId, item: schema.files.requestItem }).from(schema.files).where(eq(schema.files.projectId, p.id)) : [];
+  const [client] = p.clientId ? await db().select({ name: schema.clients.name, contact: schema.clients.contactName, email: schema.clients.email }).from(schema.clients).where(eq(schema.clients.id, p.clientId)).limit(1) : [];
+  const day = (d: Date) => new Intl.DateTimeFormat("es-DO", { dateStyle: "medium", timeZone: "America/Santo_Domingo" }).format(d);
+  const requestRows: RequestRow[] = reqs.map((r) => {
+    const mine = reqFiles.filter((f) => f.requestId === r.id);
+    return {
+      id: r.id,
+      title: r.title,
+      recipient: r.recipientEmail ?? r.recipientName ?? "Sin destinatario",
+      link: requestLink(r),
+      state: requestState(r),
+      status: r.status,
+      items: r.items.map((name) => ({ name, got: mine.some((f) => f.item === name) })),
+      files: mine.length,
+      folderHref: href(r.folder),
+      meta: r.completedAt ? `recibido ${timeAgo(r.completedAt)}` : r.viewedAt ? `lo abrió ${timeAgo(r.viewedAt)} · vence ${day(r.expiresAt)}` : r.sentAt ? `enviado ${timeAgo(r.sentAt)} · vence ${day(r.expiresAt)}` : `vence ${day(r.expiresAt)}`,
+    };
+  });
   return (
     <div className="grid gap-4">
       {hasServer && tabs}
@@ -79,7 +100,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
         </p>
       )}
       <div className="flex flex-wrap items-center gap-1 text-sm">
-        <Link href={base} className="hover:underline">
+        <Link href={href("")} className="hover:underline">
           Archivos
         </Link>
         {crumbs.map((c, i) => (
@@ -92,6 +113,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
         ))}
         <form action={base} className="ml-auto flex gap-1">
           <input type="hidden" name="carpeta" value={folder} />
+          {hasServer && <input type="hidden" name="origen" value="documentos" />}
           <Input name="nueva" placeholder="Nueva carpeta" className="h-8 w-40" />
           <Button size="sm" variant="outline" aria-label="Crear carpeta">
             <FolderPlus />
@@ -100,6 +122,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
       </div>
       <div className={`grid gap-4 ${viewing ? "xl:grid-cols-[1fr_1.2fr]" : ""}`}>
         <div className="grid content-start gap-3">
+          {can(user.role, "projects.edit") && <FileRequests projectId={p.id} rows={requestRows} defaults={{ name: client?.contact ?? client?.name ?? "", email: client?.email ?? "" }} />}
           <Uploader projectId={p.id} folder={folder} />
           <Card className="divide-y divide-border">
             {subfolders.map((f) => (
@@ -116,6 +139,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
                   <Link href={href(folder, `&ver=${f.id}`)} className="min-w-0 flex-1 truncate hover:underline">
                     {f.name}
                   </Link>
+                  {f.requestId && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground" title={f.requestItem ? `Lo subió el cliente: ${f.requestItem}` : "Lo subió el cliente"}>Cliente</span>}
                   <span className="hidden text-xs text-muted-foreground sm:inline">{size(f.size)}</span>
                   <span className="hidden w-24 text-right text-xs text-muted-foreground md:inline">{timeAgo(f.createdAt)}</span>
                   <a href={`/api/archivos/${f.id}?dl=1`} className="rounded p-1 hover:bg-accent" aria-label="Descargar">

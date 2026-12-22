@@ -1,5 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 import { FONTS, logoPng, logoSvg } from "@/lib/billing/pdf-assets";
 import type { BillingSettings } from "@/lib/billing/settings";
 import { formatTaxId } from "@/lib/billing/tax-id";
@@ -26,6 +27,8 @@ export type Evidence = {
   events: { at: Date; text: string }[];
   providerSigns: boolean;
   providerName: string;
+  /** Página pública para verificar el contrato (va en un QR en la constancia). */
+  verifyUrl?: string;
 };
 
 type Input = {
@@ -138,18 +141,29 @@ export async function contractPdf({ number, title, body, settings: s, draft, evi
       doc.y = Math.max(h1, doc.y) + 3;
     }
     doc.moveDown(1);
+    if (evidence.verifyUrl) {
+      // Verificación en línea con QR, como el de la DGII en las facturas.
+      if (doc.y > doc.page.height - 190) doc.addPage();
+      const top = doc.y;
+      const qr = await QRCode.toBuffer(evidence.verifyUrl, { margin: 0, width: 360, errorCorrectionLevel: "M", color: { dark: DARK, light: "#ffffff" } });
+      doc.roundedRect(M, top, width, 118, 8).fill(SOFT);
+      doc.roundedRect(M + 12, top + 12, 94, 94, 6).fill("#ffffff");
+      doc.image(qr, M + 17, top + 17, { width: 84, height: 84 });
+      const tx = M + 122;
+      doc.font("b").fontSize(10.5).fillColor(DARK).text("Verifique este contrato en línea", tx, top + 16, { width: width - 134 });
+      doc
+        .font("r")
+        .fontSize(8.5)
+        .fillColor(TEXT)
+        .text("Escanee el código o abra el enlace para ver su estado (aceptado o anulado), las partes, la fecha de aceptación y las huellas SHA-256. En esa página también puede subir su copia en PDF y comprobar que no cambió.", tx, doc.y + 4, { width: width - 134, lineGap: 1.5 });
+      doc.font("m").fontSize(8).fillColor(DARK).text(evidence.verifyUrl, tx, doc.y + 6, { width: width - 134, link: evidence.verifyUrl });
+      doc.y = top + 128;
+    }
     doc
-      .rect(M, doc.y, width, 46)
-      .fill(SOFT)
       .font("r")
-      .fontSize(8)
+      .fontSize(7.8)
       .fillColor(MUTED)
-      .text(
-        "Para comprobar que el contrato no cambió, calcule el SHA-256 de la copia que recibió al enviarse a firmar y compárelo con la huella de arriba. La firma digital de EL PROVEEDOR se ve en el panel de firmas de Adobe Acrobat u otro lector de PDF.",
-        M + 10,
-        doc.y + 8,
-        { width: width - 20 },
-      );
+      .text("La firma digital de EL PROVEEDOR se ve en el panel de firmas de Adobe Acrobat u otro lector de PDF.", M, doc.y, { width });
   }
 
   // Encabezado y pie en cada página.

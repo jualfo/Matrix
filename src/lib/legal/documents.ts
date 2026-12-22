@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, inArray, max } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { LegalDocument, LegalField, LegalTemplate } from "@/db/schema";
 import { newId, sha256Hex } from "@/lib/crypto";
+import { env } from "@/lib/env";
 import { requestMeta } from "@/lib/auth/session";
 import { todayLocal } from "@/lib/dates";
 import { getBillingSettings, type BillingSettings } from "@/lib/billing/settings";
@@ -93,7 +94,8 @@ export async function providerSigner(s?: BillingSettings): Promise<Signer | null
 export async function finalPdf(doc: LegalDocument, evidence: Omit<Evidence, "providerSigns" | "providerName">) {
   const s = await getBillingSettings();
   const signer = await providerSigner(s);
-  const base = await contractPdf({ number: doc.number, title: doc.title, body: doc.body, settings: s, evidence: { ...evidence, providerSigns: !!signer, providerName: signer?.name ?? "" } });
+  const verifyUrl = `${env().APP_URL.replace(/\/$/, "")}/v/${doc.id}`;
+  const base = await contractPdf({ number: doc.number, title: doc.title, body: doc.body, settings: s, evidence: { ...evidence, verifyUrl, providerSigns: !!signer, providerName: signer?.name ?? "" } });
   if (!signer) return { pdf: base, sealed: false, signerName: null as string | null };
   try {
     const pdf = signPdf(base, signer, { reason: `Contrato ${doc.title} aceptado por ${evidence.signerName}`, location: "Santo Domingo, República Dominicana", contact: s.correo ?? undefined });
@@ -101,7 +103,7 @@ export async function finalPdf(doc: LegalDocument, evidence: Omit<Evidence, "pro
   } catch (e) {
     console.error("[legal] firma PDF", e);
     // Sin firma digital el PDF sigue siendo válido como constancia; se indica en la hoja de evidencia.
-    const plain = await contractPdf({ number: doc.number, title: doc.title, body: doc.body, settings: s, evidence: { ...evidence, providerSigns: false, providerName: "" } });
+    const plain = await contractPdf({ number: doc.number, title: doc.title, body: doc.body, settings: s, evidence: { ...evidence, verifyUrl, providerSigns: false, providerName: "" } });
     return { pdf: plain, sealed: false, signerName: null };
   }
 }

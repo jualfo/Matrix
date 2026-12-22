@@ -404,6 +404,8 @@ export async function emailInvoice(_prev: ActionState, form: FormData): Promise<
     const mail = await brandedEmail({
       preheader: `${isQuote ? "Cotización" : "Factura"} ${inv.encf ?? `#${inv.number}`} por ${formatMoney(inv.total, inv.currency)}`,
       eyebrow: isQuote ? "Cotización" : "Factura",
+      illustration: "factura",
+      meta: [isQuote ? "Cotización" : "Factura", inv.encf ?? `#${inv.number}`],
       title: `${isQuote ? "Cotización" : "Factura"} para ${data.client.name}`,
       blocks: [
         { kind: "p", text: input.body.trim() },

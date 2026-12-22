@@ -44,6 +44,7 @@ function inviteMail(inviter: string, email: string) {
   return brandedEmail({
     preheader: `${inviter} te dio acceso a Matrix.`,
     eyebrow: "Invitación",
+    illustration: "equipo",
     title: `${inviter} te invitó a Matrix`,
     blocks: [
       { kind: "p", text: `Hola, **${inviter}** te dio acceso a Matrix. Entra con la cuenta de Google o GitHub de este correo (**${email}**).` },

@@ -64,6 +64,8 @@ export async function requestAcceptCode(token: string): Promise<AcceptState> {
     const mail = await brandedEmail({
       preheader: `Tu código es ${code}. Vence en ${OTP_MINUTES} minutos.`,
       eyebrow: "Código de verificación",
+      illustration: "codigo",
+      meta: ["Documento", legalNumber(doc.number)],
       title: "Confirma que eres tú",
       blocks: [
         { kind: "p", text: `Usa este código para aceptar el contrato **${doc.title}** (${legalNumber(doc.number)}):` },
@@ -146,6 +148,9 @@ export async function acceptContract(payload: z.input<typeof acceptInput>): Prom
       ...(await brandedEmail({
         preheader: `Tu copia de «${doc.title}» con la constancia de aceptación.`,
         eyebrow: "Contrato aceptado",
+        illustration: "aceptado",
+        meta: ["Documento", legalNumber(doc.number)],
+        steps: { title: "Qué sigue", items: ["Guarda el PDF adjunto: es tu copia del contrato con la constancia de aceptación.", "Escanea el código QR de la última página para verificar el contrato en línea cuando lo necesites.", "Te contactaremos para coordinar los próximos pasos."] },
         title: "¡Gracias! El contrato quedó aceptado",
         blocks: [
           { kind: "p", text: `Hola ${input.name.split(" ")[0]}, adjuntamos tu copia de **${doc.title}** con la constancia de aceptación al final. Guárdala para tus registros.` },

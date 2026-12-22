@@ -87,6 +87,7 @@ async function notify(a: AlertInput, to: { email: boolean; webhook: boolean }) {
     ...(await brandedEmail({
       preheader: a.body ?? a.title,
       eyebrow: a.severity === "critical" ? "Alerta crítica" : a.severity === "warning" ? "Aviso" : "Matrix",
+      illustration: "aviso",
       title: a.title,
       blocks: [...(a.body ? [{ kind: "p" as const, text: a.body }] : []), { kind: "button" as const, label: "Abrir en Matrix", href: link }],
     })),

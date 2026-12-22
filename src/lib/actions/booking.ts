@@ -120,6 +120,8 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
       ...(await brandedEmail({
         preheader: `${type.name} · ${when}`,
         eyebrow: "Cita confirmada",
+        illustration: "cita",
+        meta: ["Duración", `${type.durationMin} min`],
         title: type.name,
         blocks: [
           { kind: "p", text: `Hola ${input.name.split(" ")[0]}, tu cita quedó confirmada. Te esperamos.` },
@@ -169,6 +171,7 @@ export async function cancelBookingAdmin(form: FormData) {
       ...(await brandedEmail({
         preheader: `Tu cita del ${fmt(b.startsAt)} fue cancelada.`,
         eyebrow: "Cita cancelada",
+        illustration: "cita",
         title: type.name,
         blocks: [
           { kind: "p", text: `Hola ${b.name.split(" ")[0]}, tu cita del **${fmt(b.startsAt)}** fue cancelada. Disculpa las molestias.` },

@@ -62,6 +62,8 @@ export async function dailyReminders() {
         ...(await brandedEmail({
           preheader: `${label} por ${formatMoney(pending, inv.currency)} venció hace ${days} días.`,
           eyebrow: "Recordatorio de pago",
+          illustration: "factura",
+          meta: ["Vencida hace", `${days} días`],
           title: `${label[0].toUpperCase()}${label.slice(1)} pendiente`,
           blocks: [
             { kind: "p", text: `Hola${client.contactName ? ` ${client.contactName}` : ""}, le recordamos que la **${label}** está pendiente de pago.` },

@@ -2,6 +2,7 @@ import "server-only";
 import { env } from "@/lib/env";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { formatTaxId } from "@/lib/billing/tax-id";
+import type { Illustration } from "./art";
 
 /**
  * Correos de la plataforma con la marca de Julio: cabecera con logo, tarjeta blanca, botón,
@@ -23,13 +24,20 @@ export type BrandedEmail = {
   /** Etiqueta pequeña sobre el título, p. ej. «Contrato» o «Factura». */
   eyebrow?: string;
   title: string;
+  /** Ilustración de la portada. */
+  illustration?: Illustration;
+  /** Dato corto arriba a la derecha de la cabecera (número de documento, fecha…). */
+  meta?: [string, string];
+  /** Los primeros párrafos y el primer botón van en la portada; el resto, en la sección blanca. */
   blocks: EmailBlock[];
+  /** Lista con marcas de «listo» en una sección aparte, p. ej. «Qué sigue». */
+  steps?: { title: string; items: string[] };
   /** Línea final opcional, encima del pie. */
   signoff?: string;
 };
 
 const C = {
-  page: "#eef1f2",
+  page: "#dde4e6",
   head: "#0f2e2f",
   headText: "#e6f2ef",
   card: "#ffffff",
@@ -111,32 +119,95 @@ function blockText(b: EmailBlock) {
 /** Arma el correo con la marca. Devuelve `html` y `text` para pasarlos a sendMail. */
 export async function brandedEmail(m: BrandedEmail): Promise<{ html: string; text: string }> {
   const b = await brand();
-  const contact = [b.email && `<a href="mailto:${esc(b.email)}" style="color:${C.soft};text-decoration:none;">${esc(b.email)}</a>`, b.phone && esc(b.phone), `<a href="${b.website}" style="color:${C.soft};text-decoration:none;">${esc(b.websiteLabel)}</a>`].filter(Boolean).join(" &nbsp;·&nbsp; ");
+  const app = env().APP_URL.replace(/\/$/, "");
+  const HERO = "eef2f2";
+  const WHITE = "ffffff";
+  const DARK = C.head.slice(1);
+  const cut = (top: string, bottom: string, rise: "l" | "r") =>
+    `<tr><td style="font-size:0;line-height:0;background:#${bottom};" bgcolor="#${bottom}"><img src="${app}/marca/corte/${top}-${bottom}-${rise}.png" width="600" height="40" alt="" style="display:block;width:100%;height:auto;border:0;"></td></tr>`;
+  // Portada: los primeros párrafos y el primer botón.
+  const firstButton = m.blocks.findIndex((x) => x.kind === "button");
+  let heroEnd = 0;
+  while (heroEnd < m.blocks.length && m.blocks[heroEnd].kind === "p" && heroEnd < 3) heroEnd++;
+  if (firstButton === heroEnd) heroEnd++;
+  const hero = m.blocks.slice(0, heroEnd);
+  const rest = m.blocks.slice(heroEnd);
+  const heroHtml = hero
+    .map((x) =>
+      x.kind === "button"
+        ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:6px auto 4px;"><tr><td style="border-radius:999px;background:${C.accent};" bgcolor="${C.accent}"><a href="${esc(x.href)}" target="_blank" style="display:inline-block;padding:15px 34px;font:600 15px/1 ${FONT};color:${C.accentText};text-decoration:none;border-radius:999px;">${esc(x.label)} &rarr;</a></td></tr></table>`
+        : x.kind === "p"
+          ? `<p style="margin:0 0 14px;font:400 15px/1.65 ${FONT};color:${C.ink};text-align:center;">${rich(x.text)}</p>`
+          : "",
+    )
+    .join("\n");
+  const wa = b.phone.replace(/\D/g, "").replace(/^(\d{10})$/, "1$1");
+  const channel = (icon: string, label: string, href: string) =>
+    `<td align="center" valign="top" style="padding:0 10px;"><a href="${esc(href)}" target="_blank" style="text-decoration:none;"><img src="${app}/marca/icono/${icon}.png" width="28" height="28" alt="" style="display:block;margin:0 auto 6px;border:0;"><span style="font:500 12px/1.3 ${FONT};color:${C.headText};">${esc(label)}</span></a></td>`;
+
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
-<title>${esc(m.title)}</title></head>
+<title>${esc(m.title)}</title>
+<style>@media (max-width:620px){.px{padding-left:22px!important;padding-right:22px!important}.h1{font-size:22px!important}.stack td{display:block!important;width:100%!important;text-align:left!important}}</style></head>
 <body style="margin:0;padding:0;background:${C.page};-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(m.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page};"><tr><td align="center" style="padding:28px 12px;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(m.preheader)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background:${C.page};"><tr><td align="center" style="padding:24px 10px 32px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
-<tr><td style="background:${C.head};border-radius:16px 16px 0 0;padding:22px 32px;" bgcolor="${C.head}">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="vertical-align:middle;padding-right:12px;"><img src="${b.logo}" width="36" height="36" alt="" style="display:block;border:0;width:36px;height:36px;"></td>
-<td style="vertical-align:middle;font:600 16px/1.2 ${FONT};color:${C.headText};">${esc(b.name)}</td>
+<tr><td style="padding:0 6px 10px;font:400 11px/1.4 ${FONT};color:#7c8b90;">${esc(m.preheader)}</td></tr>
+
+<tr><td class="px" style="background:${C.head};border-radius:18px 18px 0 0;padding:26px 36px 20px;" bgcolor="${C.head}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle;padding-right:12px;"><img src="${b.logo}" width="40" height="40" alt="" style="display:block;border:0;width:40px;height:40px;"></td>
+<td style="vertical-align:middle;font:700 16px/1.2 ${FONT};color:#ffffff;">${esc(b.name)}<div style="font:400 11px/1.4 ${FONT};color:${C.mint};letter-spacing:.06em;text-transform:uppercase;margin-top:2px;">${esc(m.eyebrow ?? "Notificación")}</div></td>
+</tr></table></td>
+${m.meta ? `<td align="right" style="vertical-align:middle;font:400 12px/1.5 ${FONT};color:${C.headText};">${esc(m.meta[0])}<br><span style="font-weight:600;color:#ffffff;">${esc(m.meta[1])}</span></td>` : ""}
 </tr></table></td></tr>
-<tr><td style="height:3px;line-height:3px;font-size:0;background:${C.mint};" bgcolor="${C.mint}">&nbsp;</td></tr>
-<tr><td style="background:${C.card};padding:36px 32px 12px;" bgcolor="${C.card}">
-${m.eyebrow ? `<div style="margin:0 0 8px;font:600 12px/1.4 ${FONT};color:${C.accent};text-transform:uppercase;letter-spacing:.08em;">${esc(m.eyebrow)}</div>` : ""}
-<h1 style="margin:0 0 20px;font:700 22px/1.3 ${FONT};color:${C.ink};">${esc(m.title)}</h1>
-${m.blocks.map(blockHtml).join("\n")}
-${m.signoff ? `<p style="margin:8px 0 24px;font:400 15px/1.6 ${FONT};color:${C.ink};">${rich(m.signoff)}<br><span style="color:${C.soft};">${esc(b.name)}</span></p>` : ""}
+${cut(DARK, HERO, "l")}
+
+<tr><td class="px" align="center" style="background:#${HERO};padding:10px 40px 8px;" bgcolor="#${HERO}">
+<h1 class="h1" style="margin:0 0 6px;font:700 26px/1.3 ${FONT};color:${C.ink};text-align:center;">${esc(m.title)}</h1>
+${m.illustration ? `<img src="${app}/marca/ilustracion/${m.illustration}.png" width="520" alt="" style="display:block;width:100%;max-width:520px;height:auto;margin:4px auto 10px;border:0;">` : `<div style="height:14px;"></div>`}
+${heroHtml}
 </td></tr>
-<tr><td style="background:${C.card};border-top:1px solid ${C.line};border-radius:0 0 16px 16px;padding:20px 32px 26px;" bgcolor="${C.card}">
-<div style="font:600 13px/1.5 ${FONT};color:${C.ink};">${esc(b.legalName || b.name)}${b.taxId ? `<span style="font-weight:400;color:${C.soft};"> &nbsp;·&nbsp; RNC/Cédula ${esc(b.taxId)}</span>` : ""}</div>
-<div style="margin-top:4px;font:400 12px/1.6 ${FONT};color:${C.soft};">${contact}</div>
+${cut(HERO, WHITE, "r")}
+
+${
+  rest.length || m.signoff
+    ? `<tr><td class="px" style="background:#ffffff;padding:18px 40px 14px;" bgcolor="#ffffff">
+${rest.map(blockHtml).join("\n")}
+${m.signoff ? `<p style="margin:6px 0 18px;font:400 15px/1.6 ${FONT};color:${C.ink};">${rich(m.signoff)}<br><span style="font-weight:600;">${esc(b.name)}</span></p>` : ""}
+</td></tr>`
+    : ""
+}
+${
+  m.steps
+    ? `${cut(WHITE, HERO, "l")}
+<tr><td class="px" style="background:#${HERO};padding:6px 40px 22px;" bgcolor="#${HERO}">
+<h2 style="margin:0 0 14px;font:700 18px/1.3 ${FONT};color:${C.ink};text-align:center;">${esc(m.steps.title)}</h2>
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+${m.steps.items.map((it, n) => `<tr><td valign="top" style="padding:0 12px 12px 0;"><div style="width:26px;height:26px;border-radius:999px;background:${C.accent};color:#ffffff;font:700 13px/26px ${FONT};text-align:center;">${n + 1}</div></td><td valign="top" style="padding:3px 0 12px;font:400 14px/1.55 ${FONT};color:${C.ink};">${rich(it)}</td></tr>`).join("\n")}
+</table></td></tr>
+${cut(HERO, DARK, "r")}`
+    : cut(WHITE, DARK, "r")
+}
+
+<tr><td class="px" align="center" style="background:${C.head};padding:12px 36px 26px;border-radius:0 0 18px 18px;" bgcolor="${C.head}">
+<div style="font:700 17px/1.3 ${FONT};color:#ffffff;margin-bottom:4px;">¿Tienes alguna pregunta?</div>
+<div style="font:400 13px/1.5 ${FONT};color:${C.headText};margin-bottom:16px;">Escríbenos por el medio que prefieras.</div>
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr>
+${b.email ? channel("correo", "Correo", `mailto:${b.email}`) : ""}
+${wa ? channel("whatsapp", "WhatsApp", `https://wa.me/${wa}`) : ""}
+${channel("web", b.websiteLabel, b.website)}
+</tr></table></td></tr>
+
+<tr><td align="center" style="padding:22px 20px 0;">
+<img src="${b.logo}?c=0f2e2f" width="30" height="30" alt="" style="display:block;margin:0 auto 8px;border:0;">
+<div style="font:600 12px/1.5 ${FONT};color:${C.ink};">${esc(b.legalName || b.name)}${b.taxId ? ` &nbsp;·&nbsp; <span style="font-weight:400;color:${C.soft};">RNC/Cédula ${esc(b.taxId)}</span>` : ""}</div>
+<div style="font:400 11px/1.6 ${FONT};color:#7c8b90;">${[b.email, b.phone, b.websiteLabel].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ")}</div>
+<div style="margin-top:10px;font:400 11px/1.5 ${FONT};color:#93a1a5;">Recibes este correo por una gestión con ${esc(b.name)}. Si no lo esperabas, puedes ignorarlo.</div>
 </td></tr>
-<tr><td align="center" style="padding:16px 12px 0;font:400 11px/1.5 ${FONT};color:#8a979b;">Este correo lo envió ${esc(b.name)} desde su plataforma. Si no lo esperabas, puedes ignorarlo.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [m.title, "", ...m.blocks.map(blockText).flatMap((t) => [t, ""]), m.signoff ? `${plain(m.signoff)}\n${b.name}` : b.name, "", [b.legalName, b.taxId && `RNC/Cédula ${b.taxId}`, b.email, b.phone, b.websiteLabel].filter(Boolean).join(" · ")].join("\n");
+  const text = [m.title, "", ...m.blocks.map(blockText).flatMap((t) => [t, ""]), ...(m.steps ? [m.steps.title, ...m.steps.items.map((it, n) => `${n + 1}. ${plain(it)}`), ""] : []), m.signoff ? `${plain(m.signoff)}\n${b.name}` : b.name, "", [b.legalName, b.taxId && `RNC/Cédula ${b.taxId}`, b.email, b.phone, b.websiteLabel].filter(Boolean).join(" · ")].join("\n");
   return { html, text };
 }

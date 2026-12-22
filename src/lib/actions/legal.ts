@@ -114,6 +114,12 @@ export async function sendLegalDocument(payload: z.input<typeof sendInput>): Pro
       const mail = await brandedEmail({
         preheader: `${who} te envió «${doc.title}» para revisarlo y aceptarlo.`,
         eyebrow: "Contrato para aceptar",
+        illustration: "contrato",
+        meta: ["Documento", legalNumber(doc.number)],
+        steps: {
+          title: "Cómo aceptarlo",
+          items: ["Abre el contrato con el botón y léelo con calma.", `Pulsa **«Enviarme el código»**: te llegará un código de 6 dígitos a ${input.signerEmail}.`, "Escribe el código y tu nombre, marca la casilla y pulsa **«Acepto el contrato»**.", "Recibirás tu copia en PDF con la constancia de aceptación."],
+        },
         title: doc.title,
         blocks: [
           { kind: "p", text: `Hola ${input.signerName.split(" ")[0]},` },

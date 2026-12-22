@@ -36,6 +36,10 @@ const entryInput = z.object({
   expenseType: opt(2),
   paymentMethod: opt(2),
   projectId: opt(26),
+  scope: z.enum(["business", "personal"]).default("business"),
+  accountId: opt(26),
+  person: opt(60),
+  receiptFileId: opt(26),
   notes: opt(2000),
 });
 
@@ -44,7 +48,12 @@ export async function saveEntry(_prev: ActionState, form: FormData): Promise<Act
     const { user } = await authorize("billing.manage");
     const input = entryInput.parse(Object.fromEntries(form));
     const id = String(form.get("id") ?? "");
-    const values = { ...input, exchangeRate: input.currency === "USD" ? input.exchangeRate : 1 };
+    // Lo personal no entra en el 606 ni en el ITBIS adelantado: se guarda sin datos fiscales.
+    const values = {
+      ...input,
+      exchangeRate: input.currency === "USD" ? input.exchangeRate : 1,
+      ...(input.scope === "personal" ? { expenseType: null, ncf: input.ncf, projectId: null } : {}),
+    };
     if (id) await db().update(schema.financeEntries).set(values).where(eq(schema.financeEntries.id, id));
     else {
       await db().insert(schema.financeEntries).values({ id: newId(), ...values, createdBy: user.id });
@@ -97,5 +106,48 @@ export async function saveGoal(_prev: ActionState, form: FormData): Promise<Acti
 export async function deleteGoal(form: FormData) {
   await authorize("billing.manage");
   await db().delete(schema.goals).where(eq(schema.goals.id, z.string().parse(form.get("id"))));
+  revalidatePath("/finanzas", "layout");
+}
+
+// ─── Cuentas y tarjetas ──────────────────────────────────────────
+const accountInput = z.object({
+  name: z.string().trim().min(1, "Ponle un nombre").max(80),
+  kind: z.enum(["bank", "credit", "debit", "cash", "wallet"]),
+  institution: opt(80),
+  last4: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v.replace(/\D/g, "").slice(-4) : null))
+    .refine((v) => !v || v.length === 4, "Solo los últimos 4 dígitos"),
+  scope: z.enum(["business", "personal", "shared"]),
+  owner: opt(60),
+  currency: z.enum(["DOP", "USD"]),
+  openingBalance: z.coerce.number().default(0),
+  creditLimit: z.coerce.number().min(0).optional().transform((v) => v || null),
+  closingDay: z.coerce.number().int().min(1).max(31).optional().transform((v) => v || null),
+  dueDay: z.coerce.number().int().min(1).max(31).optional().transform((v) => v || null),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1e293b"),
+});
+
+export async function saveAccount(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("billing.manage");
+    const input = accountInput.parse(Object.fromEntries(form));
+    const id = String(form.get("id") ?? "");
+    if (id) await db().update(schema.financeAccounts).set(input).where(eq(schema.financeAccounts.id, id));
+    else await db().insert(schema.financeAccounts).values({ id: newId(), ...input });
+    await recordActivity({ actorId: user.id, verb: "finance.account", entityType: "finance", summary: `${id ? "Editó" : "Añadió"} la cuenta ${input.name}${input.last4 ? ` ··${input.last4}` : ""}` });
+    revalidatePath("/finanzas", "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function archiveAccount(form: FormData) {
+  await authorize("billing.manage");
+  const id = z.string().parse(form.get("id"));
+  await db().update(schema.financeAccounts).set({ archived: true }).where(eq(schema.financeAccounts.id, id));
   revalidatePath("/finanzas", "layout");
 }

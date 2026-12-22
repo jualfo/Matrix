@@ -100,7 +100,10 @@ export type RunEvent =
   | { type: "error"; message: string };
 
 /** Ejecuta un turno y va emitiendo el texto a medida que llega. */
-export async function* runAi(provider: AiProvider, opts: { prompt: string; system: string; model?: string | null; signal?: AbortSignal }): AsyncGenerator<RunEvent> {
+/** Imagen o PDF que acompaña a la pregunta (solo Claude: va dentro del mensaje, sin dar herramientas a la CLI). */
+export type AiAttachment = { mediaType: string; data: Buffer };
+
+export async function* runAi(provider: AiProvider, opts: { prompt: string; system: string; model?: string | null; signal?: AbortSignal; attachments?: AiAttachment[] }): AsyncGenerator<RunEvent> {
   const u = runUser();
   const home = u?.home ?? process.env.HOME ?? "/root";
   const cwd = path.join(home, "workspace");
@@ -118,6 +121,19 @@ export async function* runAi(provider: AiProvider, opts: { prompt: string; syste
     args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "", "--no-session-persistence", "--system-prompt", opts.system];
     if (model) args.push("--model", model);
     stdin = opts.prompt;
+    if (opts.attachments?.length) {
+      // Mensaje en stream-json con los archivos como bloques de imagen o documento.
+      args.push("--input-format", "stream-json");
+      const blocks = opts.attachments.map((a) =>
+        a.mediaType === "application/pdf"
+          ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: a.data.toString("base64") } }
+          : { type: "image", source: { type: "base64", media_type: a.mediaType, data: a.data.toString("base64") } },
+      );
+      stdin = `${JSON.stringify({ type: "user", message: { role: "user", content: [...blocks, { type: "text", text: opts.prompt }] } })}\n`;
+    }
+  } else if (opts.attachments?.length) {
+    yield { type: "error", message: "Leer imágenes y PDFs necesita Claude conectado en IA 360 › Conexiones." };
+    return;
   } else if (provider === "codex") {
     cmd = path.join(CLI_DIR, "codex");
     args = ["exec", "--json", "--skip-git-repo-check", "--ephemeral", "-s", "read-only"];

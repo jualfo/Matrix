@@ -42,6 +42,8 @@ export const users = mysqlTable(
     passwordHash: varchar("password_hash", { length: 255 }),
     failedLogins: int("failed_logins").notNull().default(0),
     lockedUntil: datetime("locked_until", { mode: "date" }),
+    /** Cuándo terminó (o saltó) el recorrido de bienvenida; null = mostrarlo. */
+    onboardedAt: datetime("onboarded_at", { mode: "date" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -171,6 +173,9 @@ export const projects = mysqlTable(
     repo: varchar("repo", { length: 160 }),
     domain: varchar("domain", { length: 160 }),
     server: varchar("server", { length: 120 }),
+    /** Dónde vive el código en un servidor de Infra (para ver y editar sus archivos por SSH). */
+    serverId: varchar("server_id", { length: 26 }),
+    serverPath: varchar("server_path", { length: 500 }),
     taskCounter: int("task_counter").notNull().default(0),
     createdBy: id("created_by").notNull(),
     createdAt: createdAt(),
@@ -767,12 +772,41 @@ export const financeEntries = mysqlTable(
     expenseType: varchar("expense_type", { length: 2 }),
     paymentMethod: varchar("payment_method", { length: 2 }),
     projectId: varchar("project_id", { length: 26 }),
+    /** Negocio (cuenta en impuestos) o personal/hogar, aunque salga de la misma cuenta. */
+    scope: mysqlEnum("scope", ["business", "personal"]).notNull().default("business"),
+    /** Cuenta o tarjeta de donde salió o a la que entró. */
+    accountId: varchar("account_id", { length: 26 }),
+    /** Quién lo ganó o gastó (p. ej. la pareja), para el presupuesto de la casa. */
+    person: varchar("person", { length: 60 }),
+    /** Factura o recibo escaneado (en Archivos). */
+    receiptFileId: varchar("receipt_file_id", { length: 26 }),
     notes: text("notes"),
     createdBy: id("created_by").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [index("finance_date_idx").on(t.date), index("finance_kind_idx").on(t.kind, t.date)],
+  (t) => [index("finance_date_idx").on(t.date), index("finance_kind_idx").on(t.kind, t.date), index("finance_scope_idx").on(t.scope, t.date)],
 );
+
+/** Cuentas, tarjetas y efectivo (de la casa y del negocio). */
+export const financeAccounts = mysqlTable("finance_accounts", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 80 }).notNull(),
+  kind: mysqlEnum("kind", ["bank", "credit", "debit", "cash", "wallet"]).notNull().default("bank"),
+  institution: varchar("institution", { length: 80 }),
+  last4: varchar("last4", { length: 4 }),
+  /** Quién la usa: negocio, hogar o ambos. */
+  scope: mysqlEnum("scope", ["business", "personal", "shared"]).notNull().default("shared"),
+  owner: varchar("owner", { length: 60 }),
+  currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+  /** Saldo de partida (el actual = partida + movimientos ligados). */
+  openingBalance: money("opening_balance"),
+  creditLimit: decimal("credit_limit", { precision: 14, scale: 2, mode: "number" }),
+  closingDay: int("closing_day"),
+  dueDay: int("due_day"),
+  color: varchar("color", { length: 16 }).notNull().default("#1e293b"),
+  archived: boolean("archived").notNull().default(false),
+  createdAt: createdAt(),
+});
 
 export const goals = mysqlTable("goals", {
   id: id().primaryKey(),

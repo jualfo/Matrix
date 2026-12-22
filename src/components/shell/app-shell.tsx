@@ -4,6 +4,7 @@ import { NowPlayingDock } from "@/components/music/now-playing-dock";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
+import { Suspense } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Notifications } from "./notifications";
 import type { NotificationItem } from "@/components/arc/notification-center/notification-center";
@@ -19,6 +20,7 @@ import { UserMenu } from "./user-menu";
 import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
 import { YtProvider } from "@/components/music/yt-dock";
 import { MobileNav, type MobileIa } from "./mobile-nav";
+import { OnboardingGate } from "./onboarding-gate";
 
 type Props = {
   /** Spotify conectado: estado compartido y mini reproductor. */
@@ -35,10 +37,12 @@ type Props = {
   alerts?: number;
   notifications: NotificationItem[];
   ia?: MobileIa;
+  /** El usuario aún no ha visto la bienvenida. */
+  onboarding?: boolean;
   children: React.ReactNode;
 };
 
-export function AppShell({ music = false, home = false, appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, children }: Props) {
+export function AppShell({ music = false, home = false, appearance, initialExpanded, theme, user, projects, alerts = 0, notifications, servers = [], terminal = false, ia, onboarding = false, children }: Props) {
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
@@ -213,6 +217,9 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
         </div>
       )}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} projects={projects} />
+      <Suspense fallback={null}>
+        <OnboardingGate pending={onboarding} />
+      </Suspense>
     </Tooltip.Provider>
   );
 }

@@ -11,13 +11,40 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Uploader } from "@/components/files/uploader";
 import { timeAgo } from "@/lib/utils";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/auth/permissions";
+import { ServerFiles } from "@/components/projects/server-files";
 
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 const ICONS = { image: FileImage, pdf: FileText, text: FileCode, video: Film, audio: Music } as const;
 
-export default async function ProjectFiles({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ carpeta?: string; ver?: string; nueva?: string }> }) {
+export default async function ProjectFiles({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ carpeta?: string; ver?: string; nueva?: string; origen?: string }> }) {
   const p = await getProjectBySlug((await params).slug);
   const sp = await searchParams;
+  const { user } = await requireUser();
+  const hasServer = !!(p.serverId && p.serverPath) && can(user.role, "infra.manage");
+  const origen = sp.origen === "documentos" || !hasServer ? "documentos" : "servidor";
+  const tabs = (
+    <nav className="flex w-fit gap-1 rounded-lg bg-muted p-1 text-xs" aria-label="Origen de los archivos">
+      {[
+        ["servidor", "Código en el servidor"],
+        ["documentos", "Documentos subidos"],
+      ].map(([k, l]) => (
+        <Link key={k} href={`/proyectos/${p.slug}/archivos?origen=${k}`} aria-current={origen === k ? "page" : undefined} className={`rounded-md px-3 py-1.5 ${origen === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+          {l}
+        </Link>
+      ))}
+    </nav>
+  );
+  if (origen === "servidor") {
+    const [srv] = await db().select({ name: schema.servers.name }).from(schema.servers).where(eq(schema.servers.id, p.serverId!)).limit(1);
+    return (
+      <div className="grid gap-4">
+        {tabs}
+        <ServerFiles projectId={p.id} root={p.serverPath!} serverName={srv?.name ?? "servidor"} />
+      </div>
+    );
+  }
   const folder = (sp.carpeta ?? "").replace(/^\/+|\/+$/g, "");
   const base = `/proyectos/${p.slug}/archivos`;
   const href = (f: string, extra = "") => `${base}?carpeta=${encodeURIComponent(f)}${extra}`;
@@ -39,6 +66,16 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
   const crumbs = folder ? folder.split("/") : [];
   return (
     <div className="grid gap-4">
+      {hasServer && tabs}
+      {!hasServer && can(user.role, "infra.manage") && (
+        <p className="text-xs text-muted-foreground">
+          ¿El código vive en un servidor? Ponle la ruta en{" "}
+          <Link href={`/proyectos/${p.slug}/ajustes`} className="underline">
+            Ajustes del proyecto
+          </Link>{" "}
+          para verlo y editarlo aquí.
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-1 text-sm">
         <Link href={base} className="hover:underline">
           Archivos

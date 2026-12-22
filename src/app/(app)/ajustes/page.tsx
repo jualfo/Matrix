@@ -7,6 +7,9 @@ import { readPanel } from "@/lib/actions/panel";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { toFlat, TIMEZONE_IDS } from "@/lib/settings-center";
 import { PageHeader } from "@/components/ui/page-header";
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SettingsCenter } from "@/components/settings/settings-center";
 import { securityControls } from "@/components/settings/security-controls";
 import { NotificationRouting } from "@/components/settings/notification-routing";
@@ -62,7 +65,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   });
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">
-      <PageHeader title="Ajustes" description="Busca cualquier ajuste con ⌘K o /. Los cambios se guardan juntos." />
+      <PageHeader
+        title="Ajustes"
+        description="Busca cualquier ajuste con ⌘K o /. Los cambios se guardan juntos."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/ajustes?bienvenida=1">
+              <Sparkles /> Repetir la bienvenida
+            </Link>
+          </Button>
+        }
+      />
       <SettingsCenter
         values={values}
         billing={billingAllowed}

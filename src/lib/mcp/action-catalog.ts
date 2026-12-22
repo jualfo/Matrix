@@ -1367,6 +1367,90 @@ export const ACTION_CATALOG: CatalogEntry[] = [
   "doc": ""
  },
  {
+  "id": "legal.saveLegalDocument",
+  "mod": "legal",
+  "fn": "saveLegalDocument",
+  "kind": "args",
+  "params": [
+   "payload"
+  ],
+  "types": [
+   "LegalDocPayload"
+  ],
+  "read": false,
+  "doc": "Guarda un borrador: el texto se arma con la plantilla, el cliente, el proyecto y el cuestionario."
+ },
+ {
+  "id": "legal.sendLegalDocument",
+  "mod": "legal",
+  "fn": "sendLegalDocument",
+  "kind": "args",
+  "params": [
+   "payload"
+  ],
+  "types": [
+   "z.input<typeof sendInput>"
+  ],
+  "read": false,
+  "doc": "Congela el contrato: arma el PDF, guarda su huella y crea un enlace único con vencimiento. Con sendEmail, se lo manda al cliente desde tu correo; el enlace también sirve para WhatsApp.\n"
+ },
+ {
+  "id": "legal.voidLegalDocument",
+  "mod": "legal",
+  "fn": "voidLegalDocument",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Anula un documento (no se borra: queda con su bitácora)."
+ },
+ {
+  "id": "legal.deleteLegalDraft",
+  "mod": "legal",
+  "fn": "deleteLegalDraft",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Borra un borrador que nunca se envió."
+ },
+ {
+  "id": "legal.saveLegalTemplate",
+  "mod": "legal",
+  "fn": "saveLegalTemplate",
+  "kind": "args",
+  "params": [
+   "payload"
+  ],
+  "types": [
+   "z.input<typeof templateInput>"
+  ],
+  "read": false,
+  "doc": "Guarda una plantilla: el texto con {{campos}} y el cuestionario en JSON."
+ },
+ {
+  "id": "legal.duplicateLegalTemplate",
+  "mod": "legal",
+  "fn": "duplicateLegalTemplate",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Copia una plantilla para adaptarla sin tocar la original."
+ },
+ {
   "id": "mail.updateMailAccount",
   "mod": "mail",
   "fn": "updateMailAccount",

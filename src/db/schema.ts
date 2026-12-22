@@ -1019,3 +1019,111 @@ export const marketAlerts = mysqlTable("market_alerts", {
   createdAt: createdAt(),
 });
 export type MarketHolding = typeof marketHoldings.$inferSelect;
+
+/* ─── Legal: plantillas, documentos y firma electrónica simple ─────────────── */
+
+/** Pregunta del cuestionario de una plantilla. `source` la llena sola desde el cliente, el proyecto o Matrix. */
+export type LegalField = {
+  key: string;
+  label: string;
+  type: "text" | "textarea" | "number" | "money" | "date" | "select" | "email";
+  step: string;
+  required?: boolean;
+  help?: string;
+  options?: string[];
+  default?: string;
+  source?: string;
+};
+
+export const legalTemplates = mysqlTable("legal_templates", {
+  id: id().primaryKey(),
+  name: varchar("name", { length: 150 }).notNull(),
+  description: varchar("description", { length: 500 }),
+  /** Texto del contrato en Markdown con {{campos}}. */
+  body: text("body").notNull(),
+  fields: json("fields").$type<LegalField[]>().notNull(),
+  demo: boolean("demo").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  createdBy: id("created_by"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const legalDocuments = mysqlTable(
+  "legal_documents",
+  {
+    id: id().primaryKey(),
+    number: int("number").notNull(),
+    templateId: id("template_id"),
+    projectId: id("project_id"),
+    clientId: id("client_id"),
+    title: varchar("title", { length: 200 }).notNull(),
+    data: json("data").$type<Record<string, string>>().notNull(),
+    /** Texto final (Markdown) ya con los datos. Se congela al enviarlo a firmar. */
+    body: text("body").notNull(),
+    status: mysqlEnum("status", ["draft", "sent", "signed", "void"]).notNull().default("draft"),
+    signerName: varchar("signer_name", { length: 150 }),
+    signerEmail: varchar("signer_email", { length: 255 }),
+    signerPhone: varchar("signer_phone", { length: 40 }),
+    /** PDF enviado a firmar y su SHA-256: lo que el cliente ve es exactamente esto. */
+    pdfKey: varchar("pdf_key", { length: 255 }),
+    pdfHash: varchar("pdf_hash", { length: 64 }),
+    /** PDF final: el contrato aceptado más la hoja de evidencia de la aceptación, con su SHA-256. */
+    signedPdfKey: varchar("signed_pdf_key", { length: 255 }),
+    signedPdfHash: varchar("signed_pdf_hash", { length: 64 }),
+    /** El PDF final lleva la firma digital de EL PROVEEDOR (su certificado .p12); EL CLIENTE acepta con código. */
+    sealed: boolean("sealed").notNull().default(false),
+    sentAt: datetime("sent_at", { mode: "date" }),
+    expiresAt: datetime("expires_at", { mode: "date" }),
+    signedAt: datetime("signed_at", { mode: "date" }),
+    voidedAt: datetime("voided_at", { mode: "date" }),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("legal_documents_number").on(t.number), index("legal_documents_project").on(t.projectId), index("legal_documents_client").on(t.clientId)],
+);
+
+/** Un enlace de firma: token y código de un solo uso guardados solo como hash. */
+export const legalSignatures = mysqlTable(
+  "legal_signatures",
+  {
+    id: id().primaryKey(),
+    documentId: id("document_id").notNull(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    email: varchar("email", { length: 255 }).notNull(),
+    otpHash: varchar("otp_hash", { length: 64 }),
+    otpExpiresAt: datetime("otp_expires_at", { mode: "date" }),
+    otpAttempts: int("otp_attempts").notNull().default(0),
+    otpSends: int("otp_sends").notNull().default(0),
+    verifiedAt: datetime("verified_at", { mode: "date" }),
+    signedAt: datetime("signed_at", { mode: "date" }),
+    signedName: varchar("signed_name", { length: 150 }),
+    ip: varchar("ip", { length: 64 }),
+    userAgent: varchar("user_agent", { length: 400 }),
+    acceptedText: text("accepted_text"),
+    documentHash: varchar("document_hash", { length: 64 }),
+    expiresAt: datetime("expires_at", { mode: "date" }).notNull(),
+    revokedAt: datetime("revoked_at", { mode: "date" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("legal_signatures_token").on(t.tokenHash), index("legal_signatures_document").on(t.documentId)],
+);
+
+/** Bitácora de evidencia de cada documento (no se edita ni se borra). */
+export const legalEvents = mysqlTable(
+  "legal_events",
+  {
+    id: id().primaryKey(),
+    documentId: id("document_id").notNull(),
+    kind: varchar("kind", { length: 40 }).notNull(),
+    detail: varchar("detail", { length: 500 }),
+    ip: varchar("ip", { length: 64 }),
+    userAgent: varchar("user_agent", { length: 400 }),
+    at: datetime("at", { mode: "date", fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => [index("legal_events_document").on(t.documentId, t.at)],
+);
+export type LegalTemplate = typeof legalTemplates.$inferSelect;
+export type LegalDocument = typeof legalDocuments.$inferSelect;
+export type LegalSignature = typeof legalSignatures.$inferSelect;

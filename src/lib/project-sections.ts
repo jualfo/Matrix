@@ -3,6 +3,7 @@ export const PROJECT_SECTIONS = [
   { id: "", label: "Resumen", ready: true },
   { id: "tareas", label: "Tareas", ready: true },
   { id: "facturacion", label: "Facturación", ready: true },
+  { id: "legal", label: "Legal", ready: true },
   { id: "github", label: "GitHub", ready: true },
   { id: "archivos", label: "Archivos", ready: true },
   { id: "correos", label: "Correos", ready: true },

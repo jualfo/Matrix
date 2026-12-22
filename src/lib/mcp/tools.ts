@@ -816,7 +816,7 @@ export const TOOLS = [
     name: "records_list",
     title: "Leer registros",
     description:
-      "Lee filas de cualquier tabla de Matrix para encontrar ids y datos: projects, tasks, milestones, clients, invoices, invoiceLines, payments, ecfSequences, financeEntries, financeAccounts, financeTransfers, goals, events, servers, domains, monitors, monitorChecks, alerts, bookingTypes, bookings, files, marketWatchlist, marketHoldings, marketAlerts, activityLog, aiConversations, aiPrompts, webhooks, webhookDeliveries, hookBins, apiLibrary, envVariables, projectMembers, invitations, mailAccounts, terminalCommands, users. Los secretos (contraseñas, tokens, valores de variables, certificados) salen ocultos.",
+      "Lee filas de cualquier tabla de Matrix para encontrar ids y datos: projects, tasks, milestones, clients, invoices, invoiceLines, payments, ecfSequences, financeEntries, financeAccounts, financeTransfers, goals, events, servers, domains, monitors, monitorChecks, alerts, bookingTypes, bookings, files, marketWatchlist, marketHoldings, marketAlerts, activityLog, aiConversations, aiPrompts, webhooks, webhookDeliveries, hookBins, apiLibrary, envVariables, projectMembers, invitations, mailAccounts, terminalCommands, users, legalTemplates, legalDocuments, legalEvents. Los secretos (contraseñas, tokens, valores de variables, certificados) salen ocultos.",
     input: z.object({
       table: z.enum(RECORD_TABLES),
       where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional().describe("igualdades por columna, p. ej. { status: 'sent' }"),

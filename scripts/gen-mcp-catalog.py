@@ -2,7 +2,7 @@
 # Recorre src/lib/actions y escribe src/lib/mcp/action-catalog.ts para el puente MCP («action_run»).
 # Uso: python3 scripts/gen-mcp-catalog.py  (desde la raíz del repo)
 import re,json,glob,os
-EXCLUDE={"cards","vault","two-factor","password-auth","onboarding","result","mail-draft","activity"}
+EXCLUDE={"legal-accept","cards","vault","two-factor","password-auth","onboarding","result","mail-draft","activity"}
 EXCL_FN={"changePassword","revokeSessionById","createApiKey","createApiKeyFromBlock","uploadCertificate","saveCardData","connectGodaddy","connectHa","connectTwelve","addImapAccount","saveProjectFtp","saveLibraryEntry","openTerminal","signOutOtherSessions","finishOnboarding","syncDraft","quickAsk","setTheme","saveSettingsCenter","scanReceipt","createProjectWizard"}
 READ={"fxRateFor","readBudget","loadCalendarRange","fsList","fsRead","readPanel","haTemplate","haLoadConfig","domainCertificate","verifyDomainRecords","testDgii","checkEcf","haCheckConfig","planPreview","breakdownTask","aiReleaseNotes"}
 out=[]

@@ -44,13 +44,16 @@ const TABLES = {
   mailAccounts: schema.mailAccounts,
   terminalCommands: schema.terminalCommands,
   users: schema.users,
+  legalTemplates: schema.legalTemplates,
+  legalDocuments: schema.legalDocuments,
+  legalEvents: schema.legalEvents,
 } as const satisfies Record<string, MySqlTable>;
 
 export const RECORD_TABLES = Object.keys(TABLES) as [keyof typeof TABLES, ...(keyof typeof TABLES)[]];
 
 /** Columnas que nunca salen: secretos, hashes, certificados, valores de variables. */
 export const SECRET_COLUMN = /secret|hash|token|password|sealed|cipher|totp|credential|private|cert|encrypted|fingerprint|backup/i;
-const hidden = (table: string, col: string) => SECRET_COLUMN.test(col) || (table === "envVariables" && col === "value") || (table === "invitations" && col === "token");
+const hidden = (table: string, col: string) => (SECRET_COLUMN.test(col) && !(table === "legalDocuments" && /^(pdfHash|signedPdfHash)$/.test(col))) || (table === "envVariables" && col === "value") || (table === "invitations" && col === "token");
 
 export async function readRecords(
   a: { table: keyof typeof TABLES; where?: Record<string, string | number | boolean | null>; search?: string; limit: number },

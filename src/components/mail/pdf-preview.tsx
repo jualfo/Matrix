@@ -44,11 +44,11 @@ export function PdfPreview({ href }: { href: string }) {
   if (failed) return <p role="alert" className="p-3 text-xs">No se pudo mostrar el PDF. Puedes descargarlo arriba.</p>;
   if (!doc) return <p role="status" className="p-3 text-xs">Abriendo PDF…</p>;
   return <div className="p-2">
-    <div className="flex items-center justify-center gap-3 text-xs">
+    {doc.numPages > 1 && <div className="flex items-center justify-center gap-3 text-xs">
       <Button variant="ghost" size="icon" aria-label="Página anterior" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
       <span aria-live="polite">{page} / {doc.numPages}</span>
       <Button variant="ghost" size="icon" aria-label="Página siguiente" disabled={page === doc.numPages} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
-    </div>
+    </div>}
     <canvas ref={canvas} className="mx-auto h-auto max-w-full rounded-md" aria-label={`Página ${page}`} />
   </div>;
 }

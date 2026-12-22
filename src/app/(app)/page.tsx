@@ -46,7 +46,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section aria-label={`Dinero de ${monthName}`} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Metric
-          label={`Ingresos de ${monthName}`}
+          label="Ingresos del mes"
           icon={TrendingUp}
           value={data.month.income}
           delta={data.month.incomeDelta}
@@ -55,7 +55,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           href="/finanzas/movimientos?tipo=income"
         />
         <Metric
-          label={`Egresos de ${monthName}`}
+          label="Egresos del mes"
           icon={TrendingDown}
           value={data.month.expense}
           delta={data.month.expenseDelta}
@@ -72,7 +72,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           href="/finanzas/reporte"
         />
         <Metric
-          label="Disponible en cuentas"
+          label="Disponible"
           icon={Landmark}
           value={data.cash.available}
           note={
@@ -132,7 +132,7 @@ function Metric({
           </span>
         )}
       </div>
-      <p className="truncate text-[11px] text-muted-foreground">{note}</p>
+      <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">{note}</p>
     </Link>
   );
 }

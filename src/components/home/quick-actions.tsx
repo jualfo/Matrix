@@ -12,33 +12,33 @@ import type { ActionState } from "@/lib/actions/result";
 type EntryOpts = Omit<React.ComponentProps<typeof EntryForm>, "kind" | "scope">;
 
 const tile =
-  "group flex min-h-[64px] min-w-0 items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left transition hover:border-brand/40 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-brand";
+  "group flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3 text-center transition hover:border-brand/40 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-brand sm:flex-row sm:justify-start sm:gap-3 sm:px-4 sm:text-left";
 const iconBox = "grid size-9 shrink-0 place-items-center rounded-xl bg-brand/12 text-brand transition group-hover:bg-brand group-hover:text-black";
 
 /** Acciones de un toque: registrar un gasto, escanear un recibo y crear una tarea, sin salir del Inicio. */
 export function QuickActions({ entry, projects, scope }: { entry: EntryOpts; projects: { id: string; name: string }[]; scope: "business" | "personal" }) {
   const [open, setOpen] = useState<"expense" | "task" | null>(null);
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <div className="grid grid-cols-3 gap-2">
       <button type="button" className={tile} onClick={() => setOpen("expense")}>
         <span className={iconBox}><Receipt className="size-[18px]" /></span>
         <span className="min-w-0">
-          <span className="block text-[13px] font-medium">Registrar gasto</span>
-          <span className="block truncate text-[11px] text-muted-foreground">Monto, categoría y cuenta</span>
+          <span className="block text-[12px] font-medium leading-tight sm:text-[13px]">Registrar gasto</span>
+          <span className="hidden truncate text-[11px] text-muted-foreground sm:block">Monto, categoría y cuenta</span>
         </span>
       </button>
       <Link href="/finanzas/escanear" className={tile}>
         <span className={iconBox}><ScanLine className="size-[18px]" /></span>
         <span className="min-w-0">
-          <span className="block text-[13px] font-medium">Escanear recibo</span>
-          <span className="block truncate text-[11px] text-muted-foreground">Foto o PDF; Matrix lo lee</span>
+          <span className="block text-[12px] font-medium leading-tight sm:text-[13px]">Escanear recibo</span>
+          <span className="hidden truncate text-[11px] text-muted-foreground sm:block">Foto o PDF; Matrix lo lee</span>
         </span>
       </Link>
       <button type="button" className={tile} onClick={() => setOpen("task")} disabled={!projects.length} title={projects.length ? undefined : "Crea un proyecto primero"}>
         <span className={iconBox}><ListPlus className="size-[18px]" /></span>
         <span className="min-w-0">
-          <span className="block text-[13px] font-medium">Nueva tarea</span>
-          <span className="block truncate text-[11px] text-muted-foreground">En cualquier proyecto activo</span>
+          <span className="block text-[12px] font-medium leading-tight sm:text-[13px]">Nueva tarea</span>
+          <span className="hidden truncate text-[11px] text-muted-foreground sm:block">En cualquier proyecto activo</span>
         </span>
       </button>
 

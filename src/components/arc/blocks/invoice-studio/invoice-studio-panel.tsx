@@ -185,7 +185,7 @@ export function SendDialog({ invoice, client, studioName, onClose, onSend }: Sen
       animate={{ opacity: 1, y: 0, scale: 1, transition: reduce ? instant : { ...motionTokens.spring.smooth, opacity: { duration: motionTokens.duration.fast, ease: easeEnter } } }}
       exit={{ opacity: 0, y: reduce ? 0 : 4, scale: reduce ? 1 : .99, transition: reduce ? instant : { duration: motionTokens.duration.exit, ease: easeExit } }}>
       <div className={styles.dialogHead}>
-        <h3 id={`${id}-title`}>Send {invoice.number}</h3>
+        <h3 id={`${id}-title`}>Enviar {invoice.number}</h3>
         <ScreenShellButton variant="ghost" icon={X} iconOnly aria-label="Cerrar" onClick={onClose} disabled={phase === "sending"} />
       </div>
       <div className={cx(styles.dialogBody, styles.arcField)}>

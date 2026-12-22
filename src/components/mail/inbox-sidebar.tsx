@@ -53,7 +53,7 @@ export function InboxSidebar({ folders, sections }: { folders: SidebarItem[]; se
   );
 
   return (
-    <div className="hidden h-full shrink-0 md:block">
+    <div className="hidden h-full shrink-0 lg:block">
     <motion.div className={styles.sidebar} style={vars}>
       <div className={styles.composeSlot}>
         <Button type="button" className={styles.compose} size="sm" onClick={() => router.push("/correo/redactar")}>

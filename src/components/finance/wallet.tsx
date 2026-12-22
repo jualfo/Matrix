@@ -7,7 +7,7 @@ type Card = Omit<WalletStackCard, "variant" | "network"> & { kind: "bank" | "cre
 export function Wallet({ cards }: { cards: Card[]; holder: string }) {
   const groups = (["DOP", "USD"] as const).map((c) => [c, cards.filter((x) => x.currency === c)] as const).filter(([, l]) => l.length);
   return (
-    <div className="grid justify-items-center gap-6 md:grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] md:justify-items-start">
+    <div className="grid justify-items-center gap-6 md:justify-items-start 2xl:grid-cols-2">
       {groups.map(([cur, list]) => (
         <WalletStack
           key={cur}

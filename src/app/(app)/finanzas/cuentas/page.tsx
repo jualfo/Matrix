@@ -53,6 +53,7 @@ export default async function AccountsPage() {
       <PageHeader title="Cuentas y tarjetas" description="Las cuentas, tarjetas y efectivo de la casa y del negocio. El saldo es el de partida más los movimientos que registras con esa cuenta." />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid min-w-0 content-start gap-4">
+          <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
           {accounts.length > 0 ? (
             <Wallet
               holder={user.name}
@@ -82,6 +83,7 @@ export default async function AccountsPage() {
               <AccountsMover accounts={accounts.map((a) => ({ id: a.id, name: a.name, kind: a.kind, currency: a.currency, balance: a.balance, last4: a.last4 }))} entries={moves} />
             </div>
           )}
+          </div>
           {accounts.length > 0 && (
             <Card>
               <CardContent className="divide-y divide-border p-0">

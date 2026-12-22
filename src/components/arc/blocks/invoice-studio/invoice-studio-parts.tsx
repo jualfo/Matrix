@@ -95,7 +95,7 @@ export function PaymentMark({ method, size = 16 }: { method: PaymentMethod; size
 }
 
 export const methodNames: Record<PaymentMethod, string> = { card: "Card through Stripe", applePay: "Apple Pay", googlePay: "Google Pay", bank: "Bank transfer" };
-export const methodDetails: Record<PaymentMethod, string> = { card: "2.9% + 30¢ per payment", applePay: "Through Stripe, no extra fee", googlePay: "Through Stripe, no extra fee", bank: "ACH, no fee" };
+export const methodDetails: Record<PaymentMethod, string> = { card: "Comisión del procesador", applePay: "Por el procesador de pagos", googlePay: "Por el procesador de pagos", bank: "Transferencia, sin comisión" };
 
 /** A visually hidden polite live region. */
 export function LiveText({ children }: { children: ReactNode }) {

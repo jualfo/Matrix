@@ -68,7 +68,7 @@ export function MailShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <MailSearch composing={composing} key={JSON.stringify([cuenta,q,filters])} cuenta={cuenta} q={q} filters={filters} />
         {/* Móvil: carpetas en una tira deslizable */}
-        <nav className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] md:hidden" aria-label="Carpetas">
+        <nav className="flex gap-1.5 overflow-x-auto px-3 pt-3 [scrollbar-width:none] lg:hidden" aria-label="Carpetas">
           {(["inbox", "starred", "important", "sent", "drafts", "all", "spam", "trash"] as MailFolder[]).map((f) => {
             const meta = FOLDER_META[f];
             const n = count(f);

@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent a
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { Add01Icon, Cancel01Icon, ViewOffIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { Icon as Glyph } from "../../lib/icons";
-import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Inbox, Keyboard, Layers, LogOut, Plus, UserPlus, Users } from "./month-calendar-icons";
+import { CalendarClock, CalendarDays, ChevronLeft, ChevronRight, Inbox, Keyboard, Layers, Plus, UserPlus, Users } from "./month-calendar-icons";
 import { useArcV2 } from "./month-calendar-parts";
 import { ScreenShell, ScreenShellMark, useScreenShell } from "../../screen-shell/screen-shell";
 import type { ScreenShellContextValue, ScreenShellSection } from "../../screen-shell/screen-shell";
@@ -64,7 +64,7 @@ const daySpring = { type: "spring", stiffness: 1024, damping: 64, mass: 1 } as c
 const sheet = { duration: 0.16, ease: "easeOut" } as const;
 const easeEnter = [...motionTokens.ease.enter] as [number, number, number, number];
 const DEFAULT_TEAM = ["marcus-johnson", "jasmine-brooks", "olivia-bennett", "chloe-nguyen", "daniel-kim"];
-const WORKSPACE = "Copperline";
+const WORKSPACE = "Matrix";
 
 /** Lets the screen reach the shell's panel and size from outside the shell's tree. */
 function ShellBridge({ onShell }: { onShell: (shell: ScreenShellContextValue) => void }) {
@@ -113,8 +113,8 @@ export function MonthCalendar({
   const [weekStart, setWeekStart] = useState<0 | 1>(weekStartsOn);
   const [weekends, setWeekends] = useState(showWeekendsProp);
   const [team, setTeam] = useState(() => DEFAULT_TEAM.filter(id => people.some(person => person.id === id)));
-  const [workspaceId, setWorkspaceId] = useState("copperline");
-  const [signedOut, setSignedOut] = useState(false);
+  const workspaceId: string = "matrix";
+  const signedOut = false;
   const [shortcuts, setShortcuts] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [lanes, setLanes] = useState(4);
@@ -459,7 +459,7 @@ export function MonthCalendar({
             {selected === day && <motion.span aria-hidden="true" className={styles.selection}
               layoutId={reduced ? undefined : uid + "-month-" + month} transition={reduced ? instant : daySpring} />}
             <button type="button" className={styles.dayNumber} data-day-button={day} data-today={day === today || undefined} tabIndex={day === focusDate ? 0 : -1}
-              aria-label={`${kit.date(day, "long")}${day === today ? ", today" : ""}, ${count ? `${count} ${count === 1 ? "event" : "events"}` : "no events"}`}
+              aria-label={`${kit.date(day, "long")}${day === today ? ", hoy" : ""}, ${count ? `${count} ${count === 1 ? "evento" : "eventos"}` : "sin eventos"}`}
               onKeyDown={event => onDayKey(event, day)} onFocus={() => setFocusDate(day)} onClick={event => { if (event.detail === 0 || dots) selectDay(day, !dots); }}>{+day.slice(8)}</button>
             {v2 && !dots && <button type="button" className={styles.cellAdd} data-add="" tabIndex={-1} aria-label={`Nuevo evento el ${kit.date(day, "long")}`} onClick={() => { setFocusDate(day); openCreate(day); }}><Plus /></button>}
             {/* On phones a day carries a small load meter: one tick per event, up to four. Colour stays on the list below. */}
@@ -559,7 +559,7 @@ export function MonthCalendar({
   const meta = notice ? undefined
     : view === "upcoming" ? "Próximas cuatro semanas"
     : view === "invites" ? (invites.length ? `${invites.length} waiting for a reply` : "Al día")
-    : needle ? `${monthMatches} of ${inMonth.length} match` : `${inMonth.length} events`;
+    : needle ? `${monthMatches} de ${inMonth.length} coinciden` : `${inMonth.length} ${inMonth.length === 1 ? "evento" : "eventos"}`;
 
   const panelContent = <div className={styles.paneStack}>
     <AnimatePresence initial={false}>
@@ -579,9 +579,9 @@ export function MonthCalendar({
   return <MotionConfig reducedMotion="user">
     <div ref={rootRef} className={cx(styles.root, className)} onKeyDown={onRootKey} data-dragging={drag?.kind === "move" && drag.active || undefined}>
       <ScreenShell
-        aria-label={`${WORKSPACE} calendar`}
+        aria-label={`Calendario de ${WORKSPACE}`}
         account={{ name: kit.person(userId).name, detail: kit.person(userId).email, avatar: kit.person(userId).avatar ?? v2Avatar(userId),
-          menu: [{ id: "signout", label: "Salir", icon: LogOut, onSelect: () => { setSignedOut(true); setPane({ mode: "day" }); } }] }}
+ }}
         workspace={{
           name: harbor ? "Copperline Labs" : WORKSPACE, detail: "Calendario",
           mark: <ScreenShellMark name={WORKSPACE} variant="pocket" size={24} />,
@@ -589,7 +589,6 @@ export function MonthCalendar({
             { id: "monday", label: "Empezar en lunes", icon: CalendarClock, checked: weekStart === 1, onSelect: () => setWeekStart(value => value === 1 ? 0 : 1) },
             { id: "weekends", label: "Mostrar fines de semana", icon: CalendarDays, checked: weekends, onSelect: () => setWeekends(value => !value) },
             { id: "shortcuts", label: "Atajos de teclado", icon: Keyboard, shortcut: "?", separatorBefore: true, onSelect: () => setShortcuts(true) },
-            { id: "switch", icon: Layers, label: harbor ? WORKSPACE : "Copperline Labs", onSelect: () => { setWorkspaceId(harbor ? "copperline" : "harbor"); setPane({ mode: "day" }); } },
           ],
         }}
         search={false}
@@ -698,7 +697,7 @@ function CalendarList({ kit, hidden, counts, solo, onToggle, onSolo }: {
       const Icon = kit.iconOf(calendar.id);
       const count = counts.get(calendar.id) ?? 0;
       return <li key={calendar.id} className={styles.calRow} data-off={!on || undefined}>
-        <button type="button" className={styles.calToggle} aria-pressed={on} aria-label={`${calendar.name}, ${count} ${count === 1 ? "event" : "events"} this month`} style={{ "--event": calendar.color } as CSSProperties} onClick={() => onToggle(calendar.id)}>
+        <button type="button" className={styles.calToggle} aria-pressed={on} aria-label={`${calendar.name}, ${count} ${count === 1 ? "evento" : "eventos"} este mes`} style={{ "--event": calendar.color } as CSSProperties} onClick={() => onToggle(calendar.id)}>
           <Icon size={16} className={styles.calIcon} aria-hidden="true" />
           <span className={styles.calName}>{calendar.name}</span>
           <span className={styles.calCount} aria-hidden="true">{on ? count : <Glyph icon={ViewOffIcon} />}</span>

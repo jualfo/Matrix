@@ -361,7 +361,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       activeId={view}
       onNavigate={navigate}
       header={{
-        breadcrumbs: pane === "doc" ? [{ id: "invoices", label: "Invoices", onSelect: () => setPane("list") }] : [],
+        breadcrumbs: pane === "doc" ? [{ id: "invoices", label: "Facturas", onSelect: () => setPane("list") }] : [],
         title: pane === "doc" ? selectedClient.name : viewLabel,
         meta: <span className={styles.headerMeta}>{ordered.length} {ordered.length === 1 ? "invoice" : "invoices"}</span>,
         actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} />,
@@ -697,7 +697,7 @@ function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRe
         </AnimatePresence>
       </ScreenShellButton>}
       {state === "draft" && <ScreenShellButton variant="primary" icon={Send} className={styles.primaryAction} onClick={event => onSend(event.currentTarget)}><span>Enviar<span className={styles.longAction}> invoice</span></span></ScreenShellButton>}
-      {(state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Cobrar<span className={styles.longAction}> payment</span></span></ScreenShellButton>}
+      {(state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Cobrar<span className={styles.longAction}> factura</span></span></ScreenShellButton>}
     </div>
   </div>;
 }

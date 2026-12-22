@@ -9,8 +9,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function WebhookPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   await requireUser();
   const id = (await params).id;
   const [h] = await db().select().from(schema.webhooks).where(eq(schema.webhooks.id, id)).limit(1);

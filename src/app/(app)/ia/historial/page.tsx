@@ -7,7 +7,7 @@ import { IaShell } from "@/components/ai/ia-shell";
 import { HistoryImporter } from "@/components/ai/importer";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, likeText } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Historial de IA" };
@@ -26,8 +26,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   if (q)
     conds.push(
       or(
-        like(schema.aiConversations.title, `%${q}%`),
-        sql`EXISTS (SELECT 1 FROM ai_messages m WHERE m.conversation_id = ${schema.aiConversations.id} AND m.content LIKE ${`%${q}%`})`,
+        like(schema.aiConversations.title, `%${likeText(q)}%`),
+        sql`EXISTS (SELECT 1 FROM ai_messages m WHERE m.conversation_id = ${schema.aiConversations.id} AND m.content LIKE ${`%${likeText(q)}%`})`,
       )!,
     );
   const [rows, counts] = await Promise.all([

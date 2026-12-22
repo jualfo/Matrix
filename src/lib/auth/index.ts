@@ -39,6 +39,15 @@ export async function authorize(permission?: Permission): Promise<SessionWithUse
   return s;
 }
 
+/**
+ * Para páginas con permiso: como requireUser, y devuelve null si el rol no alcanza (la página pinta «sin acceso»).
+ * Hay que llamarla en la página misma: el permiso del layout no impide que la página corra ni que sus datos viajen.
+ */
+export async function requirePermission(permission: Permission): Promise<SessionWithUser | null> {
+  const s = await requireUser();
+  return can(s.user.role, permission) ? s : null;
+}
+
 /** Acciones sensibles: además exige un 2FA de los últimos 15 minutos. */
 export async function authorizeStepUp(permission?: Permission): Promise<SessionWithUser> {
   const s = await authorize(permission);

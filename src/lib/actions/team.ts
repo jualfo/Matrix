@@ -133,6 +133,14 @@ export async function revokeInvitation(form: FormData) {
   revalidatePath("/equipo", "layout");
 }
 
+/** Revoca las llaves de API activas de un usuario. Devuelve cuántas. */
+async function revokeKeysOf(userId: string) {
+  const d = db();
+  const live = await d.select({ id: schema.apiKeys.id }).from(schema.apiKeys).where(and(eq(schema.apiKeys.userId, userId), isNull(schema.apiKeys.revokedAt)));
+  if (live.length) await d.update(schema.apiKeys).set({ revokedAt: new Date() }).where(inArray(schema.apiKeys.id, live.map((k) => k.id)));
+  return live.length;
+}
+
 export async function changeRole(form: FormData) {
   const { user } = await authorize("users.manage");
   const { id, role } = z.object({ id: z.string(), role: assignable }).parse(Object.fromEntries(form));
@@ -141,11 +149,13 @@ export async function changeRole(form: FormData) {
   const [target] = await d.select().from(schema.users).where(and(eq(schema.users.id, id), ne(schema.users.role, "owner"))).limit(1);
   if (!target) return;
   await d.update(schema.users).set({ role }).where(eq(schema.users.id, id));
-  await recordActivity({ actorId: user.id, verb: "team.role", entityType: "security", summary: `Cambió el rol de ${target.email} a ${role}` });
+  // Las llaves de API son solo para Owner y Admin: con otro rol dejan de servir.
+  const revoked = role === "admin" ? 0 : await revokeKeysOf(id);
+  await recordActivity({ actorId: user.id, verb: "team.role", entityType: "security", summary: `Cambió el rol de ${target.email} a ${role}${revoked ? ` y revocó ${revoked} llave${revoked === 1 ? "" : "s"} de API` : ""}` });
   revalidatePath("/equipo");
 }
 
-/** Quita el acceso: borra sesiones, cuentas vinculadas e invitación. Su historial se conserva. */
+/** Quita el acceso: borra sesiones, revoca sus llaves de API y borra cuentas vinculadas e invitación. Su historial se conserva. */
 export async function removeMember(form: FormData) {
   const { user } = await authorize("users.manage");
   const id = z.string().parse(form.get("id"));
@@ -154,6 +164,7 @@ export async function removeMember(form: FormData) {
   const [target] = await d.select().from(schema.users).where(and(eq(schema.users.id, id), ne(schema.users.role, "owner"))).limit(1);
   if (!target) return;
   await d.delete(schema.sessions).where(eq(schema.sessions.userId, id));
+  await revokeKeysOf(id);
   await d.delete(schema.oauthAccounts).where(eq(schema.oauthAccounts.userId, id));
   await d.delete(schema.integrations).where(eq(schema.integrations.userId, id));
   await d.delete(schema.projectMembers).where(eq(schema.projectMembers.userId, id));

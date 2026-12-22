@@ -4,6 +4,7 @@ import type { MySqlColumn, MySqlTable } from "drizzle-orm/mysql-core";
 import { db, schema } from "@/db";
 import { can } from "@/lib/auth/permissions";
 import type { ToolCtx } from "./tools";
+import { likeText } from "@/lib/utils";
 
 /** Tablas que el MCP puede leer. Las de sesiones, 2FA, bóveda, llaves e integraciones no están. */
 const TABLES = {
@@ -76,7 +77,7 @@ export async function readRecords(
   if (ctx.projectId && a.table === "projects") conds.push(eq(cols.id, ctx.projectId));
   if (a.search) {
     const text = Object.entries(cols).filter(([k, c]) => !hidden(a.table, k) && /char|text/i.test(c.getSQLType()));
-    if (text.length) conds.push(or(...text.map(([, c]) => like(c, `%${a.search}%`)))!);
+    if (text.length) conds.push(or(...text.map(([, c]) => like(c, `%${likeText(a.search!)}%`)))!);
   }
   const order = cols.createdAt ?? cols.id;
   const rows = await db()

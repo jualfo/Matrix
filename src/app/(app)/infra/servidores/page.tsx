@@ -8,10 +8,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { StatusDot } from "@/components/infra/status-dot";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Servidores" };
 
 export default async function ServersPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const d = db();
   const [servers, monitors] = await Promise.all([d.select().from(schema.servers).orderBy(asc(schema.servers.name)), d.select().from(schema.monitors)]);

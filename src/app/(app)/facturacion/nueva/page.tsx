@@ -4,10 +4,13 @@ import { invoiceRate } from "@/lib/billing/fx";
 import { addDays, todayLocal } from "@/lib/dates";
 import { PageHeader } from "@/components/ui/page-header";
 import { InvoiceStudio } from "@/components/billing/invoice-studio";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Nueva factura" };
 
 export default async function NewInvoicePage({ searchParams }: { searchParams: Promise<{ cliente?: string; proyecto?: string; tipo?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   await requireUser();
   const sp = await searchParams;
   const data = await studioData();

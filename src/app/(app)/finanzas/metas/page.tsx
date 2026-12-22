@@ -11,10 +11,13 @@ import { goalsView } from "@/lib/finance/goals-view";
 import { requireUser } from "@/lib/auth";
 import { Receipt } from "lucide-react";
 import { GoalForm } from "@/components/finance/forms";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Metas" };
 
 export default async function GoalsPage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const { user } = await requireUser();
   const today = todayLocal();
   const goals = await db().select().from(schema.goals);

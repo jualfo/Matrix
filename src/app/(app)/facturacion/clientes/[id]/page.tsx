@@ -13,8 +13,11 @@ import { Button } from "@/components/ui/button";
 import { ClientForm } from "@/components/billing/client-form";
 import { EcfBadge, InvoiceStatusBadge } from "@/components/billing/badges";
 import { formatDate } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   await requireUser();
   const id = (await params).id;
   const d = db();

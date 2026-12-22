@@ -3,11 +3,14 @@ import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { StudioView, type StudioRow } from "@/components/billing/studio-view";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Estudio de facturas" };
 
 /** Facturas con el Invoice Studio de Arc: lista, documento, envío por correo y cobros, con los datos reales. */
 export default async function InvoiceStudioPage({ searchParams }: { searchParams: Promise<{ tipo?: string; doc?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   const { user } = await requireUser();
   const sp = await searchParams;
   const kind = sp.tipo === "cotizaciones" ? "quote" : "invoice";

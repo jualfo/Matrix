@@ -9,6 +9,8 @@ import { godaddyStatus } from "@/lib/dns/godaddy";
 import { haStatus } from "@/lib/ha/client";
 import type { IntegrationItem } from "@/components/arc/blocks/integrations/integrations";
 import { IntegrationsPanel } from "@/components/dev/integrations-panel";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Integraciones" };
 
@@ -23,6 +25,7 @@ const CATEGORIES = [
 const list = (xs: string[], none: string) => (xs.length ? xs.join(", ") : none);
 
 export default async function IntegrationsPage() {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   const { user } = await requireUser();
   const e = env();
   const d = db();

@@ -24,7 +24,9 @@ export default async function PublicBooking({ params }: { params: Promise<{ slug
   try {
     slots = await freeSlots(type);
   } catch (e) {
-    error = e instanceof Error ? e.message : "No se pudo cargar la disponibilidad.";
+    // Página pública: el detalle (calendario, credenciales, servidor) va al registro, no a la visita.
+    console.error("[reservas] disponibilidad", e);
+    error = "No se pudo cargar la disponibilidad. Inténtalo de nuevo en unos minutos.";
   }
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-4">

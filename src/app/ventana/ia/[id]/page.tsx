@@ -9,7 +9,12 @@ import { PROVIDERS } from "@/lib/ai/runner";
 import { Chat } from "@/components/ai/chat";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const [c] = await db().select({ title: schema.aiConversations.title }).from(schema.aiConversations).where(eq(schema.aiConversations.id, (await params).id)).limit(1);
+  const { user } = await requireUser();
+  const [c] = await db()
+    .select({ title: schema.aiConversations.title })
+    .from(schema.aiConversations)
+    .where(and(eq(schema.aiConversations.id, (await params).id), eq(schema.aiConversations.userId, user.id)))
+    .limit(1);
   return { title: c?.title ?? "Conversación" };
 }
 

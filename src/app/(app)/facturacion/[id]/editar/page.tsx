@@ -4,8 +4,11 @@ import { invoiceWithLines } from "@/lib/billing/queries";
 import { studioData } from "@/lib/billing/studio-data";
 import { PageHeader } from "@/components/ui/page-header";
 import { InvoiceStudio } from "@/components/billing/invoice-studio";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function EditInvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   await requireUser();
   const id = (await params).id;
   const [data, lookups] = await Promise.all([invoiceWithLines(id), studioData()]);

@@ -6,10 +6,12 @@ import { envRows } from "@/lib/env-vars";
 import { PageHeader } from "@/components/ui/page-header";
 import { Forbidden } from "@/components/forbidden";
 import { EnvBoard } from "@/components/env/env-board";
+import { requirePermission } from "@/lib/auth";
 
 export const metadata = { title: "Variables de entorno" };
 
 export default async function EnvLibraryPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   const { user } = await requireUser();
   if (!can(user.role, "infra.manage")) return <Forbidden what="Variables de entorno" />;
   const [rows, projects] = await Promise.all([

@@ -20,8 +20,11 @@ import { EcfBadge, InvoiceStatusBadge } from "@/components/billing/badges";
 import { CheckEcfButton, EmailDialog, InvoiceDetailsDialog, IssueButton, PaymentDialog } from "@/components/billing/invoice-actions";
 import { formatDate } from "@/lib/utils";
 import { DataTable } from "@/components/ui/table";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   const { user } = await requireUser();
   const id = (await params).id;
   const { error } = await searchParams;

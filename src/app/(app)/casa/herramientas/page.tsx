@@ -2,10 +2,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { NeedHa } from "@/components/casa/need-ha";
 import { DevTools } from "@/components/casa/tools";
 import { HaError, haEvents, haServicesFull, haStatus } from "@/lib/ha/client";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Herramientas · Casa" };
 
 export default async function ToolsPage() {
+  if (!(await requirePermission("infra.manage"))) return <Forbidden what="Casa" />;
   const st = await haStatus();
   let services: Awaited<ReturnType<typeof haServicesFull>> = [];
   let events: Awaited<ReturnType<typeof haEvents>> = [];

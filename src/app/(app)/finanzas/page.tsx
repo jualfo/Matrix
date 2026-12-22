@@ -12,10 +12,13 @@ import { Button } from "@/components/ui/button";
 import { MonthChart } from "@/components/finance/month-chart";
 import { GoalBar } from "@/components/finance/goal-bar";
 import { monthLabel } from "@/components/finance/month-picker";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Finanzas" };
 
 export default async function FinancePage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const today = todayLocal();
   const ym = today.slice(0, 7);
   const from = `${ym}-01`;

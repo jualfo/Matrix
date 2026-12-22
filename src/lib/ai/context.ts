@@ -10,19 +10,22 @@ Responde en español de forma clara y directa. Usa Markdown cuando ayude (listas
 No tienes herramientas: no puedes ejecutar acciones ni comandos; si algo requiere hacerse en Matrix, explica cómo.`;
 
 /** Resumen vivo de Matrix para dar contexto (sin secretos). */
-export async function matrixContext(): Promise<string> {
+/** Estado de Matrix para la IA. Las facturas (montos por cliente) solo entran si quien pregunta puede ver la facturación. */
+export async function matrixContext(opts: { billing: boolean }): Promise<string> {
   const d = db();
   const today = todayLocal();
   const [dash, projects, alerts, invoices] = await Promise.all([
     dashboardData(),
     listProjects(),
     d.select({ title: schema.alerts.title, severity: schema.alerts.severity }).from(schema.alerts).where(isNull(schema.alerts.readAt)).orderBy(desc(schema.alerts.id)).limit(10),
-    d
-      .select({ i: schema.invoices, client: schema.clients.name })
-      .from(schema.invoices)
-      .innerJoin(schema.clients, eq(schema.invoices.clientId, schema.clients.id))
-      .where(and(eq(schema.invoices.status, "issued"), eq(schema.invoices.kind, "invoice")))
-      .limit(20),
+    opts.billing
+      ? d
+          .select({ i: schema.invoices, client: schema.clients.name })
+          .from(schema.invoices)
+          .innerJoin(schema.clients, eq(schema.invoices.clientId, schema.clients.id))
+          .where(and(eq(schema.invoices.status, "issued"), eq(schema.invoices.kind, "invoice")))
+          .limit(20)
+      : Promise.resolve([]),
   ]);
   const lines = [
     `Hoy es ${today}.`,
@@ -31,7 +34,9 @@ export async function matrixContext(): Promise<string> {
     `Tareas abiertas: ${dash.openTasks}; hechas esta semana: ${dash.doneThisWeek}.`,
     dash.overdue.length ? `Tareas vencidas: ${dash.overdue.map((t) => `${t.projectKey}-${t.task.number} ${t.task.title} (${t.task.dueDate})`).join("; ")}` : "Sin tareas vencidas.",
     dash.upcoming.length ? `Próximas entregas: ${dash.upcoming.map((t) => `${t.projectKey}-${t.task.number} ${t.task.title} (${t.task.dueDate})`).join("; ")}` : "",
-    invoices.length
+    !opts.billing
+      ? ""
+      : invoices.length
       ? `Facturas por cobrar: ${invoices.map(({ i, client }) => `${i.encf ?? "#" + i.number} ${client} ${formatMoney(i.total - i.itbisWithheld - i.isrWithheld - i.amountPaid, i.currency)}${i.dueDate ? ` vence ${i.dueDate}` : ""}`).join("; ")}`
       : "Sin facturas por cobrar.",
     alerts.length ? `Alertas sin leer: ${alerts.map((a) => `[${a.severity}] ${a.title}`).join("; ")}` : "Sin alertas pendientes.",
@@ -59,10 +64,10 @@ export async function projectContext(projectId: string): Promise<string> {
     .join("\n");
 }
 
-export async function systemPrompt(opts: { useContext: boolean; projectId?: string | null }) {
+export async function systemPrompt(opts: { useContext: boolean; projectId?: string | null; billing: boolean }) {
   const parts = [BASE];
   if (opts.projectId) parts.push(`\n## Contexto del proyecto\n${await projectContext(opts.projectId)}`);
-  if (opts.useContext) parts.push(`\n## Estado actual de Matrix\n${await matrixContext()}`);
+  if (opts.useContext) parts.push(`\n## Estado actual de Matrix\n${await matrixContext({ billing: opts.billing })}`);
   return parts.join("\n");
 }
 

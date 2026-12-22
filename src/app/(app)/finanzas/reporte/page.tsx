@@ -5,12 +5,15 @@ import { entriesBetween, monthEnd, paymentsBetween } from "@/lib/finance/data";
 import { PageHeader } from "@/components/ui/page-header";
 import { MonthPicker } from "@/components/finance/month-picker";
 import { FinanceReport, type ReportData } from "@/components/finance/report";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Reporte de gastos e ingresos" };
 
 const RANGES = { mes: "Mes", ano: "Año" } as const;
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ mes?: string; rango?: string; ambito?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const sp = await searchParams;
   const today = todayLocal();
   const ym = sp.mes && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : today.slice(0, 7);

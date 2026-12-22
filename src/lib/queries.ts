@@ -4,8 +4,13 @@ import { notFound } from "next/navigation";
 import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lt, ne, sql, type SQL } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { ProjectStatus, TaskStatus } from "@/db/schema";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/auth/permissions";
 
+/** Proyecto por slug para las páginas. Comprueba la sesión aquí mismo (no basta con el layout) y el permiso de ver proyectos. */
 export const getProjectBySlug = cache(async (slug: string) => {
+  const { user } = await requireUser();
+  if (!can(user.role, "projects.view")) notFound();
   const [p] = await db().select().from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1);
   if (!p) notFound();
   // La contraseña FTP cifrada nunca sale de aquí (estas filas llegan a componentes de cliente).

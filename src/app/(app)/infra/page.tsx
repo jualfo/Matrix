@@ -8,10 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusDot } from "@/components/infra/status-dot";
 import { daysLeft, daysUntil, timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Infraestructura" };
 
 export default async function InfraPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const d = db();
   const [servers, monitors, domains, alerts] = await Promise.all([

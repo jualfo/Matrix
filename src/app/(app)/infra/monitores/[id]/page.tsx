@@ -13,8 +13,11 @@ import { Button } from "@/components/ui/button";
 import { MonitorForm } from "@/components/infra/forms";
 import { StatusDot, UptimeBar } from "@/components/infra/status-dot";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function MonitorPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const [m] = await db().select().from(schema.monitors).where(eq(schema.monitors.id, (await params).id)).limit(1);
   if (!m) notFound();

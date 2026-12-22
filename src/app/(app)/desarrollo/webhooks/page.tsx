@@ -9,10 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
 import { WebhookForm } from "@/components/dev/forms";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Webhooks" };
 
 export default async function WebhooksPage() {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   await requireUser();
   const [hooks, projects] = await Promise.all([
     db().select().from(schema.webhooks).orderBy(asc(schema.webhooks.name)),

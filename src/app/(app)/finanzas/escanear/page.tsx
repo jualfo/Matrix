@@ -2,10 +2,13 @@ import { todayLocal } from "@/lib/dates";
 import { entryFormOptions } from "@/lib/finance/data";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReceiptScanner } from "@/components/finance/receipt-scanner";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Escanear factura o recibo" };
 
 export default async function ScanPage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const opts = await entryFormOptions();
   return (
     <>

@@ -4,10 +4,13 @@ import { haStatus } from "@/lib/ha/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CasaDashboard } from "@/components/casa/dashboard";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Casa" };
 
 export default async function CasaPage() {
+  if (!(await requirePermission("infra.manage"))) return <Forbidden what="Casa" />;
   const st = await haStatus();
   return (
     <>

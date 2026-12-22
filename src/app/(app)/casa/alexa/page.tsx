@@ -2,10 +2,13 @@ import { HaError, alexaTargets, haStates, haStatus } from "@/lib/ha/client";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlexaForm } from "@/components/casa/forms";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Alexa" };
 
 export default async function AlexaPage() {
+  if (!(await requirePermission("infra.manage"))) return <Forbidden what="Casa" />;
   const st = await haStatus();
   let speakers: { service: string; label: string }[] = [];
   let echos: { id: string; name: string }[] = [];

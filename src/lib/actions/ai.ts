@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { can } from "@/lib/auth/permissions";
 import { authorize } from "@/lib/auth";
 import { newId } from "@/lib/crypto";
 import { toActionError, type ActionState } from "./result";
@@ -123,12 +124,12 @@ export async function updateConversation(id: string, input: z.input<typeof convO
 /** Pregunta rápida desde el widget: respuesta corta con el estado de Matrix como contexto. No se guarda como conversación. */
 export async function quickAsk(question: string, prefer: "claude" | "codex" | "gemini", history: { role: "user" | "assistant"; content: string }[]): Promise<{ ok: true; text: string; provider: string } | { ok: false; error: string }> {
   try {
-    await authorize();
+    const { user } = await authorize();
     const q = String(question ?? "").trim().slice(0, 4000);
     if (!q) return { ok: false, error: "Escribe una pregunta." };
     const { askAi } = await import("@/lib/ai/oneshot");
     const { systemPrompt, transcript } = await import("@/lib/ai/context");
-    const system = `${await systemPrompt({ useContext: true })}\n\nEstás en el widget de preguntas rápidas: responde en 1 a 4 frases, sin encabezados. Si hace falta un trabajo largo, sugiere abrirlo en IA 360.`;
+    const system = `${await systemPrompt({ useContext: true, billing: can(user.role, "billing.view") })}\n\nEstás en el widget de preguntas rápidas: responde en 1 a 4 frases, sin encabezados. Si hace falta un trabajo largo, sugiere abrirlo en IA 360.`;
     const hist = (Array.isArray(history) ? history : []).slice(-8).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content).slice(0, 2000) }));
     const r = await askAi(transcript(hist, q), system, prefer);
     return { ok: true, text: r.text.trim(), provider: r.provider };

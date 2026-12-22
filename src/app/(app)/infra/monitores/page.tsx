@@ -12,12 +12,15 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { StatusDot } from "@/components/infra/status-dot";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Monitoreo" };
 
 const KIND = { http: "Web", tcp: "Puerto", ssl: "SSL" } as const;
 
 export default async function MonitorsPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const monitors = await db()
     .select()

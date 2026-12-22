@@ -18,8 +18,11 @@ import { dnsHistory } from "@/lib/dns/history";
 import { DnsZone } from "@/components/dns/zone";
 import { DomainCheck } from "@/components/infra/domain-check";
 import { DataTable } from "@/components/ui/table";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function DomainPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const [d] = await db().select().from(schema.domains).where(eq(schema.domains.id, (await params).id)).limit(1);
   if (!d) notFound();

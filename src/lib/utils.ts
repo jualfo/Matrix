@@ -58,3 +58,8 @@ export function daysUntil(date: string | null, now: Date = new Date()): number |
 export function daysLeft(date: Date, now: Date = new Date()): number {
   return Math.floor((date.getTime() - now.getTime()) / 86400000);
 }
+
+/** Texto escrito por alguien, listo para un LIKE: escapa los comodines % y _ (y la barra) para que «%» no traiga todo. */
+export function likeText(input: string): string {
+  return input.replace(/[\\%_]/g, (c) => `\\${c}`);
+}

@@ -13,10 +13,13 @@ import { CertificateForm, ProfileForm, SequenceForm, TestDgii } from "@/componen
 import { formatDate } from "@/lib/utils";
 import { Receipt } from "lucide-react";
 import { DataTable } from "@/components/ui/table";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "e-CF y DGII" };
 
 export default async function EcfSettingsPage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   const { user } = await requireUser();
   if (!can(user.role, "billing.ecf")) return <EmptyState icon={Receipt} title="Solo el Owner configura la facturación electrónica" />;
   const [s, seqs] = await Promise.all([getBillingSettings(), db().select().from(schema.ecfSequences).orderBy(desc(schema.ecfSequences.createdAt))]);

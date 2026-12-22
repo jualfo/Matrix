@@ -12,10 +12,13 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { EcfBadge, InvoiceStatusBadge } from "@/components/billing/badges";
 import { formatDate } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Facturación" };
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ tipo?: string; estado?: string; cliente?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   await requireUser();
   const sp = await searchParams;
   const today = todayLocal();

@@ -2,10 +2,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { NeedHa } from "@/components/casa/need-ha";
 import { SystemPanel } from "@/components/casa/system";
 import { HaError, haConfig, haErrorLog, haStatus } from "@/lib/ha/client";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Sistema · Casa" };
 
 export default async function SystemPage() {
+  if (!(await requirePermission("infra.manage"))) return <Forbidden what="Casa" />;
   const st = await haStatus();
   let cfg: Awaited<ReturnType<typeof haConfig>> | null = null;
   let log = "";

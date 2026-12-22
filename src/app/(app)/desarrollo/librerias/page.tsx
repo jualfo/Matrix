@@ -10,10 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { LibraryForm } from "@/components/dev/forms";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Librería de APIs" };
 
 export default async function LibraryPage() {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   const { user } = await requireUser();
   const d = db();
   const [rows, projects, vault] = await Promise.all([

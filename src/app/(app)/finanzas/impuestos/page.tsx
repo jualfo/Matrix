@@ -7,10 +7,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MonthPicker, shiftMonth } from "@/components/finance/month-picker";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Impuestos" };
 
 export default async function TaxesPage({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const sp = await searchParams;
   const today = todayLocal();
   // Por defecto el mes anterior: es el que se declara antes del día 20.

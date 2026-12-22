@@ -11,10 +11,13 @@ import { EmptyState } from "@/components/ui/empty";
 import { daysLeft, daysUntil, formatDate } from "@/lib/utils";
 import { godaddyStatus } from "@/lib/dns/godaddy";
 import { GodaddyCard } from "@/components/dns/provider";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Dominios" };
 
 export default async function DomainsPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const gd = await godaddyStatus();
   const rows = await db()

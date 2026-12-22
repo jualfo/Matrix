@@ -10,10 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { OpenTerminalButton } from "@/components/infra/terminal-dock";
 import { AutoOpen } from "./auto-open";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Terminal" };
 
 export default async function TerminalPage({ searchParams }: { searchParams: Promise<{ servidor?: string }> }) {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   const { user } = await requireUser();
   if (!can(user.role, "infra.terminal")) return <EmptyState icon={Terminal} title="Sin acceso a la terminal" description="Solo el Owner y los Admin." />;
   const servers = await db().select({ id: schema.servers.id, name: schema.servers.name, host: schema.servers.host, os: schema.servers.os }).from(schema.servers).orderBy(asc(schema.servers.name));

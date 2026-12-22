@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { OpenTerminalButton } from "@/components/infra/terminal-dock";
 import { StatusDot } from "@/components/infra/status-dot";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function ServerPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const id = (await params).id;
   const d = db();

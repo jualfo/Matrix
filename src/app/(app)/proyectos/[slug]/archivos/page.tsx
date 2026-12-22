@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Uploader } from "@/components/files/uploader";
-import { timeAgo } from "@/lib/utils";
+import { likeText, timeAgo } from "@/lib/utils";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/auth/permissions";
 import { ServerFiles } from "@/components/projects/server-files";
@@ -55,7 +55,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
   const rows = await db()
     .select()
     .from(schema.files)
-    .where(and(eq(schema.files.projectId, p.id), folder ? or(eq(schema.files.folder, folder), like(schema.files.folder, `${folder}/%`)) : undefined))
+    .where(and(eq(schema.files.projectId, p.id), folder ? or(eq(schema.files.folder, folder), like(schema.files.folder, `${likeText(folder)}/%`)) : undefined))
     .orderBy(desc(schema.files.createdAt));
   const here = rows.filter((r) => r.folder === folder);
   const subfolders = [...new Set(rows.filter((r) => r.folder !== folder).map((r) => r.folder.slice(folder ? folder.length + 1 : 0).split("/")[0]))].sort();

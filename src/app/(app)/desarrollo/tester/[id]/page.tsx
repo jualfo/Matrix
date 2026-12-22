@@ -12,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { AutoRefresh } from "@/components/dev/auto-refresh";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export default async function BinPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   await requireUser();
   const id = (await params).id;
   const [b] = await db().select().from(schema.hookBins).where(eq(schema.hookBins.id, id)).limit(1);

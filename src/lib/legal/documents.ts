@@ -144,6 +144,8 @@ export async function openAcceptLink(token: string) {
   if (!sig || !doc) return { closed: "Este enlace no es válido." as string, sig: null, doc: null };
   if (doc.status === "void" || sig.revokedAt) return { closed: "Este enlace ya no es válido. Pide uno nuevo a quien te lo envió.", sig: null, doc: null };
   if (!sig.signedAt && sig.expiresAt.getTime() < Date.now()) return { closed: "Este enlace venció. Pide uno nuevo a quien te lo envió.", sig: null, doc: null };
+  // Ya aceptado: el enlace sirve 30 días más para ver y bajar la copia (igual que /f/<token>/pdf); luego se cierra.
+  if (sig.signedAt && Date.now() - sig.signedAt.getTime() > 30 * 86_400_000) return { closed: "Este enlace venció. Si necesitas otra copia del contrato, pídesela a quien te lo envió.", sig: null, doc: null };
   if (!sig.signedAt) {
     const [recent] = await d
       .select({ id: schema.legalEvents.id })

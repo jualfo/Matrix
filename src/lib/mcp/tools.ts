@@ -7,7 +7,7 @@ import { uniqueSlugAndKey } from "@/lib/projects";
 import type { ApiCaller } from "@/lib/dev/api-auth";
 import { recordActivity } from "@/lib/activity";
 import { newId } from "@/lib/crypto";
-import { positionBetween } from "@/lib/utils";
+import { likeText, positionBetween } from "@/lib/utils";
 import { buildSummary } from "@/lib/dev/summary";
 import { calendarItems, createGoogleEvent, googleCalendarAccounts } from "@/lib/calendar";
 import { addDays, localDayStartUtc, todayLocal } from "@/lib/dates";
@@ -237,7 +237,7 @@ export const TOOLS = [
       else if (ctx.projectId) conds.push(eq(schema.tasks.projectId, ctx.projectId));
       if (a.status === "open") conds.push(ne(schema.tasks.status, "done"));
       else if (a.status !== "all") conds.push(eq(schema.tasks.status, a.status));
-      if (a.query) conds.push(like(schema.tasks.title, `%${a.query}%`));
+      if (a.query) conds.push(like(schema.tasks.title, `%${likeText(a.query)}%`));
       if (a.overdue) conds.push(lte(schema.tasks.dueDate, addDays(todayLocal(), -1)));
       const rows = await db()
         .select({ t: schema.tasks, key: schema.projects.key, project: schema.projects.name })
@@ -494,7 +494,7 @@ export const TOOLS = [
     run: async (a) => {
       const conds: SQL[] = [ne(schema.invoices.kind, "quote")];
       if (a.status !== "all") conds.push(eq(schema.invoices.status, a.status));
-      if (a.client) conds.push(like(schema.clients.name, `%${a.client}%`));
+      if (a.client) conds.push(like(schema.clients.name, `%${likeText(a.client)}%`));
       const rows = await db()
         .select({ i: schema.invoices, client: schema.clients.name })
         .from(schema.invoices)
@@ -514,7 +514,7 @@ export const TOOLS = [
       const rows = await db()
         .select()
         .from(schema.clients)
-        .where(a.query ? or(like(schema.clients.name, `%${a.query}%`), like(schema.clients.rnc, `${a.query.replace(/\D/g, "")}%`)) : undefined)
+        .where(a.query ? or(like(schema.clients.name, `%${likeText(a.query)}%`), ...(a.query.replace(/\D/g, "") ? [like(schema.clients.rnc, `${a.query.replace(/\D/g, "")}%`)] : [])) : undefined)
         .orderBy(asc(schema.clients.name))
         .limit(50);
       return rows.map((c) => ({ name: c.name, rnc: c.rnc, email: c.email, phone: c.phone, currency: c.currency, withholds: c.withholds }));

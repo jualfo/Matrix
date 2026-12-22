@@ -12,6 +12,8 @@ import { AccountForm } from "@/components/finance/account-form";
 import { Wallet } from "@/components/finance/wallet";
 import { CardVault } from "@/components/finance/card-vault";
 import { AccountsMover, type MoverEntry } from "@/components/finance/accounts-mover";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Cuentas y tarjetas" };
 
@@ -19,6 +21,7 @@ const KIND = { bank: "Cuenta", credit: "Tarjeta de crédito", debit: "Tarjeta de
 const SCOPE = { business: "Negocio", personal: "Casa", shared: "Negocio y casa" } as const;
 
 export default async function AccountsPage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const { user } = await requireUser();
   const all = await accountBalances();
   const accounts = all.filter((a) => a.tracksMoney);

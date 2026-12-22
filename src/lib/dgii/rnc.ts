@@ -8,6 +8,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { and, eq, like, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { likeText } from "@/lib/utils";
 
 const run = promisify(execFile);
 const URL_RNC = "https://www.dgii.gov.do/app/WebApps/Consultas/RNC/DGII_RNC.zip";
@@ -135,7 +136,7 @@ export async function searchRnc(q: string, limit = 8): Promise<RncRow[]> {
   const rows = await db()
     .select()
     .from(schema.dgiiRnc)
-    .where(or(sql`MATCH(${schema.dgiiRnc.name}, ${schema.dgiiRnc.commercialName}) AGAINST (${boolean} IN BOOLEAN MODE)`, like(schema.dgiiRnc.name, `${term.toUpperCase()}%`)))
+    .where(or(sql`MATCH(${schema.dgiiRnc.name}, ${schema.dgiiRnc.commercialName}) AGAINST (${boolean} IN BOOLEAN MODE)`, like(schema.dgiiRnc.name, `${likeText(term.toUpperCase())}%`)))
     .limit(limit * 3);
   // Activos primero.
   return rows.sort((a, b) => Number(b.status === "ACTIVO") - Number(a.status === "ACTIVO")).slice(0, limit);

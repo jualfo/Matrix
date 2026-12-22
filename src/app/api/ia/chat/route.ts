@@ -3,6 +3,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/auth";
+import { can } from "@/lib/auth/permissions";
 import { AI_PROVIDERS } from "@/db/schema";
 import { newId } from "@/lib/crypto";
 import { runAi } from "@/lib/ai/runner";
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
   const t0 = Date.now();
   const history = await d.select().from(schema.aiMessages).where(eq(schema.aiMessages.conversationId, conv.id)).orderBy(asc(schema.aiMessages.createdAt));
   await d.insert(schema.aiMessages).values({ id: newId(), conversationId: conv.id, role: "user", content: body.message });
-  const system = await systemPrompt({ useContext: body.useContext, projectId: conv.projectId });
+  const system = await systemPrompt({ useContext: body.useContext, projectId: conv.projectId, billing: can(s.user.role, "billing.view") });
   const prompt = transcript(
     history.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content })),
     body.message,

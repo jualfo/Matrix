@@ -8,10 +8,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Webhook tester" };
 
 export default async function TesterPage() {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   await requireUser();
   const bins = await db()
     .select({ b: schema.hookBins, n: sql<number>`(SELECT COUNT(*) FROM hook_requests r WHERE r.bin_id = ${schema.hookBins.id})` })

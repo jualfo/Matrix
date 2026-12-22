@@ -206,7 +206,7 @@ export function McpConnect({ base }: { base: string }) {
       <FormError>{state?.error}</FormError>
       {state?.secret && (
         <>
-          <SecretOnce value={`${base}/api/mcp/k/${state.secret}`} note="URL del conector. Cópiala ahora: lleva la llave dentro y no se volverá a mostrar. No la compartas." />
+          <SecretOnce value={`${base}/api/mcp?key=${state.secret}`} note="URL del conector. Cópiala ahora: lleva la llave dentro y no se volverá a mostrar. No la compartas." />
           <ol className="grid gap-1 text-xs text-muted-foreground">
             <li>1. En Claude: Configuración › Conectores › Añadir conector personalizado.</li>
             <li>2. Nombre «Matrix» y pega la URL. No hace falta OAuth.</li>

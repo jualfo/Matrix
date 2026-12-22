@@ -19,6 +19,8 @@ const DUMMY_HASH = "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$" + "A".repeat(86);
 const email = z.string().trim().toLowerCase().email("Escribe un correo válido.").max(255);
 
 /** Entrar con correo y contraseña; después pide el 2FA como con Google/GitHub. */
+const WRONG = "Correo o contraseña incorrectos. Tras varios intentos fallidos hay que esperar 15 minutos.";
+
 export async function signInWithPassword(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
   const parsed = z.object({ email, password: z.string().min(1, "Escribe tu contraseña.").max(200) }).safeParse({
     email: form.get("email"),
@@ -29,9 +31,10 @@ export async function signInWithPassword(_prev: AuthFormState, form: FormData): 
 
   const d = db();
   const [user] = await d.select().from(schema.users).where(eq(schema.users.email, mail)).limit(1);
+  // Bloqueada: mismo mensaje que una contraseña incorrecta (si dijera «demasiados intentos», revelaría que el correo existe).
   if (user?.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
-    const minutes = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000);
-    return { error: `Demasiados intentos. Vuelve a intentarlo en ${minutes} min.` };
+    await verifyPassword(password, DUMMY_HASH);
+    return { error: WRONG };
   }
   const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !ok || !allowedEmails().includes(mail)) {
@@ -42,8 +45,9 @@ export async function signInWithPassword(_prev: AuthFormState, form: FormData): 
         .set({ failedLogins: fails >= MAX_FAILS ? 0 : fails, lockedUntil: fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MS) : null })
         .where(eq(schema.users.id, user.id));
     }
-    await recordActivity({ actorId: user?.id ?? null, verb: "login.failed", entityType: "auth", summary: `Contraseña incorrecta para ${mail}` });
-    return { error: "Correo o contraseña incorrectos." };
+    // Solo se anota el correo si es de una cuenta: lo que escriba un desconocido no se guarda.
+    await recordActivity({ actorId: user?.id ?? null, verb: "login.failed", entityType: "auth", summary: user ? `Contraseña incorrecta para ${mail}` : "Intento de entrar con un correo que no tiene cuenta" });
+    return { error: WRONG };
   }
 
   await d.update(schema.users).set({ failedLogins: 0, lockedUntil: null }).where(eq(schema.users.id, user.id));

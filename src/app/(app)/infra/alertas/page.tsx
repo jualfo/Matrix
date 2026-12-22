@@ -10,10 +10,13 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Alertas" };
 
 export default async function AlertsPage() {
+  if (!(await requirePermission("infra.view"))) return <Forbidden what="Infraestructura" />;
   await requireUser();
   const alerts = await db().select().from(schema.alerts).orderBy(desc(schema.alerts.id)).limit(200);
   const channels = ["Matrix", "correo", env().ALERT_WEBHOOK_URL ? "webhook" : null].filter(Boolean).join(", ");

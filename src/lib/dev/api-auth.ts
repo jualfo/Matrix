@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { db, schema } from "@/db";
 import { sha256Hex } from "@/lib/crypto";
+import { can } from "@/lib/auth/permissions";
 
 /** Genera una llave nueva. Solo se muestra una vez; se guarda su hash. */
 export function newApiKey() {
@@ -31,6 +32,9 @@ export async function callerFromKey(raw: string): Promise<ApiCaller | null> {
     .where(and(eq(schema.apiKeys.keyHash, sha256Hex(raw)), isNull(schema.apiKeys.revokedAt)))
     .limit(1);
   if (!key || (key.expiresAt && key.expiresAt < new Date())) return null;
+  // La llave vale lo que vale su dueño hoy: si ya no es Owner o Admin (o lo quitaron), deja de funcionar.
+  const [owner] = await db().select({ role: schema.users.role, email: schema.users.email }).from(schema.users).where(eq(schema.users.id, key.userId)).limit(1);
+  if (!owner || !can(owner.role, "settings.workspace") || owner.email.endsWith("@matrix.invalid")) return null;
   if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > 60_000)
     await db().update(schema.apiKeys).set({ lastUsedAt: new Date() }).where(eq(schema.apiKeys.id, key.id));
   return { keyId: key.id, userId: key.userId, scope: key.scope, projectId: key.projectId };

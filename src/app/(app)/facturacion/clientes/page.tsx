@@ -14,10 +14,13 @@ import { EmptyState } from "@/components/ui/empty";
 import { rncSyncInfo } from "@/lib/dgii/rnc";
 import { refreshDgiiRnc } from "@/lib/actions/billing";
 import { timeAgo } from "@/lib/utils";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Clientes" };
 
 export default async function ClientsPage() {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Facturación" />;
   await requireUser();
   const [clients, balances, rnc] = await Promise.all([
     clientList(),

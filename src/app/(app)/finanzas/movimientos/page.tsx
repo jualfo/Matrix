@@ -10,12 +10,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EntryForm } from "@/components/finance/forms";
 import { MonthPicker } from "@/components/finance/month-picker";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "Movimientos" };
 
 type Row = { key: string; date: string; description: string; category: string; amount: number; kind: "income" | "expense"; source: "factura" | "manual"; ncf: string | null; href?: string; id?: string; scope: "business" | "personal"; person?: string | null };
 
 export default async function MovementsPage({ searchParams }: { searchParams: Promise<{ mes?: string; tipo?: string; ambito?: string }> }) {
+  if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const sp = await searchParams;
   const today = todayLocal();
   const ym = sp.mes && /^\d{4}-\d{2}$/.test(sp.mes) ? sp.mes : today.slice(0, 7);

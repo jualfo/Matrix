@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { McpConnect } from "@/components/dev/forms";
 import { ApiKeysPanel } from "@/components/dev/api-keys-panel";
 import { toApiKeyRow } from "@/lib/dev/api-key-rows";
+import { requirePermission } from "@/lib/auth";
+import { Forbidden } from "@/components/forbidden";
 
 export const metadata = { title: "API de Matrix" };
 
@@ -23,6 +25,7 @@ const ENDPOINTS = [
 ];
 
 export default async function DevPage() {
+  if (!(await requirePermission("settings.workspace"))) return <Forbidden what="Desarrollo" />;
   await requireUser();
   const [keys, projects] = await Promise.all([
     db()

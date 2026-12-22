@@ -23,7 +23,7 @@ export default async function GoalsPage() {
   return (
     <>
       <PageHeader title="Metas" description="Las metas de ingresos se actualizan solas con tus cobros. Las tuyas se actualizan con «Anotar avance»." />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className={`grid gap-4 lg:items-start ${vals.length ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : "max-w-3xl"}`}>
         {vals.length > 0 && <GoalsBoard quarters={quarters} />}
         <div className="grid gap-4">
         <Card>

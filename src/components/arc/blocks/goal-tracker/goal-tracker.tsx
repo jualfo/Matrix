@@ -1,6 +1,5 @@
 "use client";
 
-import { v2Avatar } from "../../lib/v2-avatars";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode, RefObject } from "react";
@@ -374,7 +373,7 @@ function ObjectiveItem({ uid, quarter, objective, open, target, draft, phase, re
         <span className={styles.objectiveTitle}>{objective.title}</span>
         <Percent mv={mv} />
         <span className={styles.rowMeta}>
-          <span className={styles.owner}><Avatar name={objective.owner.name} src={objective.owner.avatar ?? v2Avatar(objective.owner.name)} size="sm" className={styles.ownerAvatar} /><span className={styles.ownerName}>{objective.owner.name}</span></span>
+          <span className={styles.owner}><Avatar name={objective.owner.name} src={objective.owner.avatar} size="sm" className={styles.ownerAvatar} /><span className={styles.ownerName}>{objective.owner.name}</span></span>
           <Dot />
           <Confidence value={confidence} reduced={reduced} />
         </span>

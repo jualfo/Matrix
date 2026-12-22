@@ -113,14 +113,14 @@ export function DnsZone({ domainId, domain, records, history, defaultName }: { d
   return (
     <div className="grid gap-4">
       <Card>
-        <CardHeader>
-          <div>
+        <CardHeader className="flex-wrap">
+          <div className="min-w-[14rem] flex-1">
             <CardTitle>Zona DNS en GoDaddy</CardTitle>
             <CardDescription>
               {records.length} registros de {domain}. Antes de cada cambio Matrix guarda una copia de la zona.
             </CardDescription>
           </div>
-          <div className="flex flex-wrap gap-1 text-xs">
+          <div className="flex shrink-0 flex-wrap gap-1 text-xs">
             {["", ...types].map((t) => (
               <button key={t || "all"} type="button" onClick={() => setFilter(t)} className={`rounded-md px-2 py-1 ${filter === t ? "bg-accent font-medium" : "text-muted-foreground hover:bg-accent/50"}`}>
                 {t || "Todos"}

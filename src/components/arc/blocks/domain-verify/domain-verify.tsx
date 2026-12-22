@@ -262,7 +262,7 @@ export function DomainVerify({
     : phase === "records" ? { label: "Verificar DNS", run: () => void check(), loading: false, disabled: false, variant: "primary" as const }
     : phase === "checking" ? { label: "Revisando", run: () => {}, loading: true, disabled: false, variant: "primary" as const }
     : phase === "invalid" ? { label: "Revisar de nuevo", run: () => void check(), loading: false, disabled: false, variant: "primary" as const }
-    : { label: "Otro dominio", run: () => reset(true), loading: false, disabled: !certificate, variant: "secondary" as const };
+    : { label: "Revisar de nuevo", run: () => void check(), loading: false, disabled: !certificate, variant: "secondary" as const };
   const domainStatus = entering ? null : DOMAIN_STATUS[phase];
 
   return <section ref={rootRef} className={[styles.root, className].filter(Boolean).join(" ")} aria-labelledby={`${inputId}-title`}

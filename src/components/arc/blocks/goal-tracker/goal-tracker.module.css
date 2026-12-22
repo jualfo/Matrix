@@ -3,8 +3,8 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  max-width: 640px;
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
@@ -86,14 +86,14 @@ button.iconButton[aria-label] { width: var(--control-height-sm); padding-inline:
 
 /* Objective body: key results and the check-in form share one cell, so opening the form never changes the height. */
 .body { overflow: hidden; }
-.bodyInner { display: grid; padding-bottom: 4px; }
+.bodyInner { position: relative; display: grid; padding-bottom: 4px; }
 .bodyInner > * { grid-area: 1 / 1; min-width: 0; }
 .keyResults { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
 .keyResults > li { display: grid; }
 .keyResults .krRow { align-items: center; }
 
 .checkIn { display: grid; align-content: start; gap: 8px; padding: 8px 12px 8px 36px; }
-.checkIn:not([data-visible]) { visibility: hidden; }
+.checkIn:not([data-visible]) { visibility: hidden; position: absolute; inset-inline: 0; top: 0; }
 .checkInHead { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 4px; }
 .checkInHead .krTitle { font-weight: 500; }
 .checkInMeta { flex: none; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); }

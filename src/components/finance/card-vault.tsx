@@ -32,13 +32,12 @@ export function CardVault({ id, name, last4, hasData }: { id: string; name: stri
   const [mode, setMode] = useState<Mode>(hasData ? "reveal" : "edit");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [shown, setShown] = useState<{ data: CardData; expiresAt: number } | null>(null);
+  const [revealed, setShown] = useState<{ data: CardData; expiresAt: number } | null>(null);
   const [pending, start] = useTransition();
-  const left = useCountdown(shown?.expiresAt ?? null);
+  const left = useCountdown(revealed?.expiresAt ?? null);
+  // Al vencer los 15 minutos los datos dejan de pintarse (y se borran al cerrar).
+  const shown = revealed && left > 0 ? revealed : null;
 
-  useEffect(() => {
-    if (shown && left === 0) setShown(null);
-  }, [shown, left]);
 
   function reset(next: boolean) {
     setOpen(next);

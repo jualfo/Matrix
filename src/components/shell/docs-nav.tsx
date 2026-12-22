@@ -62,9 +62,11 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
 
   // Al cambiar de módulo, su grupo se abre solo.
   const hereId = groups.find((g) => g.here)?.module.id;
-  useEffect(() => {
-    if (hereId) setOpen((s) => (s.has(hereId) ? s : new Set(s).add(hereId)));
-  }, [hereId]);
+  const [prevHere, setPrevHere] = useState(hereId);
+  if (hereId !== prevHere) {
+    setPrevHere(hereId);
+    if (hereId && !open.has(hereId)) setOpen(new Set(open).add(hereId));
+  }
 
   // «[» pliega o despliega el menú (fuera de campos de texto).
   useEffect(() => {

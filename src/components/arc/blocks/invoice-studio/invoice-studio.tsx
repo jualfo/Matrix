@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  ArrowDown, ArrowUp, BellRing, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, CopyPlus, Download, FilePen, Files, HandCoins, Link2, LogOut, Plus, Send, Settings, Trash2, Wallet, X,
+  ArrowDown, ArrowUp, BellRing, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, CopyPlus, Download, FilePen, Files, HandCoins, Link2, Plus, Send, Settings, Trash2, Wallet, X,
 } from "./invoice-studio-icons";
 import { AnimatedCounter } from "../../animated-counter/animated-counter";
 import { SearchField } from "../../search-field/search-field";

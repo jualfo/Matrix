@@ -32,7 +32,6 @@ const providerMarks: Record<"GitHub", string> = {
 };
 /** Concentric rings behind the card. Outer rings drift further, so the set reads as depth rather than a flat pattern. */
 const rings = Array.from({ length: 14 }, (_, index) => ({ r: 224 + index * 60, k: 1 + index * .34, major: index % 3 === 2 }));
-const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
 /** Steps rise into place out of a small blur; going back, they settle down from above. */
 const stepMotion: Variants = {
@@ -133,9 +132,6 @@ export function MatrixLogin({ hasGoogle, hasGithub, canRegister, error }: Matrix
     if (step === "password") emailRef.current?.focus();
     else startRef.current?.focus();
   }, [step]);
-  useEffect(() => {
-    if (state?.error) setStatus(state.error);
-  }, [state]);
 
   function go(next: Step, towards: number) {
     setDirection(towards);
@@ -147,7 +143,7 @@ export function MatrixLogin({ hasGoogle, hasGithub, canRegister, error }: Matrix
     if (busy) return;
     setBusy(provider);
     setStatus(`Abriendo ${provider}…`);
-    window.location.href = provider === "Google" ? "/api/auth/google" : "/api/auth/github";
+    window.location.assign(provider === "Google" ? "/api/auth/google" : "/api/auth/github");
   }
 
   return (
@@ -233,10 +229,10 @@ export function MatrixLogin({ hasGoogle, hasGithub, canRegister, error }: Matrix
       </div>
 
       <footer className={styles.foot}>
-        <p className={styles.srOnly} role="status" aria-live="polite">{status}</p>
+        <p className={styles.srOnly} role="status" aria-live="polite">{state?.error ?? status}</p>
         <span className={styles.status} aria-hidden="true">
           <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span key={status} {...swap(reduce)}>{status}</motion.span>
+            <motion.span key={state?.error ?? status} {...swap(reduce)}>{state?.error ?? status}</motion.span>
           </AnimatePresence>
         </span>
         <nav className={styles.legal} aria-label="Legal">

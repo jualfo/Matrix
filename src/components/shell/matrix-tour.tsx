@@ -70,7 +70,15 @@ export function MatrixTour({ pending }: { pending: boolean }) {
   const asked = search.get("bienvenida") === "1";
   const [steps] = useState(buildSteps);
   const [mode, setMode] = useState<Mode>(pending || asked ? "card" : "closed");
-  const [completed, setCompleted] = useState<string[]>([]);
+  const [completed, setCompleted] = useState<string[]>(() => {
+    if (typeof window === "undefined" || asked) return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
   const [current, setCurrent] = useState<string | null>(null);
   const [view, setView] = useState({ width: 0, height: 0 });
   const [size, setSize] = useState({ width: 300, height: 260 });
@@ -97,13 +105,6 @@ export function MatrixTour({ pending }: { pending: boolean }) {
     q.delete("bienvenida");
     router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
   }, [asked, search, pathname, router]);
-  useEffect(() => {
-    if (asked) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-      if (Array.isArray(saved)) setCompleted(saved.filter((x) => typeof x === "string"));
-    } catch {}
-  }, [asked]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(completed));

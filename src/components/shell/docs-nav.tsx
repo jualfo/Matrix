@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@/components/arc/button/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from "react";
@@ -6,7 +7,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { ArrowRight01Icon, Search01Icon, SidebarLeft01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/arc/lib/icons";
-import { Button } from "@/components/arc/button/button";
 import { SearchField } from "@/components/arc/search-field/search-field";
 import { motionTokensV2 as motionTokens } from "@/components/arc/lib/motion-tokens";
 import styles from "@/components/arc/blocks/docs-sidebar/docs-sidebar.module.css";
@@ -133,11 +133,13 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
                 />
               </div>
             </div>
-            <RailTip enabled={rail} label="Buscar en el menú">
-              <Button variant="ghost" size="sm" type="button" className={styles.railSearch} data-rail-only="" inert={!rail} tabIndex={rail ? undefined : -1} aria-label="Buscar en el menú" onClick={() => { onRail(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>
-                <Icon icon={Search01Icon} size={18} />
-              </Button>
-            </RailTip>
+            {rail && (
+              <RailTip enabled label="Buscar en el menú">
+                <button type="button" className="absolute left-1/2 top-0 grid size-8 -translate-x-1/2 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Buscar en el menú" onClick={() => { onRail(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>
+                  <Icon icon={Search01Icon} size={18} />
+                </button>
+              </RailTip>
+            )}
           </div>
           <nav className={styles.nav} aria-label="Módulos">
             <div className={styles.tree}>

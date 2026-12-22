@@ -157,7 +157,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
             <SpotifyProvider enabled={music}>
               <TerminalProvider servers={servers} enabled={terminal}>
                 <main className="h-full overflow-y-auto">
-                  {active.ownNav ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
+                  {active.ownNav || pathname === "/facturacion/estudio" ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
                 </main>
               </TerminalProvider>
               <NowPlayingDock home={home} />

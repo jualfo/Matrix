@@ -89,7 +89,7 @@ export function StudioView({ kind, focus, counts, rows, clients, studio, viewer 
   const newHref = quotes ? "/facturacion/nueva?tipo=quote" : "/facturacion/nueva";
   if (!invoices.length)
     return (
-      <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-border p-12 text-center">
+      <div className="m-4 grid place-items-center gap-3 rounded-2xl border border-dashed border-border p-12 text-center md:m-6">
         <p className="text-sm text-muted-foreground">Aún no hay {noun.many}. Crea la primera para verla aquí.</p>
         <div className="flex flex-wrap justify-center gap-2">
           <button type="button" onClick={() => router.push(newHref)} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
@@ -103,7 +103,7 @@ export function StudioView({ kind, focus, counts, rows, clients, studio, viewer 
     );
 
   return (
-    <div className="-mx-4 -my-5 h-[calc(100dvh-3rem)] md:-mx-6 md:-my-6">
+    <div className="h-[calc(100dvh-3rem)]">
     <InvoiceStudio
       invoices={invoices}
       clients={studioClients}

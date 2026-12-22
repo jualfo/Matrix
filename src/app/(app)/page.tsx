@@ -32,7 +32,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <div className="grid min-w-0 gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs capitalize text-muted-foreground">
+          <p className="text-xs text-muted-foreground first-letter:uppercase">
             {new Date().toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santo_Domingo" })}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">

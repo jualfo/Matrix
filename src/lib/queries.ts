@@ -8,13 +8,14 @@ import type { ProjectStatus, TaskStatus } from "@/db/schema";
 export const getProjectBySlug = cache(async (slug: string) => {
   const [p] = await db().select().from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1);
   if (!p) notFound();
-  return p;
+  // La contraseña FTP cifrada nunca sale de aquí (estas filas llegan a componentes de cliente).
+  return { ...p, ftpSecret: p.ftpSecret ? "•" : null };
 });
 
 export async function listProjects(status?: ProjectStatus) {
   const d = db();
   const where = status ? eq(schema.projects.status, status) : ne(schema.projects.status, "archived");
-  const projects = await d.select().from(schema.projects).where(where).orderBy(desc(schema.projects.updatedAt));
+  const projects = (await d.select().from(schema.projects).where(where).orderBy(desc(schema.projects.updatedAt))).map((p) => ({ ...p, ftpSecret: p.ftpSecret ? "•" : null }));
   if (!projects.length) return [];
   const stats = await d
     .select({

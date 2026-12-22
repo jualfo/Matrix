@@ -216,7 +216,7 @@ export async function entryFormOptions() {
   const d = db();
   const [projects, accounts, people] = await Promise.all([
     d.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(sql`${schema.projects.status} <> 'archived'`).orderBy(asc(schema.projects.name)),
-    d.select({ id: schema.financeAccounts.id, name: schema.financeAccounts.name, last4: schema.financeAccounts.last4, scope: schema.financeAccounts.scope }).from(schema.financeAccounts).where(eq(schema.financeAccounts.archived, false)).orderBy(asc(schema.financeAccounts.name)),
+    d.select({ id: schema.financeAccounts.id, name: schema.financeAccounts.name, last4: schema.financeAccounts.last4, scope: schema.financeAccounts.scope }).from(schema.financeAccounts).where(and(eq(schema.financeAccounts.archived, false), eq(schema.financeAccounts.tracksMoney, true))).orderBy(asc(schema.financeAccounts.name)),
     d.selectDistinct({ person: schema.financeEntries.person }).from(schema.financeEntries).where(sql`${schema.financeEntries.person} is not null`),
   ]);
   return {
@@ -235,21 +235,27 @@ export async function entryFormOptions() {
 /** Saldo de cada cuenta: saldo de partida + ingresos − gastos ligados a ella (en su moneda). */
 export async function accountBalances() {
   const d = db();
-  const [accounts, sums] = await Promise.all([
+  const [accounts, sums, transfers] = await Promise.all([
     d.select().from(schema.financeAccounts).where(eq(schema.financeAccounts.archived, false)).orderBy(asc(schema.financeAccounts.name)),
     d
       .select({ accountId: schema.financeEntries.accountId, kind: schema.financeEntries.kind, total: sql<number>`sum(${schema.financeEntries.amount})`, month: sql<number>`sum(case when ${schema.financeEntries.date} >= date_format(curdate(), '%Y-%m-01') then ${schema.financeEntries.amount} else 0 end)` })
       .from(schema.financeEntries)
       .where(sql`${schema.financeEntries.accountId} is not null`)
       .groupBy(schema.financeEntries.accountId, schema.financeEntries.kind),
+    d.select().from(schema.financeTransfers),
   ]);
   return accounts.map((a) => {
     const mine = sums.filter((s) => s.accountId === a.id);
-    const inc = Number(mine.find((m) => m.kind === "income")?.total ?? 0);
-    const exp = Number(mine.find((m) => m.kind === "expense")?.total ?? 0);
+    // Lo que entra por transferencia suma como ingreso y lo que sale, como gasto (en una tarjeta, pagarla baja la deuda).
+    const tIn = transfers.filter((t) => t.toAccountId === a.id).reduce((s, t) => s + Number(t.amountTo ?? t.amount), 0);
+    const tOut = transfers.filter((t) => t.fromAccountId === a.id).reduce((s, t) => s + Number(t.amount), 0);
+    const inc = Number(mine.find((m) => m.kind === "income")?.total ?? 0) + tIn;
+    const exp = Number(mine.find((m) => m.kind === "expense")?.total ?? 0) + tOut;
     const spentMonth = Number(mine.find((m) => m.kind === "expense")?.month ?? 0);
     // En una tarjeta de crédito el «saldo» es lo que se debe.
     const balance = a.kind === "credit" ? round2(a.openingBalance + exp - inc) : round2(a.openingBalance + inc - exp);
-    return { ...a, balance, spentMonth: round2(spentMonth) };
+    // Los datos cifrados de la tarjeta nunca salen de aquí: solo si los hay.
+    const { cardSecret, ...rest } = a;
+    return { ...rest, hasCardData: !!cardSecret, balance, spentMonth: round2(spentMonth) };
   });
 }

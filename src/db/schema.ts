@@ -176,6 +176,16 @@ export const projects = mysqlTable(
     /** Dónde vive el código en un servidor de Infra (para ver y editar sus archivos por SSH). */
     serverId: varchar("server_id", { length: 26 }),
     serverPath: varchar("server_path", { length: 500 }),
+    /** Acceso directo por FTP/FTPS/SFTP cuando la web no está en un servidor de Infra. */
+    ftpProtocol: mysqlEnum("ftp_protocol", ["ftp", "ftps", "sftp"]),
+    ftpHost: varchar("ftp_host", { length: 255 }),
+    ftpPort: int("ftp_port"),
+    ftpUser: varchar("ftp_user", { length: 120 }),
+    /** Contraseña cifrada con seal(). */
+    ftpSecret: text("ftp_secret"),
+    ftpPath: varchar("ftp_path", { length: 500 }),
+    /** Huella SSH (solo SFTP), fijada en la primera conexión. */
+    ftpFingerprint: varchar("ftp_fingerprint", { length: 120 }),
     taskCounter: int("task_counter").notNull().default(0),
     createdBy: id("created_by").notNull(),
     createdAt: createdAt(),
@@ -804,9 +814,54 @@ export const financeAccounts = mysqlTable("finance_accounts", {
   closingDay: int("closing_day"),
   dueDay: int("due_day"),
   color: varchar("color", { length: 16 }).notNull().default("#1e293b"),
+  /** false: tarjeta solo guardada (no sale en gastos, saldos ni reportes). */
+  tracksMoney: boolean("tracks_money").notNull().default(true),
+  /** Red de la tarjeta (visa, mastercard, amex…), visible sin desbloquear. */
+  network: varchar("network", { length: 20 }),
+  /** Datos completos de la tarjeta (número, titular, vencimiento, CVV…) cifrados con seal(). Solo se ven con 2FA. */
+  cardSecret: text("card_secret"),
+  cardRevealedAt: datetime("card_revealed_at", { mode: "date" }),
   archived: boolean("archived").notNull().default(false),
   createdAt: createdAt(),
 });
+
+/** Movimientos entre cuentas propias (no son gasto ni ingreso). */
+export const financeTransfers = mysqlTable(
+  "finance_transfers",
+  {
+    id: id().primaryKey(),
+    fromAccountId: varchar("from_account_id", { length: 26 }).notNull(),
+    toAccountId: varchar("to_account_id", { length: 26 }).notNull(),
+    amount: money("amount"),
+    /** Si las monedas difieren, lo que llegó a la cuenta destino. */
+    amountTo: decimal("amount_to", { precision: 14, scale: 2, mode: "number" }),
+    date: date("date", { mode: "string" }).notNull(),
+    note: varchar("note", { length: 200 }),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("transfer_date_idx").on(t.date)],
+);
+
+/** Variables de entorno: una biblioteca común; cada una puede estar disponible en varios proyectos. */
+export const envVariables = mysqlTable(
+  "env_variables",
+  {
+    id: id().primaryKey(),
+    key: varchar("key", { length: 120 }).notNull(),
+    /** Valor cifrado con seal(). */
+    value: text("value").notNull(),
+    environments: json("environments").$type<("development" | "preview" | "production")[]>().notNull(),
+    sensitive: boolean("sensitive").notNull().default(true),
+    note: varchar("note", { length: 300 }),
+    /** Proyectos que tienen acceso (vacío = solo en la biblioteca). */
+    projectIds: json("project_ids").$type<string[]>().notNull(),
+    updatedBy: varchar("updated_by", { length: 26 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("env_key_idx").on(t.key)],
+);
 
 export const goals = mysqlTable("goals", {
   id: id().primaryKey(),

@@ -76,6 +76,13 @@ export function AccountForm() {
           </>
         )}
       </div>
+      <label className="flex items-start gap-2 text-xs">
+        <input type="checkbox" name="tracksMoney" value="1" defaultChecked className="mt-0.5 size-4 accent-[var(--brand)]" />
+        <span>
+          La uso para registrar gastos e ingresos
+          <span className="block text-muted-foreground">Desmárcala para guardar la tarjeta solo como referencia: no sale en gastos, saldos ni reportes.</span>
+        </span>
+      </label>
       <div className="grid gap-1.5">
         <span className="text-xs text-muted-foreground">Color de la tarjeta</span>
         <input type="hidden" name="color" value={color} />

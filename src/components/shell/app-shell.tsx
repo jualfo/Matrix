@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { Notifications } from "./notifications";
 import type { NotificationItem } from "@/components/arc/notification-center/notification-center";
-import { Menu, Search, X } from "lucide-react";
+import { ArrowLeft, Menu, Search, X } from "lucide-react";
 import { accents, type Panel } from "@/lib/panel";
 import { MODULES, moduleForPath } from "@/lib/modules";
 import { PROJECT_SECTIONS } from "@/lib/project-sections";
@@ -47,6 +47,8 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
   const pathname = usePathname();
   const search = useSearchParams();
   const active = moduleForPath(pathname);
+  /** Áreas con menú propio (correo, IA, calendario, estudio de facturas): su menú sustituye al principal y arriba queda «Menú» para volver. */
+  const areaNav = /^\/(correo|ia|calendario)(\/|$)|^\/facturacion\/estudio(\/|$)/.test(pathname);
   const [expanded, setExpanded] = useState(initialExpanded);
   function toggleRail() {
     document.cookie = `matrix_nav=${expanded ? "icons" : "wide"}; path=/; max-age=31536000; samesite=lax`;
@@ -98,7 +100,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
     <Tooltip.Provider delayDuration={150}>
       <div data-density={appearance.compact ? "compact" : "normal"} data-font={appearance.font} style={{ "--brand": accents[appearance.accent] } as React.CSSProperties} className="matrix-shell flex h-dvh overflow-hidden">
         {/* Menú principal (Docs sidebar de Arc): módulos plegables con sus secciones. */}
-        <div className="hidden h-full shrink-0 md:block">
+        <div className={cn("hidden h-full shrink-0", !areaNav && "md:block")}>
           <DocsNav
             rail={!expanded}
             onRail={(rail) => {
@@ -127,6 +129,19 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
             <button onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-muted-foreground hover:bg-accent md:hidden" aria-label="Abrir menú">
               <Menu className="size-5" />
             </button>
+            {areaNav && (
+              <button
+                onClick={() => setMobileOpen(true)}
+                className="hidden h-8 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground md:inline-flex"
+                aria-label="Volver al menú principal"
+                title="Volver al menú principal"
+              >
+                <ArrowLeft className="size-3.5" />
+                Menú
+                <span className="text-muted-foreground/60">·</span>
+                <span className="text-foreground">{active.label}</span>
+              </button>
+            )}
             <button
               data-tour="buscar"
               onClick={() => setPaletteOpen(true)}
@@ -152,7 +167,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
         </div>
       </div>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menú">
+        <div className={cn("fixed inset-0 z-50", !areaNav && "md:hidden")} role="dialog" aria-modal="true" aria-label="Menú">
           <button className="absolute inset-0 bg-black/60" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />
           <div
             className="absolute inset-y-0 left-0 flex w-[85%] max-w-sm flex-col overflow-y-auto border-r border-border bg-background pb-[max(1.5rem,env(safe-area-inset-bottom))]"

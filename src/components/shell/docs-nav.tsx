@@ -96,15 +96,17 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
 
   return (
     <motion.div className={styles.sidebar} style={{ ...vars, height: "100%", background: "var(--sidebar, transparent)" }} initial={false} animate={{ width: rail ? RAIL : FULL }} transition={reduce ? { duration: 0 } : motionTokens.spring.smooth} data-rail={rail || undefined}>
-      <div className={`group/head relative flex h-[52px] shrink-0 items-center ${rail ? "justify-center px-0" : "px-4"}`}>
-        <Link href="/" aria-label="Matrix" className={`grid h-8 min-w-8 place-items-center rounded-lg bg-brand/15 px-2 font-mono text-sm font-bold text-brand transition-opacity ${rail ? "group-hover/head:opacity-0 group-focus-within/head:opacity-0" : ""}`}>
+      <div className="relative flex h-[52px] shrink-0 items-center px-3">
+        <Link href="/" aria-label="Matrix" className={`grid h-8 min-w-8 place-items-center rounded-lg bg-brand/15 px-2 font-mono text-sm font-bold text-brand ${rail ? "mx-auto" : "ml-1"}`}>
           {rail ? "M" : "MATRIX"}
         </Link>
-        <RailTip enabled label={rail ? "Mostrar menú  [" : "Solo iconos  ["}>
-          <Button variant="ghost" size="sm" type="button" className={`${styles.railToggle} ${rail ? "opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100" : ""}`} style={rail ? { left: "50%", right: "auto", top: 10, transform: "translateX(-50%)" } : { right: 12, top: 10 }} aria-label={rail ? "Ampliar menú principal" : "Contraer menú principal"} aria-expanded={!rail} aria-keyshortcuts="[" onClick={() => onRail(!rail)}>
-            <Icon icon={SidebarLeft01Icon} size={18} />
-          </Button>
-        </RailTip>
+        {!rail && (
+          <RailTip enabled label="Solo iconos  [">
+            <button type="button" className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Contraer menú principal" aria-expanded aria-keyshortcuts="[" onClick={() => onRail(true)}>
+              <Icon icon={SidebarLeft01Icon} size={18} />
+            </button>
+          </RailTip>
+        )}
       </div>
       <div className={styles.navPanel}>
         <div className={styles.navInner}>
@@ -215,7 +217,16 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
               )}
             </div>
           </nav>
-          <div className="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-2" data-tour="ajustes">{footer}</div>
+          <div className="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-2" data-tour="ajustes">
+            {rail && (
+              <RailTip enabled label="Mostrar menú  [">
+                <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Ampliar menú principal" aria-expanded={false} aria-keyshortcuts="[" onClick={() => onRail(false)}>
+                  <Icon icon={SidebarLeft01Icon} size={18} className="-scale-x-100" />
+                </button>
+              </RailTip>
+            )}
+            {footer}
+          </div>
         </div>
       </div>
     </motion.div>

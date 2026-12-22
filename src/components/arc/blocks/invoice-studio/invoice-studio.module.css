@@ -546,3 +546,6 @@
 }
 /* Matrix: «color: inherit» de arriba empata en especificidad con el botón primario de Arc y lo dejaba sin texto. */
 .root button[class*="primary"] { color: var(--background); }
+
+.realDoc { width: 100%; max-width: 820px; margin-inline: auto; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 8px 28px rgb(0 0 0 / .18); }
+.realDoc canvas { display: block; width: 100%; height: auto; }

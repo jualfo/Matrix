@@ -2,7 +2,7 @@ import {
   Add01Icon, AlertCircleIcon, ArrowDown02Icon, ArrowLeft01Icon, ArrowRight01Icon, ArrowUp02Icon, BellRingIcon, Cancel01Icon, Cash01Icon,
   Clock01Icon, CopyPlusIcon, Delete02Icon, Download01Icon, DragDropVerticalIcon, FilePenIcon,
   FilesIcon, HandCoinsIcon, LandmarkIcon, Link02Icon, Logout01Icon, SentIcon,
-  SettingsIcon, Tick02Icon, WalletIcon,
+  SettingsIcon, Tick02Icon, WalletIcon, ViewIcon, PrinterIcon, Invoice01Icon, FileValidationIcon, ArrowDataTransferHorizontalIcon, QuoteDownIcon, FileEditIcon,
 } from "@hugeicons/core-free-icons";
 import { glyph } from "../../screen-shell/screen-glyph";
 
@@ -31,3 +31,10 @@ export const Settings = glyph(SettingsIcon);
 export const Trash2 = glyph(Delete02Icon);
 export const Wallet = glyph(WalletIcon);
 export const X = glyph(Cancel01Icon);
+export const Eye = glyph(ViewIcon);
+export const Printer = glyph(PrinterIcon);
+export const InvoiceDoc = glyph(Invoice01Icon);
+export const FileCheck = glyph(FileValidationIcon);
+export const Convert = glyph(ArrowDataTransferHorizontalIcon);
+export const QuoteDoc = glyph(QuoteDownIcon);
+export const FileEdit = glyph(FileEditIcon);

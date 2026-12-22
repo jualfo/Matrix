@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowDown, ArrowUp, BellRing, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Clock3, CopyPlus, Download, FilePen, Files, HandCoins, Link2, Plus, Send, Settings, Trash2, Wallet, X,
+  Convert, Eye, FileCheck, FileEdit, InvoiceDoc, Printer, QuoteDoc,
 } from "./invoice-studio-icons";
 import { AnimatedCounter } from "../../animated-counter/animated-counter";
 import { SearchField } from "../../search-field/search-field";
@@ -55,6 +56,20 @@ export interface InvoiceStudioProps {
   /** Enviar un recordatorio de pago. */
   onRemind?: (invoice: StudioInvoice) => void | Promise<void>;
   onSettings?: () => void;
+  /** Cómo se llama el documento: factura o cotización. */
+  noun?: { one: string; many: string };
+  /** Cambiar entre facturas y cotizaciones (barra lateral). */
+  modes?: { id: string; label: string; count?: number; active: boolean }[];
+  onMode?: (id: string) => void;
+  /** URL del PDF real (con QR de la DGII) de un documento, o null si no hay. */
+  pdfHref?: (invoice: StudioInvoice) => string | null;
+  /** Vista previa fiel del documento (el PDF real). */
+  renderPreview?: (invoice: StudioInvoice) => ReactNode;
+  /** Emitir un borrador (e-CF y DGII o interna). */
+  onIssue?: (invoice: StudioInvoice) => void | Promise<void>;
+  issueLabel?: string;
+  /** Convertir una cotización en factura. */
+  onConvert?: (invoice: StudioInvoice) => void | Promise<void>;
   className?: string;
 }
 
@@ -89,8 +104,10 @@ function toCsv(rows: StudioInvoice[], clientOf: (id: string) => InvoiceClient) {
  * Screen
  * ---------------------------------------------------------------------------------------------- */
 
-export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoices, clients = invoiceClients, studio = studioInfo, defaultInvoiceId = "ns-1049", onSend, onRecordPayment, currency = "DOP", viewer = demoViewer, onNew, onDeleteDraft, onRemind, onSettings, className }: InvoiceStudioProps) {
+export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoices, clients = invoiceClients, studio = studioInfo, defaultInvoiceId = "ns-1049", onSend, onRecordPayment, currency = "DOP", viewer = demoViewer, onNew, onDeleteDraft, onRemind, onSettings, noun = { one: "factura", many: "facturas" }, modes, onMode, pdfHref, renderPreview, onIssue, issueLabel = "Emitir", onConvert, className }: InvoiceStudioProps) {
   setStudioCurrency(currency);
+  const N = { one: noun.one, many: noun.many, One: cap(noun.one), Many: cap(noun.many) };
+  const extras: Extras = { N, pdfHref, renderPreview, onIssue, issueLabel, onConvert, notify: (text: string, tone?: "error") => notify({ text, tone }) };
   const [invoices, setInvoices] = useState(initialInvoices);
   const [selectedId, setSelectedId] = useState(() => initialInvoices.some(invoice => invoice.id === defaultInvoiceId) ? defaultInvoiceId : initialInvoices[0]?.id ?? "");
   const [view, setView] = useState<View>("all");
@@ -209,9 +226,11 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
   }, []);
 
   const navigate = useCallback((id: string) => {
+    if (id.startsWith("mode:")) { onMode?.(id.slice(5)); return; }
+    if (id === "ecf-settings") { onSettings?.(); return; }
     setView(id as View);
     setPane("list");
-  }, []);
+  }, [onMode, onSettings]);
 
   const nextNumber = () => Math.max(0, ...invoices.map(numberOf)) + 1;
 
@@ -330,7 +349,13 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     { id: "overdue", label: "Vencidas", icon: CircleAlert, count: counts.overdue },
     { id: "paid", label: "Cobradas", icon: CircleCheck, count: counts.paid },
   ];
-  const sections: ScreenShellSection[] = [{
+  const sections: ScreenShellSection[] = [...(modes?.length ? [{
+    id: "docs", label: "Documentos", collapsible: false,
+    items: [
+      ...modes.map(m => ({ id: `mode:${m.id}`, label: m.label, icon: m.id === "quotes" ? QuoteDoc : InvoiceDoc, count: m.count })),
+      ...(onSettings ? [{ id: "ecf-settings", label: "e-CF y DGII", icon: Settings }] : []),
+    ],
+  } as ScreenShellSection] : []), {
     id: "receivables", label: "Clientes", icon: HandCoins, items: [],
     content: <Receivables rows={receivables} open={sums.open} overdue={sums.overdue} view={view} onView={navigate} />,
   }];
@@ -338,22 +363,22 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
   if (!selected) return null;
   const selectedClient = clientOf(selected.clientId);
 
-  return <div className={cx(styles.root, className)}>
+  return <StudioExtras.Provider value={extras}><div className={cx(styles.root, className)}>
     <ScreenShell
       search={false}
       className={styles.shell}
-      aria-label="Facturas"
+      aria-label={N.Many}
       workspace={{
         name: studio.name, detail: `Facturación en ${currency}`, mark: <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={22} />,
         actions: [
-          { id: "new", label: "Nueva factura", icon: Plus, shortcut: "N", onSelect: () => createDraft() },
+          { id: "new", label: `Nueva ${N.one}`, icon: Plus, shortcut: "N", onSelect: () => createDraft() },
           { id: "export", label: "Exportar a CSV", icon: Download, onSelect: exportCsv },
         ],
       }}
       account={{
         name: viewer.name, detail: viewer.email, avatar: viewer.avatar,
         menu: [
-          { id: "settings", label: "Ajustes de facturación", icon: Settings, onSelect: () => (onSettings ? onSettings() : notify({ text: "Ajustes no disponibles aquí" })) },
+          { id: "settings", label: "Ajustes de e-CF y DGII", icon: Settings, onSelect: () => (onSettings ? onSettings() : notify({ text: "Ajustes no disponibles aquí" })) },
         ],
       }}
       nav={nav}
@@ -361,12 +386,12 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       activeId={view}
       onNavigate={navigate}
       header={{
-        breadcrumbs: pane === "doc" ? [{ id: "invoices", label: "Facturas", onSelect: () => setPane("list") }] : [],
+        breadcrumbs: pane === "doc" ? [{ id: "invoices", label: N.Many, onSelect: () => setPane("list") }] : [],
         title: pane === "doc" ? selectedClient.name : viewLabel,
-        meta: <span className={styles.headerMeta}>{ordered.length} {ordered.length === 1 ? "invoice" : "invoices"}</span>,
-        actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} />,
+        meta: <span className={styles.headerMeta}>{ordered.length} {ordered.length === 1 ? N.one : N.many}</span>,
+        actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} newLabel={`Nueva ${N.one}`} />,
       }}
-      rightPanel={{ label: "Detalle de la factura", defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
+      rightPanel={{ label: `Detalle de la ${N.one}`, defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
       sidebarFooter={<Collected currency={currency} amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
       scroll={false}
       padding="none"
@@ -396,7 +421,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
           {confirming?.kind === "record" && confirmInvoice && confirmClient && <ConfirmDialog key="record" title={`Registrar cobro de ${confirmInvoice.number}`} confirmLabel="Registrar cobro" onConfirm={runConfirm} onClose={closeConfirm}>
             <div className={styles.confirmSummary}>
               <span className={styles.confirmAmount}>{money(totalsOf(confirmInvoice).total)}</span>
-              <span className={styles.confirmMeta}>From {confirmClient.name}, marked paid today</span>
+              <span className={styles.confirmMeta}>De {confirmClient.name}, marcada como cobrada hoy</span>
             </div>
             <SegmentedControl label="Cobrado por" options={payOptions} value={payMethod} onValueChange={value => setPayMethod(value as PaidWith)} fullWidth className={styles.segmented} />
           </ConfirmDialog>}
@@ -410,15 +435,29 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       />
       <LiveText>{announcement}</LiveText>
     </ScreenShell>
-  </div>;
+  </div></StudioExtras.Provider>;
 }
 
-function HeaderActions({ editing, onExport, onNew }: { editing: boolean; onExport: () => void; onNew: () => void }) {
+type Extras = {
+  N?: { one: string; many: string; One: string; Many: string };
+  pdfHref?: (invoice: StudioInvoice) => string | null;
+  renderPreview?: (invoice: StudioInvoice) => ReactNode;
+  onIssue?: (invoice: StudioInvoice) => void | Promise<void>;
+  issueLabel?: string;
+  onConvert?: (invoice: StudioInvoice) => void | Promise<void>;
+  notify?: (text: string, tone?: "error") => void;
+};
+const StudioExtras = createContext<Extras>({});
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Vista previa del borrador (el PDF real) en lugar de la página editable. */
+const PreviewContext = createContext<{ preview: boolean; setPreview: (v: boolean) => void }>({ preview: false, setPreview: () => {} });
+
+function HeaderActions({ editing, onExport, onNew, newLabel }: { editing: boolean; onExport: () => void; onNew: () => void; newLabel: string }) {
   const { size } = useScreenShell();
   const phone = size === "phone";
   return <>
-    <ScreenShellButton variant="ghost" icon={Download} iconOnly={phone} aria-label={phone ? "Exportar a CSV" : undefined} onClick={onExport}>{phone ? null : "Exportar"}</ScreenShellButton>
-    <ScreenShellButton variant={editing ? "secondary" : "primary"} icon={Plus} iconOnly={phone} aria-label={phone ? "Nueva factura" : undefined} onClick={onNew}>{phone ? null : "Nueva factura"}</ScreenShellButton>
+    <Tooltip content="Exportar la lista a CSV" side="bottom"><ScreenShellButton variant="ghost" icon={Files} iconOnly aria-label="Exportar la lista a CSV" onClick={onExport} /></Tooltip>
+    <ScreenShellButton variant={editing ? "secondary" : "primary"} icon={Plus} iconOnly={phone} aria-label={phone ? newLabel : undefined} onClick={onNew}>{phone ? null : newLabel}</ScreenShellButton>
   </>;
 }
 
@@ -441,6 +480,9 @@ type WorkspaceProps = {
 
 function Workspace(props: WorkspaceProps) {
   const { pane, setPane, selected, onSelect, onNew } = props;
+  const [previewOf, setPreviewOf] = useState<string | null>(null);
+  const previewCtx = useMemo(() => ({ preview: previewOf === selected.id, setPreview: (v: boolean) => setPreviewOf(v ? selected.id : null) }), [previewOf, selected.id]);
+  const { N } = useContext(StudioExtras);
   const page = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const docTitle = useRef<HTMLHeadingElement>(null);
@@ -476,23 +518,23 @@ function Workspace(props: WorkspaceProps) {
     requestAnimationFrame(() => docTitle.current?.focus({ preventScroll: true }));
   };
 
-  return <div ref={page} className={styles.page} data-pane={narrow ? pane : undefined}>
+  return <PreviewContext.Provider value={previewCtx}><div ref={page} className={styles.page} data-pane={narrow ? pane : undefined}>
     <InvoiceList key={props.view} {...props} ledger={ledger} search={search} onOpen={open} narrow={narrow} />
-    <section className={styles.doc} aria-label={`Factura ${selected.number}`}>
+    <section className={styles.doc} aria-label={`${N?.One ?? "Factura"} ${selected.number}`}>
       <DocBar {...props} narrow={narrow} titleRef={docTitle} onBack={() => { setPane("list"); requestAnimationFrame(() => search.current?.focus()); }} />
       <DocBody {...props} />
       <NoticeBar notice={props.notice} onDismiss={props.onDismissNotice} />
     </section>
     {props.dialog}
-  </div>;
+  </div></PreviewContext.Provider>;
 }
 
 /* ------------------------------------------------------------------ List */
 
 const ledgerColumns = [
-  { key: "client", label: "Client" }, { key: "number", label: "Invoice" },
-  { key: "issued", label: "Issued" }, { key: "due", label: "Due date" },
-  { key: "status", label: "Status" }, { key: "amount", label: "Amount" },
+  { key: "client", label: "Cliente" }, { key: "number", label: "Número" },
+  { key: "issued", label: "Emitida" }, { key: "due", label: "Vence" },
+  { key: "status", label: "Estado" }, { key: "amount", label: "Monto" },
 ] as const;
 type LedgerKey = typeof ledgerColumns[number]["key"];
 const pageSize = 6;
@@ -568,7 +610,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
           }} />
       </div>
       {ledger && ordered.length > 0 && <span className={styles.resultTotal}>
-        {ordered.length} {ordered.length === 1 ? "invoice" : "invoices"}<span>{money(total)}</span>
+        {ordered.length} {ordered.length === 1 ? "documento" : "documentos"}<span>{money(total)}</span>
       </span>}
     </div>
     {ledger && ordered.length > 0 && <div className={styles.columns}>
@@ -640,6 +682,15 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
 function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRecord, onRemind, onDuplicate, onDelete, onCopyFailed }: WorkspaceProps & { narrow: boolean; titleRef: RefObject<HTMLHeadingElement | null>; onBack: () => void }) {
   const reduce = useReducedMotion();
   const state = states.get(selected.id) ?? stateOf(selected);
+  const { N, pdfHref, renderPreview, onIssue, issueLabel, onConvert, notify } = useContext(StudioExtras);
+  const { preview, setPreview } = useContext(PreviewContext);
+  const pdf = pdfHref?.(selected) ?? null;
+  const [busy, setBusy] = useState<"issue" | "convert" | null>(null);
+  const run = async (kind: "issue" | "convert", fn?: (inv: StudioInvoice) => void | Promise<void>) => {
+    if (!fn || busy) return;
+    setBusy(kind);
+    try { await fn(selected); } catch (error) { notify?.(error instanceof Error ? error.message : "No se pudo completar", "error"); } finally { setBusy(null); }
+  };
   const [copied, setCopied] = useState(false);
   const [reminded, setReminded] = useState<string | null>(null);
   const copyTimer = useRef<number | undefined>(undefined);
@@ -648,7 +699,8 @@ function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRe
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`https://pay.northstar.studio/${selected.number.toLowerCase()}`);
+      if (!pdf) throw new Error("sin enlace");
+      await navigator.clipboard.writeText(new URL(pdf, window.location.href).toString());
       setCopied(true);
       window.clearTimeout(copyTimer.current);
       copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
@@ -680,41 +732,57 @@ function DocBar({ selected, states, save, narrow, titleRef, onBack, onSend, onRe
       </span>}
     </div>
     <div className={styles.docActions}>
-      <Tooltip content={copied ? "Enlace copiado" : "Copiar enlace"} side="bottom">
+      {selected.status === "draft" && renderPreview && <Tooltip content={preview ? "Volver a editar" : "Ver como quedará"} side="bottom">
+        <ScreenShellButton variant="ghost" icon={preview ? FileEdit : Eye} iconOnly aria-label={preview ? "Volver a editar" : "Vista previa"} aria-pressed={preview} onClick={() => setPreview(!preview)} />
+      </Tooltip>}
+      {pdf && <Tooltip content="Descargar PDF" side="bottom">
+        <ScreenShellButton variant="ghost" icon={Download} iconOnly aria-label="Descargar PDF" onClick={() => downloadFile(pdf, `${selected.number}.pdf`)} />
+      </Tooltip>}
+      {pdf && <Tooltip content="Formato térmico (rollo)" side="bottom">
+        <ScreenShellButton variant="ghost" icon={Printer} iconOnly aria-label="Descargar formato térmico" onClick={() => downloadFile(`${pdf}${pdf.includes("?") ? "&" : "?"}formato=termica`, `${selected.number}-termica.pdf`)} />
+      </Tooltip>}
+      {pdf && <Tooltip content={copied ? "Enlace copiado" : "Copiar enlace"} side="bottom">
         <ScreenShellButton variant="ghost" className={styles.iconOnly} aria-label={copied ? "Enlace copiado" : "Copiar enlace"} onClick={() => void copy()}>
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span key={copied ? "done" : "copy"} {...swap} className={styles.iconSwap}>{copied ? <Check size={16} strokeWidth={1.75} aria-hidden="true" /> : <Link2 size={16} strokeWidth={1.75} aria-hidden="true" />}</motion.span>
           </AnimatePresence>
         </ScreenShellButton>
-      </Tooltip>
-      <Tooltip content="Duplicar" side="bottom"><ScreenShellButton variant="ghost" icon={CopyPlus} iconOnly aria-label="Duplicar factura" onClick={onDuplicate} /></Tooltip>
+      </Tooltip>}
+      <Tooltip content="Duplicar" side="bottom"><ScreenShellButton variant="ghost" icon={CopyPlus} iconOnly aria-label={`Duplicar ${N?.one ?? "factura"}`} onClick={onDuplicate} /></Tooltip>
+      {selected.status !== "draft" && <Tooltip content="Enviar por correo" side="bottom"><ScreenShellButton variant="ghost" icon={Send} iconOnly aria-label="Enviar por correo" onClick={event => onSend(event.currentTarget)} /></Tooltip>}
       {state === "draft" && <Tooltip content="Borrar borrador" side="bottom"><ScreenShellButton variant="ghost" icon={Trash2} iconOnly aria-label="Borrar borrador" onClick={onDelete} /></Tooltip>}
-      {(state === "open" || state === "overdue") && <ScreenShellButton variant="secondary" className={narrow ? styles.iconOnly : styles.remindButton} aria-label={narrow ? (sent ? "Recordatorio enviado" : "Enviar recordatorio") : undefined} onClick={() => { if (!sent) remindNow(); }} aria-disabled={sent || undefined}>
+      {!onConvert && (state === "open" || state === "overdue") && <ScreenShellButton variant="secondary" className={narrow ? styles.iconOnly : styles.remindButton} aria-label={narrow ? (sent ? "Recordatorio enviado" : "Enviar recordatorio") : undefined} onClick={() => { if (!sent) remindNow(); }} aria-disabled={sent || undefined}>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={sent ? "sent" : "remind"} {...swap} className={styles.buttonLabel}>
             {sent ? <><Check size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Recordatorio enviado"}</> : <><BellRing size={16} strokeWidth={1.75} aria-hidden="true" />{!narrow && "Enviar recordatorio"}</>}
           </motion.span>
         </AnimatePresence>
       </ScreenShellButton>}
-      {state === "draft" && <ScreenShellButton variant="primary" icon={Send} className={styles.primaryAction} onClick={event => onSend(event.currentTarget)}><span>Enviar<span className={styles.longAction}> invoice</span></span></ScreenShellButton>}
-      {(state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Cobrar<span className={styles.longAction}> factura</span></span></ScreenShellButton>}
+      {onConvert && <ScreenShellButton variant="primary" icon={Convert} className={styles.primaryAction} disabled={busy === "convert"} onClick={() => void run("convert", onConvert)}><span>{busy === "convert" ? "Creando factura…" : <>Facturar<span className={styles.longAction}> cotización</span></>}</span></ScreenShellButton>}
+      {!onConvert && state === "draft" && (onIssue
+        ? <ScreenShellButton variant="primary" icon={FileCheck} className={styles.primaryAction} disabled={busy === "issue"} onClick={() => void run("issue", onIssue)}><span>{busy === "issue" ? "Emitiendo…" : issueLabel}</span></ScreenShellButton>
+        : <ScreenShellButton variant="primary" icon={Send} className={styles.primaryAction} onClick={event => onSend(event.currentTarget)}><span>Enviar<span className={styles.longAction}> {N?.one ?? "factura"}</span></span></ScreenShellButton>)}
+      {!onConvert && (state === "open" || state === "overdue") && <ScreenShellButton variant="primary" icon={Wallet} className={styles.primaryAction} onClick={onRecord}><span>Cobrar<span className={styles.longAction}> factura</span></span></ScreenShellButton>}
     </div>
   </div>;
 }
 
 function DocBody({ selected, clientOf, studio, showErrors, focusLine, onFocused, onItems, onNotes, onAddLine }: WorkspaceProps) {
   const reduce = useReducedMotion();
+  const { renderPreview, N } = useContext(StudioExtras);
+  const { preview } = useContext(PreviewContext);
+  const real = renderPreview && (selected.status !== "draft" || preview);
   const scroller = useEdgeFade<HTMLDivElement>();
   const client = clientOf(selected.clientId);
   return <div ref={scroller} className={styles.docScroll}>
     <AnimatePresence initial={false} mode="popLayout">
-      <motion.div key={selected.id} className={styles.paperWrap}
+      <motion.div key={`${selected.id}-${real ? "pdf" : "edit"}`} className={styles.paperWrap}
         initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1, transition: reduce ? instant : { duration: motionTokens.duration.standard, ease: easeEnter } }}
         exit={{ opacity: 0, transition: reduce ? instant : { duration: motionTokens.duration.exit } }}>
-        <InvoicePaper invoice={selected} client={client} studio={studio} editable={selected.status === "draft"} showErrors={showErrors}
-          onItems={onItems} onNotes={onNotes} focusId={focusLine} onFocused={onFocused} onAddLine={onAddLine} />
+        {real ? <div className={styles.realDoc}>{renderPreview(selected)}</div> : <InvoicePaper invoice={selected} client={client} studio={studio} editable={selected.status === "draft"} showErrors={showErrors}
+          onItems={onItems} onNotes={onNotes} focusId={focusLine} onFocused={onFocused} onAddLine={onAddLine} title={N?.One} />}
         <p className={styles.paperCaption}>
-          {selected.status === "draft" ? `Edita la página directamente. Se emite desde Facturación.` : `Emitida ${formatDay(selected.issued)}, vence ${formatDay(dueDay(selected))}`}
+          {selected.status === "draft" ? (real ? "Así quedará el documento. Pulsa el lápiz para seguir editando." : "Edita la página directamente. Cuando esté lista, emítela.") : `Emitida ${formatDay(selected.issued)}, vence ${formatDay(dueDay(selected))}`}
         </p>
       </motion.div>
     </AnimatePresence>
@@ -781,3 +849,14 @@ function Collected({ amount, payments, active, onSelect, currency }: { amount: n
 }
 
 export default InvoiceStudio;
+
+/** Descarga un archivo del mismo origen con su nombre. */
+async function downloadFile(href: string, name: string) {
+  const res = await fetch(href, { credentials: "same-origin" });
+  if (!res.ok) { window.open(href, "_blank", "noopener"); return; }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}

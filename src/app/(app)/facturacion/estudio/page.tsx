@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
 import { getBillingSettings } from "@/lib/billing/settings";
@@ -7,13 +7,20 @@ import { StudioView, type StudioRow } from "@/components/billing/studio-view";
 export const metadata = { title: "Estudio de facturas" };
 
 /** Facturas con el Invoice Studio de Arc: lista, documento, envío por correo y cobros, con los datos reales. */
-export default async function InvoiceStudioPage() {
+export default async function InvoiceStudioPage({ searchParams }: { searchParams: Promise<{ tipo?: string; doc?: string }> }) {
   const { user } = await requireUser();
+  const sp = await searchParams;
+  const kind = sp.tipo === "cotizaciones" ? "quote" : "invoice";
   const d = db();
+  const counts = await d
+    .select({ kind: schema.invoices.kind, n: sql<number>`count(*)` })
+    .from(schema.invoices)
+    .where(ne(schema.invoices.status, "void"))
+    .groupBy(schema.invoices.kind);
   const invs = await d
     .select()
     .from(schema.invoices)
-    .where(and(eq(schema.invoices.kind, "invoice"), ne(schema.invoices.status, "void")))
+    .where(and(eq(schema.invoices.kind, kind), ne(schema.invoices.status, "void")))
     .orderBy(desc(schema.invoices.issueDate))
     .limit(200);
   const ids = invs.map((i) => i.id);
@@ -25,7 +32,9 @@ export default async function InvoiceStudioPage() {
   ]);
   const rows: StudioRow[] = invs.map((inv) => ({
     id: inv.id,
-    number: inv.encf ?? String(inv.number),
+    kind: inv.kind,
+    hasEcf: !!inv.encf,
+    number: inv.encf ?? (inv.kind === "quote" ? `COT-${inv.number}` : String(inv.number)),
     clientId: inv.clientId,
     status: inv.status,
     issueDate: inv.issueDate,
@@ -50,6 +59,9 @@ export default async function InvoiceStudioPage() {
   const usedClients = new Set(invs.map((i) => i.clientId));
   return (
     <StudioView
+      kind={kind}
+      focus={sp.doc}
+      counts={{ invoice: Number(counts.find((c) => c.kind === "invoice")?.n ?? 0), quote: Number(counts.find((c) => c.kind === "quote")?.n ?? 0) }}
       rows={rows}
       clients={clients.filter((c) => usedClients.has(c.id) || clients.length <= 40).map((c) => ({ id: c.id, name: c.name, contact: c.contactName ?? c.name, email: c.email ?? "", address: c.address ?? "", rnc: c.rnc }))}
       studio={{ name: s.nombreComercial || s.razonSocial || "Mi negocio", email: s.correo, address: [s.direccion, [s.municipio, s.provincia].filter(Boolean).join(", ")], bank: s.paymentInfo.split("\n")[0] ?? "" }}

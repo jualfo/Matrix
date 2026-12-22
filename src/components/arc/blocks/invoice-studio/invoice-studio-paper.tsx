@@ -32,7 +32,7 @@ type PaperProps = {
   onAddLine: (afterId?: string) => void;
 };
 
-export function InvoicePaper({ invoice, client, studio, editable, showErrors, onItems, onNotes, focusId, onFocused, onAddLine }: PaperProps) {
+export function InvoicePaper({ invoice, client, studio, editable, showErrors, onItems, onNotes, focusId, onFocused, onAddLine, title = "Factura" }: PaperProps & { title?: string }) {
   const reduce = useReducedMotion();
   const descriptions = useRef(new Map<string, HTMLInputElement>());
   const { subtotal, tax, total } = totalsOf(invoice);
@@ -64,7 +64,7 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
     onItems(next, `Movida a la línea ${target + 1} de ${next.length}`);
   };
 
-  return <article className={styles.paper} aria-label={`Factura ${invoice.number} para ${client.name}`} data-editable={editable ? "" : undefined}>
+  return <article className={styles.paper} aria-label={`${title} ${invoice.number} para ${client.name}`} data-editable={editable ? "" : undefined}>
     <header className={styles.paperHead}>
       <div className={styles.studio}>
         <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={32} />
@@ -74,7 +74,7 @@ export function InvoicePaper({ invoice, client, studio, editable, showErrors, on
         </div>
       </div>
       <div className={styles.paperTitle}>
-        <h2>Factura</h2>
+        <h2>{title}</h2>
         <span className={styles.muted}>{invoice.number}</span>
       </div>
     </header>

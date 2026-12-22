@@ -2,11 +2,14 @@
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { InvoiceStudio, type InvoiceClient, type StudioInvoice } from "@/components/arc/blocks/invoice-studio/invoice-studio";
-import { addPayment, copyInvoice, deleteDraftById, emailInvoice, saveInvoice } from "@/lib/actions/billing";
+import { addPayment, convertQuote, copyInvoice, deleteDraftById, emailInvoice, issueInvoice, saveInvoice } from "@/lib/actions/billing";
+import { PdfPreview } from "@/components/mail/pdf-preview";
 
 type Line = { id: string; description: string; kind: "service" | "good"; quantity: number; unitPrice: number; discount: number; itbisRate: number };
 export type StudioRow = {
   id: string;
+  kind: "invoice" | "quote";
+  hasEcf: boolean;
   number: string;
   clientId: string;
   status: "draft" | "issued" | "paid" | "void";
@@ -36,7 +39,9 @@ const days = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) 
 const fmtWhen = (iso: string) => new Date(iso).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /** Une el Invoice Studio de Arc con las facturas reales (e-CF incluidas): borradores editables, envío y cobros. */
-export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[]; clients: Client[]; studio: { name: string; email: string; address: [string, string]; bank: string }; viewer: { name: string; email: string; avatar?: string } }) {
+export function StudioView({ kind, focus, counts, rows, clients, studio, viewer }: { kind: "invoice" | "quote"; focus?: string; counts: { invoice: number; quote: number }; rows: StudioRow[]; clients: Client[]; studio: { name: string; email: string; address: [string, string]; bank: string }; viewer: { name: string; email: string; avatar?: string } }) {
+  const quotes = kind === "quote";
+  const noun = quotes ? { one: "cotización", many: "cotizaciones" } : { one: "factura", many: "facturas" };
   const router = useRouter();
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
 
@@ -81,13 +86,19 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
   });
   const currency = rows.length && rows.every((r) => r.currency === "USD") ? "USD" : "DOP";
 
+  const newHref = quotes ? "/facturacion/nueva?tipo=quote" : "/facturacion/nueva";
   if (!invoices.length)
     return (
       <div className="grid place-items-center gap-3 rounded-2xl border border-dashed border-border p-12 text-center">
-        <p className="text-sm text-muted-foreground">Aún no hay facturas. Crea la primera para verla aquí.</p>
-        <button type="button" onClick={() => router.push("/facturacion/nueva")} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
-          Nueva factura
-        </button>
+        <p className="text-sm text-muted-foreground">Aún no hay {noun.many}. Crea la primera para verla aquí.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => router.push(newHref)} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
+            Nueva {noun.one}
+          </button>
+          <button type="button" onClick={() => router.push(quotes ? "/facturacion/estudio" : "/facturacion/estudio?tipo=cotizaciones")} className="rounded-md border border-border px-3 py-1.5 text-sm">
+            Ver {quotes ? "facturas" : "cotizaciones"}
+          </button>
+        </div>
       </div>
     );
 
@@ -99,12 +110,49 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
       studio={studio}
       viewer={viewer}
       currency={currency}
-      defaultInvoiceId={invoices[0].id}
+      key={`${kind}-${rows.map((r) => `${r.id}:${r.status}:${r.amountPaid}`).join("|")}`}
+      noun={noun}
+      modes={[
+        { id: "invoice", label: "Facturas", count: counts.invoice, active: !quotes },
+        { id: "quote", label: "Cotizaciones", count: counts.quote, active: quotes },
+      ]}
+      onMode={(m) => router.push(m === "quote" ? "/facturacion/estudio?tipo=cotizaciones" : "/facturacion/estudio")}
+      defaultInvoiceId={focus && byId.has(focus) ? focus : invoices[0].id}
+      pdfHref={(inv) => `/api/facturacion/${inv.id}/pdf`}
+      renderPreview={(inv) => <PdfPreview key={`${inv.id}-${byId.get(inv.id)?.status}`} href={`/api/facturacion/${inv.id}/pdf`} />}
+      issueLabel="Emitir"
+      onIssue={
+        quotes
+          ? undefined
+          : async (inv) => {
+              const r = byId.get(inv.id);
+              const ecf = !!r?.ecfType;
+              const ok = window.confirm(
+                ecf
+                  ? `¿Emitir ${inv.number} como e-CF tipo ${r?.ecfType}? Se firma y se envía a la DGII; después no se puede editar (solo anular con nota de crédito).`
+                  : `¿Emitir ${inv.number} como factura interna sin e-CF? Después no se puede editar.`,
+              );
+              if (!ok) return;
+              const res = await issueInvoice(inv.id);
+              if (res.error) throw new Error(res.error);
+              router.replace(`/facturacion/estudio?doc=${inv.id}`);
+              router.refresh();
+            }
+      }
+      onConvert={
+        quotes
+          ? async (inv) => {
+              const res = await convertQuote(inv.id);
+              if (res.error || !res.id) throw new Error(res.error ?? "No se pudo crear la factura");
+              router.push(`/facturacion/estudio?doc=${res.id}`);
+            }
+          : undefined
+      }
       onNew={(base) => {
-        if (!base) return router.push("/facturacion/nueva");
+        if (!base) return router.push(newHref);
         const fd = new FormData();
         fd.set("id", base.id);
-        fd.set("as", "invoice");
+        fd.set("as", quotes ? "quote" : "invoice");
         void copyInvoice(fd);
       }}
       onSave={async (lines, inv) => {
@@ -114,7 +162,7 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
         const due = new Date(Date.parse(`${inv.issued}T12:00:00Z`) + inv.terms * 86_400_000).toISOString().slice(0, 10);
         const res = await saveInvoice({
           id: r.id,
-          kind: "invoice",
+          kind,
           clientId: inv.clientId,
           projectId: r.projectId,
           issueDate: inv.issued,
@@ -135,7 +183,7 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
         fd.set("id", inv.id);
         fd.set("to", details.to);
         if (details.copyMe) fd.set("cc", viewer.email);
-        fd.set("subject", `Factura ${inv.number} · ${studio.name}`);
+        fd.set("subject", `${quotes ? "Cotización" : "Factura"} ${inv.number} · ${studio.name}`);
         fd.set("body", details.message);
         const r = await emailInvoice(undefined, fd);
         if (r?.error) throw new Error(r.error);
@@ -170,7 +218,7 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
         const r = await emailInvoice(undefined, fd);
         if (r?.error) throw new Error(r.error);
       }}
-      onSettings={() => router.push("/facturacion/ecf")}
+      onSettings={() => router.push("/facturacion/estudio/ajustes")}
     />
     </div>
   );

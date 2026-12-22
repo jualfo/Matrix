@@ -248,6 +248,47 @@ export async function copyInvoice(form: FormData) {
   redirect(`/facturacion/${newIdStr}/editar`);
 }
 
+/** Convierte una cotización en un borrador de factura (e-CF 31 por defecto) y devuelve su id. */
+export async function convertQuote(id: string): Promise<{ id?: string; error?: string }> {
+  const { user } = await authorize("billing.manage");
+  const src = await invoiceWithLines(z.string().min(1).parse(id));
+  if (!src || src.inv.kind !== "quote") return { error: "Cotización no encontrada." };
+  const s = await getBillingSettings();
+  const today = todayLocal();
+  const newIdStr = newId();
+  const d = db();
+  const [client] = await d.select().from(schema.clients).where(eq(schema.clients.id, src.inv.clientId)).limit(1);
+  // Como factura sí aplican las retenciones del cliente (ISR e ITBIS), que en la cotización no se restaban.
+  const t = computeTotals(src.lines, { withholds: !!client?.withholds, itbisPct: s.retainItbisPct, isrPct: s.retainIsrPct });
+  await d.insert(schema.invoices).values({
+    id: newIdStr,
+    number: await nextInvoiceNumber("invoice"),
+    kind: "invoice",
+    clientId: src.inv.clientId,
+    projectId: src.inv.projectId,
+    issueDate: today,
+    dueDate: addDays(today, s.dueDays),
+    currency: src.inv.currency,
+    exchangeRate: src.inv.exchangeRate,
+    ecfType: "31",
+    notes: src.inv.notes,
+    terms: src.inv.terms,
+    paymentInfo: src.inv.paymentInfo,
+    reminders: true,
+    subtotal: t.subtotal,
+    discountTotal: t.discountTotal,
+    itbisTotal: t.itbisTotal,
+    itbisWithheld: t.itbisWithheld,
+    isrWithheld: t.isrWithheld,
+    total: t.total,
+    createdBy: user.id,
+  });
+  await d.insert(schema.invoiceLines).values(src.lines.map((l) => ({ ...l, id: newId(), invoiceId: newIdStr })));
+  await recordActivity({ actorId: user.id, verb: "invoice.from_quote", entityType: "project", entityId: newIdStr, projectId: src.inv.projectId, summary: `Convirtió la cotización ${src.inv.number} en factura` });
+  revalidatePath("/facturacion", "layout");
+  return { id: newIdStr };
+}
+
 // ─── Cobros ───────────────────────────────────────────────────────
 export async function addPayment(_prev: ActionState, form: FormData): Promise<ActionState> {
   try {

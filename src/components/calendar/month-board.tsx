@@ -72,6 +72,7 @@ export function MonthBoard({ items, anchor, today, google, user }: { items: CalI
           {notice}
         </p>
       )}
+      <div className="h-[calc(100dvh-12.5rem)] min-h-[520px]">
       <MonthCalendar
         key={anchor.slice(0, 7)}
         events={events}
@@ -97,6 +98,7 @@ export function MonthBoard({ items, anchor, today, google, user }: { items: CalI
           if (r.error) fail(r.error);
         }}
       />
+      </div>
     </div>
   );
 }

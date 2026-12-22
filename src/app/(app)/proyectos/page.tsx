@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
-import { STATUS_LABELS } from "@/components/projects/project-form";
+import { STATUS_LABELS } from "@/lib/project-status";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/db/schema";
 import { formatDate } from "@/lib/utils";
 import { asc } from "drizzle-orm";

@@ -97,7 +97,7 @@ export function ChatComposer({
   const info = providers.find((p) => p.id === provider);
   return (
     <div className="relative" ref={wrap}>
-      <div className="absolute -top-9 right-1 z-10">
+      <div className="absolute -top-9 right-1 z-10 hidden md:block">
         <EmojiButton
           onPick={(e) => {
             const ta = wrap.current?.querySelector("textarea");

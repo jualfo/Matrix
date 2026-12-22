@@ -9,7 +9,7 @@ import type { Project } from "@/db/schema";
 
 export const PROJECT_COLORS = ["#22c55e", "#3b82f6", "#a855f7", "#f97316", "#ef4444", "#eab308", "#14b8a6", "#ec4899", "#64748b"];
 
-export const STATUS_LABELS = { active: "Activo", paused: "En pausa", done: "Terminado", archived: "Archivado" } as const;
+import { STATUS_LABELS } from "@/lib/project-status";
 
 export function ProjectForm({ project, clients = [], servers = [] }: { project?: Project; clients?: { id: string; name: string }[]; servers?: { id: string; name: string; host: string }[] }) {
   const [state, action] = useActionState(project ? updateProject : createProject, undefined);

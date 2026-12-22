@@ -716,8 +716,8 @@ function PhoneScroll({ enabled, children }: { enabled: boolean; children: ReactN
 }
 
 const shortcutList: [string, string][] = [
-  ["Arrow keys", "Moverte entre días"], ["Enter", "Abrir el día"], ["Page up, Page down", "Mes anterior o siguiente"], ["T", "Ir a hoy"], ["N", "Nuevo evento en el día elegido"],
-  ["/", "Filtrar eventos"], ["E", "Editar el evento abierto"], ["Alt y flechas", "Mover el evento"], ["Delete", "Borrar el evento"], ["Escape", "Volver al día"], ["⌘K", "Buscar en la barra"],
+  ["Flechas", "Moverte entre días"], ["Enter", "Abrir el día"], ["Re Pág, Av Pág", "Mes anterior o siguiente"], ["T", "Ir a hoy"], ["N", "Nuevo evento en el día elegido"],
+  ["/", "Filtrar eventos"], ["E", "Editar el evento abierto"], ["Alt y flechas", "Mover el evento"], ["Supr", "Borrar el evento"], ["Escape", "Volver al día"], ["⌘K", "Buscar en la barra"],
 ];
 
 function Shortcuts({ id, onClose }: { id: string; onClose: () => void }) {

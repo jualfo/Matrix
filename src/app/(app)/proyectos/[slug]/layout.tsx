@@ -2,7 +2,7 @@ import { getProjectBySlug } from "@/lib/queries";
 import { requireUser } from "@/lib/auth";
 import { ProjectTabs } from "@/components/projects/project-tabs";
 import { Badge } from "@/components/ui/badge";
-import { STATUS_LABELS } from "@/components/projects/project-form";
+import { STATUS_LABELS } from "@/lib/project-status";
 
 const TONE = { active: "success", paused: "warning", done: "info", archived: "neutral" } as const;
 
@@ -22,7 +22,7 @@ export default async function ProjectLayout({ children, params }: { children: Re
             {p.client ?? "Proyecto propio"} · <span className="font-mono">{p.key}</span>
           </p>
         </div>
-        <Badge tone={TONE[p.status]} className="ml-auto">
+        <Badge tone={TONE[p.status]} className="ml-auto shrink-0">
           {STATUS_LABELS[p.status]}
         </Badge>
       </div>

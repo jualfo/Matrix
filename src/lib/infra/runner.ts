@@ -133,6 +133,6 @@ export async function checkStaleDomains(limit = 10) {
   return stale.length;
 }
 
-export async function pruneChecks(days = 30) {
+export async function pruneChecks(days = 90) {
   await db().delete(schema.monitorChecks).where(lt(schema.monitorChecks.createdAt, new Date(Date.now() - days * 86400000)));
 }

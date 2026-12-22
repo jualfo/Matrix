@@ -136,3 +136,18 @@ export async function quickAsk(question: string, prefer: "claude" | "codex" | "g
     return { ok: false, error: e instanceof Error ? e.message : "No se pudo preguntar." };
   }
 }
+
+/** Guarda la valoración (👍/👎) de una respuesta de la IA, con motivos y comentario. */
+export async function rateAiMessage(input: { id: string; rating: "up" | "down" | null; reasons: string[]; comment: string }) {
+  const { user } = await authorize();
+  const v = z
+    .object({ id: z.string().min(1).max(30), rating: z.enum(["up", "down"]).nullable(), reasons: z.array(z.string().max(60)).max(8), comment: z.string().max(500) })
+    .parse(input);
+  const [msg] = await db().select({ conv: schema.aiMessages.conversationId }).from(schema.aiMessages).where(eq(schema.aiMessages.id, v.id)).limit(1);
+  if (!msg || !(await own(user.id, msg.conv))) throw new Error("No encontré esa respuesta.");
+  const feedback = [v.reasons.join(", "), v.comment.trim()].filter(Boolean).join(" — ").slice(0, 600) || null;
+  await db()
+    .update(schema.aiMessages)
+    .set({ rating: v.rating, feedback: v.rating ? feedback : null })
+    .where(and(eq(schema.aiMessages.id, v.id), eq(schema.aiMessages.role, "assistant")));
+}

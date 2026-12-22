@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { asc, gte } from "drizzle-orm";
-import { monitorHealth } from "@/lib/infra/monitor-health";
-import { MonitorStatus } from "@/components/infra/monitor-status";
+import { buildUptime } from "@/lib/infra/uptime";
+import { UptimeStatus } from "@/components/arc/blocks/uptime-status/uptime-status";
 import { Activity, Plus } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
@@ -37,11 +37,11 @@ export default async function MonitorsPage() {
         .where(
           gte(
             schema.monitorChecks.createdAt,
-            new Date(new Date().getTime() - 30 * 86_400_000),
+            new Date(new Date().getTime() - 90 * 86_400_000),
           ),
         )
     : [];
-  const health = monitorHealth(active, checks);
+  const uptime = active.length ? buildUptime(active, checks) : null;
   return (
     <>
       <PageHeader
@@ -59,7 +59,7 @@ export default async function MonitorsPage() {
         <EmptyState icon={Activity} title="Sin monitores" />
       ) : (
         <div className="grid gap-4">
-          {health.length > 0 && <MonitorStatus monitors={health} />}
+          {uptime && <UptimeStatus {...uptime} />}
           <Card className="divide-y divide-border">
             {monitors.map((m) => (
               <div key={m.id} className="flex items-center gap-3 p-3">

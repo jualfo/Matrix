@@ -6,19 +6,26 @@ import { deleteGoal } from "@/lib/actions/finance";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GoalBar } from "@/components/finance/goal-bar";
+import { GoalsBoard } from "@/components/finance/goals-board";
+import { goalsView } from "@/lib/finance/goals-view";
+import { requireUser } from "@/lib/auth";
+import { Receipt } from "lucide-react";
 import { GoalForm } from "@/components/finance/forms";
 
 export const metadata = { title: "Metas" };
 
 export default async function GoalsPage() {
+  const { user } = await requireUser();
   const today = todayLocal();
   const goals = await db().select().from(schema.goals);
   const vals = await Promise.all(goals.map(async (g) => ({ g, current: await goalCurrent(g.metric, today, g.current) })));
+  const quarters = goalsView(vals, today, { name: user.name, avatar: user.image ?? undefined }, { name: "Facturación", icon: <Receipt className="size-3" /> });
   return (
     <>
-      <PageHeader title="Metas" description="Las metas de ingresos se actualizan solas con tus cobros." />
-      <div className="grid gap-4">
+      <PageHeader title="Metas" description="Las metas de ingresos se actualizan solas con tus cobros. Las tuyas se actualizan con «Anotar avance»." />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        {vals.length > 0 && <GoalsBoard quarters={quarters} />}
+        <div className="grid gap-4">
         <Card>
           <CardHeader>
             <CardTitle>Nueva meta</CardTitle>
@@ -28,12 +35,13 @@ export default async function GoalsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="grid gap-5 pt-5">
-            {vals.map(({ g, current }) => (
-              <div key={g.id} className="flex items-start gap-3">
-                <div className="flex-1">
-                  <GoalBar name={g.name} current={current} target={g.target} dueDate={g.dueDate} />
-                </div>
+          <CardHeader>
+            <CardTitle>Tus metas</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-1">
+            {vals.map(({ g }) => (
+              <div key={g.id} className="flex items-center gap-3 text-[13px]">
+                <span className="min-w-0 flex-1 truncate">{g.name}</span>
                 <DeleteForm title="Eliminar meta" action={deleteGoal}>
                   <input type="hidden" name="id" value={g.id} />
                   <Button size="sm" variant="ghost" className="text-muted-foreground">
@@ -45,6 +53,7 @@ export default async function GoalsPage() {
             {!vals.length && <p className="text-sm text-muted-foreground">Sin metas todavía.</p>}
           </CardContent>
         </Card>
+        </div>
       </div>
     </>
   );

@@ -648,6 +648,9 @@ export const aiMessages = mysqlTable(
     costUsd: decimal("cost_usd", { precision: 10, scale: 4, mode: "number" }),
     durationMs: int("duration_ms"),
     error: varchar("error", { length: 500 }),
+    /** Valoración de la respuesta (👍/👎) con motivos y comentario. */
+    rating: mysqlEnum("rating", ["up", "down"]),
+    feedback: varchar("feedback", { length: 600 }),
     createdAt: createdAt(),
   },
   (t) => [index("ai_msg_conv_idx").on(t.conversationId, t.createdAt), index("ai_msg_created_idx").on(t.createdAt)],

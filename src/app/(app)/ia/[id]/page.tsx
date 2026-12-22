@@ -53,6 +53,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           provider: m.provider,
           model: m.model,
           error: m.error,
+          rating: m.rating,
           meta:
             m.role === "assistant" && !m.error
               ? [m.model, m.outputTokens != null ? `${(m.inputTokens ?? 0).toLocaleString()} → ${m.outputTokens.toLocaleString()} tokens` : null, m.durationMs ? `${(m.durationMs / 1000).toFixed(1)} s` : null]

@@ -109,6 +109,18 @@ export async function deleteGoal(form: FormData) {
   revalidatePath("/finanzas", "layout");
 }
 
+/** Anota el avance de una meta manual (las de ingresos se actualizan solas). */
+export async function checkInGoal(input: { id: string; value: number; note?: string }) {
+  const { user } = await authorize("billing.manage");
+  const { id, value, note } = z.object({ id: z.string().min(1), value: z.number().finite().min(0).max(1e12), note: z.string().max(240).optional() }).parse(input);
+  const [goal] = await db().select().from(schema.goals).where(eq(schema.goals.id, id)).limit(1);
+  if (!goal) throw new Error("Esa meta ya no existe.");
+  if (goal.metric !== "custom") throw new Error("Esta meta se actualiza sola con tus cobros.");
+  await db().update(schema.goals).set({ current: value }).where(eq(schema.goals.id, id));
+  await recordActivity({ actorId: user.id, verb: "finance.goal", entityType: "finance", summary: `Anotó avance en la meta ${goal.name}: ${formatMoney(value, "DOP")}${note ? ` (${note})` : ""}` });
+  revalidatePath("/finanzas", "layout");
+}
+
 // ─── Cuentas y tarjetas ──────────────────────────────────────────
 const accountInput = z.object({
   name: z.string().trim().min(1, "Ponle un nombre").max(80),

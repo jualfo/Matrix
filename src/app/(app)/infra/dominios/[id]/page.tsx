@@ -16,6 +16,7 @@ import { daysLeft, formatDate, timeAgo } from "@/lib/utils";
 import { DNS_TYPES, godaddyStatus, listRecords, recordKey } from "@/lib/dns/godaddy";
 import { dnsHistory } from "@/lib/dns/history";
 import { DnsZone } from "@/components/dns/zone";
+import { DomainCheck } from "@/components/infra/domain-check";
 
 export default async function DomainPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -99,6 +100,11 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
           </Link>
           .
         </p>
+      )}
+      {srv && /^\d+\.\d+\.\d+\.\d+$/.test(srv.host) && (
+        <div className="mb-4">
+          <DomainCheck domain={d.name} serverName={srv.name} serverIp={srv.host} subdomain={!!d.parentId} />
+        </div>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">

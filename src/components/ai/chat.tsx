@@ -7,12 +7,15 @@ import { Markdown } from "./markdown";
 import { ChatComposer, MAX_MESSAGE } from "./chat-composer";
 import { AgentRun } from "@/components/arc/blocks/agent-run/agent-run";
 import type { RunStep } from "@/components/arc/blocks/agent-run/agent-run-types";
+import { CopyButton } from "@/components/arc/copy-button/copy-button";
+import { FeedbackActions } from "@/components/arc/response-feedback/response-feedback";
+import { rateAiMessage } from "@/lib/actions/ai";
 import { AnthropicMark, GeminiColorMark, OpenaiMark } from "@/components/arc/provider-status/provider-status-marks";
 
 type Run = { task: string; startedAt: number; endedAt?: number; steps: RunStep[] };
 const MARKS = { claude: AnthropicMark, codex: OpenaiMark, gemini: GeminiColorMark } as const;
 
-type Msg = { id: string; role: "user" | "assistant"; content: string; provider?: AiProvider | null; model?: string | null; error?: string | null; meta?: string };
+type Msg = { id: string; role: "user" | "assistant"; content: string; provider?: AiProvider | null; model?: string | null; error?: string | null; meta?: string; savedId?: string; rating?: "up" | "down" | null };
 type ProviderInfo = { id: AiProvider; label: string; color: string; connected: boolean; models: { id: string; label: string }[] };
 
 export function Chat({
@@ -112,7 +115,7 @@ export function Chat({
             const meta = [ev.model, u.outputTokens != null ? `${(u.inputTokens ?? 0).toLocaleString()} → ${u.outputTokens.toLocaleString()} tokens` : null, `${((u.durationMs ?? Date.now() - started) / 1000).toFixed(1)} s`]
               .filter(Boolean)
               .join(" · ");
-            setMessages((m) => m.map((x) => (x.id === aid ? { ...x, meta } : x)));
+            setMessages((m) => m.map((x) => (x.id === aid ? { ...x, meta, savedId: ev.id } : x)));
           } else if (ev.type === "error") {
             setMessages((m) => m.map((x) => (x.id === aid ? { ...x, error: ev.message } : x)));
           }
@@ -184,6 +187,22 @@ export function Chat({
                 })()}
                 {m.content ? <Markdown text={m.content} /> : !m.error && !runs[m.id]?.steps.length && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
                 {m.error && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{m.error}</p>}
+                {m.content && !m.error && (m.savedId ?? (m.id.startsWith("a-") ? null : m.id)) && (
+                  <FeedbackActions
+                    className="-ml-1"
+                    leading={<CopyButton value={m.content} label="Copiar respuesta" iconOnly variant="plain" />}
+                    messageId={m.savedId ?? m.id}
+                    defaultRating={m.rating ?? null}
+                    negativeReasons={["Incorrecta", "No siguió lo que pedí", "Incompleta", "Muy larga", "Datos desactualizados"]}
+                    positiveReasons={["Correcta", "Clara", "Útil", "Rápida"]}
+                    commentPlaceholder="¿Qué podría mejorar? (opcional)"
+                    thanksMessage="Gracias, quedó guardado"
+                    privacyNote={null}
+                    onFeedback={async (e) => {
+                      await rateAiMessage({ id: e.messageId!, rating: e.rating, reasons: e.reasons, comment: e.comment });
+                    }}
+                  />
+                )}
               </div>
             ),
           )}

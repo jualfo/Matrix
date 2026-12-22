@@ -126,8 +126,9 @@ export async function POST(req: NextRequest) {
               status: "done",
               ms: 0,
             });
+            const assistantId = newId();
             await d.insert(schema.aiMessages).values({
-              id: newId(),
+              id: assistantId,
               conversationId: conv.id,
               role: "assistant",
               content: ev.text || text,
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest) {
               costUsd: ev.usage.costUsd ?? null,
               durationMs: ev.usage.durationMs,
             });
-            send({ type: "done", usage: ev.usage, model: ev.model });
+            send({ type: "done", usage: ev.usage, model: ev.model, id: assistantId });
           } else {
             step({ id: stage === "connect" ? "connect" : stage === "think" ? "think" : "write", status: "rejected", reason: ev.message.slice(0, 200) });
             await d.insert(schema.aiMessages).values({

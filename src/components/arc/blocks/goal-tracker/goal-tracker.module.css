@@ -1,0 +1,183 @@
+.root {
+  container-type: inline-size;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+.root *, .root *::before, .root *::after { box-sizing: border-box; }
+
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* Header */
+.head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 16px 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+.headText { display: grid; gap: 2px; min-width: 0; }
+.title { margin: 0; font-size: calc(var(--text-base) - 1px); line-height: 20px; font-weight: 500; letter-spacing: -0.005em; }
+.meta { display: flex; min-width: 0; margin: 0; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); line-height: 18px; white-space: nowrap; }
+.stepper { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.quarterLabel { display: inline-flex; justify-content: center; min-width: 64px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+button.iconButton[aria-label] { width: var(--control-height-sm); padding-inline: 0; }
+
+/* Quarter panels */
+.panels { position: relative; }
+.panel { width: 100%; }
+.objectives { display: grid; margin: 0; padding: 8px; list-style: none; }
+.objective + .objective::before { content: ""; display: block; height: 1px; margin: 4px 12px; background: var(--border-subtle); }
+
+.objectiveRow, .krRow {
+  display: flex; width: 100%; align-items: flex-start; gap: 8px; margin: 0;
+  border: 0; border-radius: var(--radius-control); background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+  transition: background-color var(--duration-instant) ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.objectiveRow { padding: 12px; }
+.krRow { padding: 8px 12px 8px 36px; }
+.krRow[data-static] { cursor: default; }
+.objectiveRow:hover, .krRow:not([data-static]):hover { background: var(--surface-muted); }
+.objectiveRow:active, .krRow:not([data-static]):active { background: color-mix(in oklab, var(--surface-muted), var(--foreground) 5%); }
+
+.chevron { flex: none; margin-top: 2px; color: var(--text-muted); transition: transform var(--duration-standard) var(--ease-standard); }
+.objectiveRow[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+
+.lines { display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; row-gap: 4px; }
+.objectiveTitle, .krTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.objectiveTitle { font-weight: 500; }
+.percentCell { position: relative; justify-self: end; display: inline-flex; }
+.percent, .number { font-variant-numeric: tabular-nums; }
+.percent { justify-self: end; min-width: 4ch; text-align: right; }
+.delta { position: absolute; right: 100%; margin-right: 6px; color: var(--success); font-size: calc(var(--text-sm) - 1px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.delta[data-negative] { color: var(--text-muted); }
+
+.rowMeta { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); line-height: 20px; white-space: nowrap; }
+.dot { flex: none; color: var(--text-muted); }
+.meta .dot { margin-inline: 6px; }
+.owner { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.owner .ownerAvatar { flex: none; width: 18px; height: 18px; font-size: 8px; }
+.ownerName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.value { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.value .swapItem { overflow: hidden; text-overflow: ellipsis; }
+.source { display: inline-flex; flex: none; color: var(--text-muted); }
+.source svg { width: 13px; height: 13px; }
+
+/* Confidence: reserves the widest label so swaps never move what follows. */
+.confidence { display: inline-grid; flex: none; color: var(--text-secondary); }
+.confidence > * { grid-area: 1 / 1; }
+.sizer, .confidenceShown { display: inline-flex; align-items: center; gap: 5px; }
+.sizer { visibility: hidden; }
+.confidenceIcon { flex: none; transition: color var(--duration-fast) ease-out; }
+.confidence[data-confidence="on-track"] .confidenceIcon { color: var(--success); }
+.confidence[data-confidence="at-risk"] .confidenceIcon { color: var(--warning); }
+.confidence[data-confidence="off-track"] .confidenceIcon { color: var(--danger); }
+
+/* Meter */
+.meter { position: relative; justify-self: end; display: block; width: 112px; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface-muted); }
+.meterFill { position: absolute; inset: 0; border-radius: inherit; background: var(--success); transition: background-color var(--duration-standard) ease-out; }
+.meter[data-confidence="at-risk"] .meterFill { background: var(--warning); }
+.meter[data-confidence="off-track"] .meterFill { background: var(--danger); }
+
+/* Objective body: key results and the check-in form share one cell, so opening the form never changes the height. */
+.body { overflow: hidden; }
+.bodyInner { display: grid; padding-bottom: 4px; }
+.bodyInner > * { grid-area: 1 / 1; min-width: 0; }
+.keyResults { display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+.keyResults > li { display: grid; }
+.keyResults .krRow { align-items: center; }
+
+.checkIn { display: grid; align-content: start; gap: 8px; padding: 8px 12px 8px 36px; }
+.checkIn:not([data-visible]) { visibility: hidden; }
+.checkInHead { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 4px; }
+.checkInHead .krTitle { font-weight: 500; }
+.checkInMeta { flex: none; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.valueField, .noteField {
+  display: flex; min-width: 0; height: 44px; align-items: center; gap: 4px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--background);
+  transition: border-color var(--duration-instant) ease-out;
+}
+.valueField { flex: 1 1 120px; max-width: 160px; }
+.valueField:hover, .noteField:hover { border-color: color-mix(in oklab, var(--border), var(--foreground) 18%); }
+.valueField:focus-within, .noteField:focus-within { border-color: var(--accent); }
+.valueField[data-invalid] { border-color: var(--danger); }
+.valueInput, .noteInput { width: 100%; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--foreground); font: inherit; font-size: max(var(--text-sm), var(--text-field-floor, 0px)); }
+.valueInput { font-variant-numeric: tabular-nums; }
+.noteInput::placeholder { color: var(--text-muted); }
+.valueInput:disabled, .noteInput:disabled { color: var(--text-secondary); }
+.affix { flex: none; color: var(--text-muted); }
+.confidencePicker { flex: none; }
+
+.actions { display: flex; align-items: center; gap: 4px; padding-top: 4px; }
+.projection { display: flex; flex: 1; min-width: 0; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); white-space: nowrap; }
+.projection .swapItem { display: inline-flex; align-items: center; gap: 6px; }
+.projection[data-error] { color: var(--danger); }
+.projection .number:last-child { color: var(--foreground); }
+.arrow { flex: none; color: var(--text-muted); }
+
+/* Empty planning state */
+.empty { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 240px; padding: 32px 24px; text-align: center; }
+.emptyTitle { margin: 0; font-weight: 500; }
+.emptyText { max-width: 34ch; margin: 0; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); line-height: 18px; text-wrap: balance; }
+
+/* Footer */
+.foot { display: flex; min-height: 57px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; border-top: 1px solid var(--border-subtle); }
+.footText { display: flex; min-width: 0; color: var(--text-muted); font-size: calc(var(--text-sm) - 1px); white-space: nowrap; }
+.footText .swapItem { display: inline-flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; }
+.footIcon { flex: none; color: var(--success); }
+
+/* Crossfade: old and new share a cell during the swap. */
+.swap { display: inline-grid; min-width: 0; }
+.swapItem { grid-area: 1 / 1; min-width: 0; white-space: nowrap; }
+
+@container (max-width: 480px) {
+  .meter { width: 72px; }
+  .valueField { max-width: none; }
+}
+@container (max-width: 380px) {
+  .head { padding-left: 16px; }
+  .foot { padding-left: 16px; }
+  .objectives { padding: 6px; }
+  .objectiveRow { padding: 10px; }
+  .krRow, .checkIn { padding-left: 34px; padding-right: 10px; }
+  .owner .ownerName { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron, .meterFill, .confidenceIcon { transition: none; }
+}
+
+:root .confidence { display: inline-grid; color: var(--v2-ink); }
+:root .meterFill { background: var(--accent); }
+:root .title { font-size: var(--v2-text-heading); }
+
+:root .owner .ownerAvatar { width: 24px; height: 24px; }
+:root .lines { grid-template-columns: minmax(0, 1fr) auto; }
+:root .objectiveTitle,
+:root .krTitle,
+:root .footText .swapItem { white-space: normal; overflow-wrap: anywhere; }
+:root .confidencePicker [aria-pressed="true"] { color: var(--link-accent); }
+@container (max-width: 480px) {
+  .head { flex-wrap: wrap; gap: 8px; }
+  .stepper { margin-left: auto; }
+  .actions { flex-wrap: wrap; justify-content: flex-end; }
+  .projection { flex-basis: 100%; }
+  .checkInHead { flex-wrap: wrap; gap: 4px; }
+  .checkIn, .krRow { padding-left: 12px; }
+  .lines { column-gap: 8px; }
+  .rowMeta { flex-wrap: wrap; white-space: normal; }
+  .rowMeta .dot { display: none; }
+  .meter { width: 44px; }
+  .krRow .percentCell { margin-inline-start: 36px; }
+  .krRow .rowMeta, .krRow .meter { grid-column: 1 / -1; }
+  .krRow .meter { width: 100%; height: 4px; margin-top: 4px; }
+  .ownerName { display: none; }
+  .keyResults { grid-auto-rows: auto; }
+  .value .swapItem { white-space: normal; overflow-wrap: anywhere; }
+}

@@ -106,7 +106,7 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
       </div>
       <div className={styles.navPanel}>
         <div className={styles.navInner}>
-          <div className={styles.searchRow}>
+          <div className={styles.searchRow} data-tour="menu">
             <div className={styles.searchClip} data-rail-hidden="" inert={rail}>
               <div className={styles.search}>
                 <SearchField
@@ -166,11 +166,11 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
                     <div className={styles.groupInner}>
                       <RailTip enabled={rail} label={M.label}>
                         {expandable && !rail ? (
-                          <button type="button" className={styles.groupButton} data-holds={holds || undefined} data-lit={lit || undefined} aria-expanded={isOpen} onClick={toggle}>
+                          <button type="button" data-tour={`mod-${M.id}`} className={styles.groupButton} data-holds={holds || undefined} data-lit={lit || undefined} aria-expanded={isOpen} onClick={toggle}>
                             {inner}
                           </button>
                         ) : (
-                          <Link href={M.href} className={styles.groupButton} data-holds={g.here || undefined} data-lit={lit || undefined} aria-current={g.here ? "page" : undefined} aria-label={M.label}>
+                          <Link href={M.href} data-tour={`mod-${M.id}`} className={styles.groupButton} data-holds={g.here || undefined} data-lit={lit || undefined} aria-current={g.here ? "page" : undefined} aria-label={M.label}>
                             {inner}
                           </Link>
                         )}
@@ -213,7 +213,7 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
               )}
             </div>
           </nav>
-          <div className="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-2">{footer}</div>
+          <div className="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-2" data-tour="ajustes">{footer}</div>
         </div>
       </div>
     </motion.div>

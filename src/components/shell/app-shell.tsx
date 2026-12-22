@@ -19,7 +19,8 @@ import { UserMenu } from "./user-menu";
 import { TerminalProvider, type DockServer } from "@/components/infra/terminal-dock";
 import { YtProvider } from "@/components/music/yt-dock";
 import { MobileNav, type MobileIa } from "./mobile-nav";
-import { OnboardingGate } from "./onboarding-gate";
+import { MatrixTour } from "./matrix-tour";
+import { QuickAsk } from "@/components/ai/quick-ask";
 import { DocsNav, type NavGroup, type NavPage } from "./docs-nav";
 
 type Props = {
@@ -127,6 +128,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
               <Menu className="size-5" />
             </button>
             <button
+              data-tour="buscar"
               onClick={() => setPaletteOpen(true)}
               className="flex h-8 w-full min-w-0 max-w-md items-center gap-2 rounded-md border border-border bg-muted/40 px-3 text-left text-xs text-muted-foreground hover:bg-muted"
             >
@@ -134,7 +136,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
               <span className="truncate">Buscar o ejecutar un comando…</span>
               <span className="ml-auto hidden sm:inline-flex"><Kbd keys="mod+k" /></span>
             </button>
-            <div className="ml-auto flex shrink-0"><Notifications items={notifications} count={alerts} /></div>
+            <div className="ml-auto flex shrink-0" data-tour="avisos"><Notifications items={notifications} count={alerts} /></div>
           </header>
           <YtProvider>
             <SpotifyProvider enabled={music}>
@@ -144,6 +146,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
                 </main>
               </TerminalProvider>
               <NowPlayingDock home={home} />
+              <QuickAsk />
             </SpotifyProvider>
           </YtProvider>
         </div>
@@ -174,7 +177,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
       )}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} projects={projects} />
       <Suspense fallback={null}>
-        <OnboardingGate pending={onboarding} />
+        <MatrixTour pending={onboarding} />
       </Suspense>
     </Tooltip.Provider>
   );

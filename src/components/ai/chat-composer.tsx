@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { EmojiButton, insertAtCursor } from "@/components/ui/emoji-button";
 import { useReducedMotion } from "motion/react";
 import { Composer, type ComposerDraft } from "@/components/arc/blocks/ai-composer/composer";
 import type { ComposerModel, ContextItem, SlashCommand } from "@/components/arc/blocks/ai-composer/composer-data";
@@ -88,13 +89,22 @@ export function ChatComposer({
 }) {
   const reduced = useReducedMotion() ?? false;
   const [notice, setNotice] = useState("");
+  const wrap = useRef<HTMLDivElement>(null);
   const models = useMemo(() => composerModels(providers), [providers]);
   const commands = useMemo(() => composerCommands(prompts), [prompts]);
   const contexts: ContextItem[] = useMemo(() => projects.map((p) => ({ id: p.id, label: p.name, group: "Proyectos", meta: "Usar su contexto", kind: "project" })), [projects]);
   const current = models.find((m) => m.id === modelId(provider, model)) ?? models[0];
   const info = providers.find((p) => p.id === provider);
   return (
-    <>
+    <div className="relative" ref={wrap}>
+      <div className="absolute -top-9 right-1 z-10">
+        <EmojiButton
+          onPick={(e) => {
+            const ta = wrap.current?.querySelector("textarea");
+            if (ta) insertAtCursor(ta, e);
+          }}
+        />
+      </div>
       <Composer
         models={models}
         model={current}
@@ -125,6 +135,6 @@ export function ChatComposer({
       <p className="sr-only" role="status" aria-live="polite">
         {notice}
       </p>
-    </>
+    </div>
   );
 }

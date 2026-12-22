@@ -11,6 +11,7 @@ import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Button } from "@/components/ui/button";
 import { FileDropzone } from "@/components/arc/file-dropzone/file-dropzone";
 import { RichTextEditor, type RichTextEditorHandle } from "@/components/arc/rich-text-editor/rich-text-editor";
+import { EmojiButton } from "@/components/ui/emoji-button";
 
 export type ComposerDefaults = {
   accountId?: string;
@@ -76,6 +77,17 @@ function MessageForm({ accounts, defaults, draftKey, replyId, snapshot, reset }:
   const [phase, setPhase] = useState<"edit" | "waiting" | "sending" | "sent" | "discarding">("edit");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editor = useRef<RichTextEditorHandle>(null);
+  // Última posición del cursor en el mensaje, para insertar emojis donde estabas escribiendo.
+  const lastRange = useRef<Range | null>(null);
+  useEffect(() => {
+    const onSel = () => {
+      const sel = window.getSelection();
+      const el = editor.current?.element;
+      if (sel?.rangeCount && el?.contains(sel.anchorNode)) lastRange.current = sel.getRangeAt(0).cloneRange();
+    };
+    document.addEventListener("selectionchange", onSel);
+    return () => document.removeEventListener("selectionchange", onSel);
+  }, []);
   const mounted = useRef(false);
   const flushOnExit = useEffectEvent(() => { if (pendingDraft.current) void flush(); });
   // El borrador de IA se recoge una vez y queda guardado como cualquier otro cambio.
@@ -211,7 +223,15 @@ function MessageForm({ accounts, defaults, draftKey, replyId, snapshot, reset }:
             current.element.scrollIntoView({ block: "start" });
           }}>Escribir al principio</Button>
         </div>}
-        <div className="min-w-0 rounded-xl border border-border p-3 focus-within:border-ring">
+        <div className="relative min-w-0 rounded-xl border border-border p-3 pr-10 focus-within:border-ring">
+          <EmojiButton className="absolute right-2 top-2 grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" onPick={(emoji) => {
+            const el = editor.current?.element;
+            if (!el) return;
+            el.focus();
+            const sel = window.getSelection();
+            if (lastRange.current && sel) { sel.removeAllRanges(); sel.addRange(lastRange.current); }
+            document.execCommand("insertText", false, emoji);
+          }} />
           <RichTextEditor ref={editor} defaultValue={initial} onChange={() => save()}
             aria-label="Mensaje" placeholder="Escribe tu mensaje…" blockHint="Escribe / para insertar un bloque" />
         </div>

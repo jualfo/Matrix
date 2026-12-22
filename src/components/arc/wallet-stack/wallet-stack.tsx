@@ -513,7 +513,7 @@ export function WalletStack({ cards, label = "Wallet", currency = "USD", locale 
 
   const format = new Intl.NumberFormat(locale, { style: "currency", currency });
   const card = cards[Math.min(active, count - 1)] ?? null;
-  const labelFor = (item: WalletStackCard, index: number) => `${item.issuer} ${item.product} ending in ${item.lastFour}, ${index + 1} of ${count}, ${item.balanceLabel.toLowerCase()} ${format.format(item.balance)}`;
+  const labelFor = (item: WalletStackCard, index: number) => `${item.issuer} ${item.product} terminada en ${item.lastFour}, ${index + 1} de ${count}, ${item.balanceLabel.toLowerCase()} ${format.format(item.balance)}`;
 
   return <MotionConfig reducedMotion="user">
     <div className={[styles.wallet, className].filter(Boolean).join(" ")}>
@@ -530,7 +530,7 @@ export function WalletStack({ cards, label = "Wallet", currency = "USD", locale 
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.span key={active} className={styles.countValue} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={motionTokens.spring.smooth}>{active + 1}</motion.span>
                 </AnimatePresence>
-                <span> of {count}</span>
+                <span> de {count}</span>
               </motion.span>}
         </AnimatePresence>
       </div>
@@ -575,7 +575,7 @@ export function WalletStack({ cards, label = "Wallet", currency = "USD", locale 
         </motion.section>
       </div>
       <p id={hintId} className={styles.srOnly}>Arrow keys switch cards. Enter opens a card and Escape puts it back.</p>
-      <p className={styles.srOnly} aria-live="polite">{card ? isOpen ? `${card.issuer} ${card.product} open` : `${card.issuer} ${card.product} in front, ${active + 1} of ${count}` : ""}</p>
+      <p className={styles.srOnly} aria-live="polite">{card ? isOpen ? `${card.issuer} ${card.product} abierta` : `${card.issuer} ${card.product} delante, ${active + 1} de ${count}` : ""}</p>
     </div>
   </MotionConfig>;
 }

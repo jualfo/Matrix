@@ -183,7 +183,7 @@ export function AccountsMover({ accounts, entries, initialId }: { accounts: Move
         </div>
       </div>
 
-      <div className={styles.actions}>
+      <div className={styles.actions} style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
         {([["move", "Mover dinero", ArrowLeftRightIcon], ["pay", "Pagar tarjeta", CreditCardIcon]] as const).map(([k, label, glyph]) => (
           <Button key={k} size="sm" variant="secondary" type="button" aria-pressed={action === k} aria-controls={panelId} className={styles.actionButton} onClick={() => (action === k ? setAction(null) : openAction(k))}>
             <span className={styles.actionLabel}>

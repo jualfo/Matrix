@@ -61,7 +61,7 @@ export function AiUsageBoard({ providers, checkedAt }: { providers: UsageProvide
         <div>
           <h2>Uso de tus planes de IA</h2>
           <p>
-            Comprobado {new Date(checkedAt).toLocaleTimeString("es-DO", { timeZone: tz, hour: "numeric", minute: "2-digit" })} · {total.toLocaleString("es-DO")} respuestas en 30 días
+            Comprobado {new Date(checkedAt).toLocaleTimeString("es-DO", { timeZone: tz, hour: "numeric", minute: "2-digit" })} · {total.toLocaleString("es-DO")} {total === 1 ? "respuesta" : "respuestas"} en 30 días
           </p>
         </div>
         <Button

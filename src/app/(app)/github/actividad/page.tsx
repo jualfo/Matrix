@@ -23,7 +23,7 @@ export default async function GitActivityPage() {
       {total === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Sin actividad en GitHub en las últimas 4 semanas.</p>
       ) : (
-        <ActivityTerrain metrics={metrics} title={`@${me.login}`} period={`${fmt(from)} – hoy · 4 semanas superpuestas · hora de Santo Domingo`} />
+        <div style={{ "--accent": "var(--brand)" } as React.CSSProperties}><ActivityTerrain metrics={metrics} title={`@${me.login}`} period={`${fmt(from)} – hoy · 4 semanas superpuestas · hora de Santo Domingo`} /></div>
       )}
     </>
   );

@@ -165,8 +165,8 @@ export function QuickAsk() {
   );
 
   return (
-    <div className={styles.root} style={{ position: "fixed", right: 16, bottom: 16, width: "auto", margin: 0, zIndex: 40 }} data-tour="ayuda">
-      <motion.div className={styles.widget} data-open={open || undefined} initial={false} style={{ position: "relative" }} animate={{ width: open ? pw : LAUNCHER, height: open ? ph : LAUNCHER, borderRadius: open ? 24 : 28 }} transition={reduced ? { duration: 0 } : spring.resize}>
+    <div className={styles.root} style={{ position: "fixed", right: 16, bottom: "max(16px, env(safe-area-inset-bottom))", width: open ? pw : LAUNCHER, height: open ? ph : LAUNCHER, margin: 0, zIndex: 40 }} data-tour="ayuda">
+      <motion.div className={styles.widget} data-open={open || undefined} initial={false} style={{ position: "relative", ...(open ? {} : { background: "var(--brand)", borderColor: "var(--brand)", color: "#04130a" }) }} animate={{ width: open ? pw : LAUNCHER, height: open ? ph : LAUNCHER, borderRadius: open ? 24 : 28 }} transition={reduced ? { duration: 0 } : spring.resize}>
         <AnimatePresence initial={false}>
           {open ? (
             panel

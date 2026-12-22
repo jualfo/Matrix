@@ -333,7 +333,7 @@ export function EnvVariables({
         <header className={styles.header}>
           <div className={styles.headText}>
             <h2 id={headingId} className={styles.title}>{title}</h2>
-            <p className={styles.meta}><span className={styles.mono}>{project}</span><span className={styles.sep} aria-hidden="true" /><span><span className={styles.num}>{keyCount}</span> {keyCount === 1 ? "key" : "keys"} across {ENVIRONMENTS.length} environments</span></p>
+            <p className={styles.meta}><span className={styles.mono}>{project}</span><span className={styles.sep} aria-hidden="true" /><span><span className={styles.num}>{keyCount}</span> {keyCount === 1 ? "variable" : "variables"} en {ENVIRONMENTS.length} entornos</span></p>
           </div>
           <div className={styles.headActions}>
             <Button variant="secondary" data-add-trigger="paste" aria-expanded={addMode === "paste"} onClick={() => openAdd("paste")}><Icon icon={FileUploadIcon} />Importar .env</Button>

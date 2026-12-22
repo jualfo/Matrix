@@ -40,9 +40,11 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
   const router = useRouter();
   const byId = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
 
+  // Nombre corto para la interfaz: las siglas entre paréntesis si las hay (CEDIMAT), si no el nombre.
+  const short = (n: string) => /\(([^)]{2,30})\)\s*$/.exec(n)?.[1] ?? n;
   const studioClients: InvoiceClient[] = clients.map((c, i) => ({
     id: c.id,
-    name: c.name,
+    name: short(c.name),
     contact: c.contact,
     email: c.email,
     avatar: "",
@@ -90,6 +92,7 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
     );
 
   return (
+    <div className="-mx-4 -my-5 h-[calc(100dvh-3rem)] md:-mx-6 md:-my-6">
     <InvoiceStudio
       invoices={invoices}
       clients={studioClients}
@@ -169,5 +172,6 @@ export function StudioView({ rows, clients, studio, viewer }: { rows: StudioRow[
       }}
       onSettings={() => router.push("/facturacion/ecf")}
     />
+    </div>
   );
 }

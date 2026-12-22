@@ -45,9 +45,9 @@ export function useEdgeFade<T extends HTMLElement>(): RefObject<T | null> {
 }
 
 /** A money value that rolls once when it changes: the old figure lifts away as the new one settles. Tabular, right aligned. */
-export function Money({ value, className }: { value: number; className?: string }) {
+export function Money({ value, className, code }: { value: number; className?: string; code?: string }) {
   const reduce = useReducedMotion();
-  const text = money(value);
+  const text = money(value, code);
   return <span className={cx(styles.roll, className)}>
     <AnimatePresence initial={false} mode="popLayout">
       <motion.span key={text} className={styles.rollValue}

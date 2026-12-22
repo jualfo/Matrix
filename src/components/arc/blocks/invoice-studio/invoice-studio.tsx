@@ -14,7 +14,7 @@ import { ScreenShell, ScreenShellButton, ScreenShellMark, useScreenShell } from 
 import type { ScreenShellNavItem, ScreenShellSection } from "../../screen-shell/screen-shell";
 import { motionTokensV2 as motionTokens } from "../../lib/motion-tokens";
 import {
-  NOW_LABEL, TODAY, compactMoney, dueDay, dueText, formatDay, invoiceClients, money, paidWithNames, setStudioCurrency, stateNames, stateOf, studioInfo, studioInvoices, totalsOf, viewer as demoViewer,
+  NOW_LABEL, TODAY, compactMoney, curOf, inDop, sumOf, type Amount, dueDay, dueText, formatDay, invoiceClients, money, paidWithNames, setStudioCurrency, stateNames, stateOf, studioInfo, studioInvoices, totalsOf, viewer as demoViewer,
 } from "./invoice-studio-data";
 import type { InvoiceClient, InvoiceItem, InvoiceState, InvoiceStudioInfo, PaidWith, StudioInvoice } from "./invoice-studio-data";
 import { InvoicePaper } from "./invoice-studio-paper";
@@ -146,30 +146,30 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     return result;
   }, [states]);
   const sums = useMemo(() => {
-    const result = { open: 0, overdue: 0, collected: 0, payments: 0 };
-    for (const invoice of invoices) {
-      const state = states.get(invoice.id);
-      const { total } = totalsOf(invoice);
-      if (state === "open") result.open += total;
-      if (state === "overdue") result.overdue += total;
-      if (state === "paid" && invoice.paidOn?.startsWith(TODAY.slice(0, 7))) { result.collected += total; result.payments++; }
-    }
-    return result;
+    const total = (invoice: StudioInvoice) => totalsOf(invoice).total;
+    const pending = invoices.filter(invoice => ["open", "overdue"].includes(states.get(invoice.id)!));
+    const late = invoices.filter(invoice => states.get(invoice.id) === "overdue");
+    const paid = invoices.filter(invoice => states.get(invoice.id) === "paid" && invoice.paidOn?.startsWith(TODAY.slice(0, 7)));
+    return { pending: sumOf(pending, total), overdue: sumOf(late, total), collected: sumOf(paid, total), payments: paid.length };
   }, [invoices, states]);
 
   // What each client still owes. Clients are ordered once by what they owed when the screen opened, overdue first, so the order
   // carries the weight instead of a rank number, and recording a payment changes a figure without moving the rows under the pointer.
   const balances = useCallback((list: StudioInvoice[]) => clients.map(client => {
-    let owed = 0, late = 0, drafts = 0;
-    for (const invoice of list) {
-      if (invoice.clientId !== client.id) continue;
-      const state = stateOf(invoice);
-      const { total } = totalsOf(invoice);
-      if (state === "open" || state === "overdue") owed += total;
-      if (state === "overdue") late += total;
-      if (state === "draft") drafts++;
-    }
-    return { client, owed, late, drafts };
+    const mine = list.filter(invoice => invoice.clientId === client.id);
+    const owedList = mine.filter(invoice => ["open", "overdue"].includes(stateOf(invoice)));
+    const lateList = mine.filter(invoice => stateOf(invoice) === "overdue");
+    const total = (invoice: StudioInvoice) => totalsOf(invoice).total;
+    const owedAmount = sumOf(owedList, total);
+    // Para ordenar se compara en pesos; para mostrar, en la moneda de sus facturas.
+    return {
+      client,
+      owed: owedList.reduce((sum, invoice) => sum + inDop(invoice, total(invoice)), 0),
+      late: lateList.reduce((sum, invoice) => sum + inDop(invoice, total(invoice)), 0),
+      owedAmount,
+      lateAmount: sumOf(lateList, total),
+      drafts: mine.filter(invoice => stateOf(invoice) === "draft").length,
+    };
   }), [clients]);
   const [ledgerOrder] = useState(() => balances(initialInvoices).sort((a, b) => b.late - a.late || b.owed - a.owed || a.client.name.localeCompare(b.client.name)).map(row => row.client.id));
   const receivables = useMemo(() => {
@@ -186,7 +186,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       else if (view !== "all" && viewStates[view] !== state) return false;
       if (!words.length) return true;
       const client = clientOf(invoice.clientId);
-      const haystack = [invoice.number, client.name, client.contact, money(totalsOf(invoice).total), ...invoice.items.map(item => item.description)].join(" ").toLowerCase();
+      const haystack = [invoice.number, client.name, client.contact, money(totalsOf(invoice).total, curOf(invoice)), ...invoice.items.map(item => item.description)].join(" ").toLowerCase();
       return words.every(word => haystack.includes(word));
     });
   }, [invoices, states, view, query, clientOf]);
@@ -295,7 +295,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     const paid: StudioInvoice = { ...invoice, status: "paid", paidOn: TODAY, paidWith: method, activity: [event, ...invoice.activity] };
     setInvoices(current => current.map(item => item.id === invoice.id ? paid : item));
     onRecordPayment?.(paid);
-    notify({ text: `${money(totalsOf(invoice).total)} cobrados en ${invoice.number}`, undo: () => { setInvoices(current => current.map(item => item.id === invoice.id ? invoice : item)); setNotice(null); } });
+    notify({ text: `${money(totalsOf(invoice).total, curOf(invoice))} cobrados en ${invoice.number}`, undo: () => { setInvoices(current => current.map(item => item.id === invoice.id ? invoice : item)); setNotice(null); } });
   };
 
   const remind = async (invoice: StudioInvoice) => {
@@ -356,7 +356,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
     ],
   } as ScreenShellSection] : []), {
     id: "receivables", label: "Clientes", icon: HandCoins, items: [],
-    content: <Receivables rows={receivables} open={sums.open} overdue={sums.overdue} view={view} onView={navigate} />,
+    content: <Receivables rows={receivables} pending={sums.pending} overdue={sums.overdue} view={view} onView={navigate} />,
   }];
 
   if (!selected) return null;
@@ -369,7 +369,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
       className={styles.shell}
       aria-label={N.Many}
       workspace={{
-        name: studio.name, detail: `Facturación en ${currency}`, mark: <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={22} />,
+        name: studio.name, detail: (codes => codes.size > 1 ? "Facturación en RD$ y US$" : `Facturación en ${[...codes][0] === "USD" ? "US$" : "RD$"}`)(new Set(invoices.map(curOf))), mark: <ScreenShellMark name={studio.name} tone="violet" variant="frame" size={22} />,
         actions: [
           { id: "new", label: `Nueva ${N.one}`, icon: Plus, shortcut: "N", onSelect: () => createDraft() },
           { id: "export", label: "Exportar a CSV", icon: Download, onSelect: exportCsv },
@@ -392,7 +392,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
         actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} newLabel={`Nueva ${N.one}`} />,
       }}
       rightPanel={{ label: `Detalle de la ${N.one}`, defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
-      sidebarFooter={<Collected currency={currency} amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
+      sidebarFooter={<Collected amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
       scroll={false}
       padding="none"
     >
@@ -420,16 +420,16 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
           {sending && <SendDialog key="send" invoice={selected} client={selectedClient} studioName={studio.name} onClose={closeSend} onSend={send} />}
           {confirming?.kind === "record" && confirmInvoice && confirmClient && <ConfirmDialog key="record" title={`Registrar cobro de ${confirmInvoice.number}`} confirmLabel="Registrar cobro" onConfirm={runConfirm} onClose={closeConfirm}>
             <div className={styles.confirmSummary}>
-              <span className={styles.confirmAmount}>{money(totalsOf(confirmInvoice).total)}</span>
+              <span className={styles.confirmAmount}>{money(totalsOf(confirmInvoice).total, curOf(confirmInvoice))}</span>
               <span className={styles.confirmMeta}>De {confirmClient.name}, marcada como cobrada hoy</span>
             </div>
             <SegmentedControl label="Cobrado por" options={payOptions} value={payMethod} onValueChange={value => setPayMethod(value as PaidWith)} fullWidth className={styles.segmented} />
           </ConfirmDialog>}
           {confirming?.kind === "delete" && confirmInvoice && confirmClient && <ConfirmDialog key="delete" title={`Borrar ${confirmInvoice.number}`} confirmLabel="Borrar borrador" destructive onConfirm={runConfirm} onClose={closeConfirm}>
-            <p>The {money(totalsOf(confirmInvoice).total)} draft for {confirmClient.name} is removed. You can undo right after.</p>
+            <p>The {money(totalsOf(confirmInvoice).total, curOf(confirmInvoice))} draft for {confirmClient.name} is removed. You can undo right after.</p>
           </ConfirmDialog>}
           {confirming?.kind === "remind" && confirmInvoice && confirmClient && <ConfirmDialog key="remind" title="Enviar un recordatorio" confirmLabel="Enviar recordatorio" note="Se envía desde tu correo" onConfirm={runConfirm} onClose={closeConfirm}>
-            <p>Email {confirmClient.contact} at {confirmClient.email} about {money(totalsOf(confirmInvoice).total)}, due {formatDay(dueDay(confirmInvoice))}.</p>
+            <p>Email {confirmClient.contact} at {confirmClient.email} about {money(totalsOf(confirmInvoice).total, curOf(confirmInvoice))}, due {formatDay(dueDay(confirmInvoice))}.</p>
           </ConfirmDialog>}
         </AnimatePresence>}
       />
@@ -553,7 +553,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
         case "issued": return invoice.issued;
         case "due": return dueDay(invoice);
         case "status": return groupOrder.indexOf(states.get(invoice.id)!);
-        case "amount": return totalsOf(invoice).total;
+        case "amount": return inDop(invoice, totalsOf(invoice).total);
       }
     };
     return [...ordered].sort((a, b) => {
@@ -567,7 +567,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
   const start = ledger ? currentPage * pageSize : 0;
   const visibleRows = ledger ? sorted.slice(start, start + pageSize) : ordered;
   const tabStop = visibleRows.some(invoice => invoice.id === selected.id) ? selected.id : visibleRows[0]?.id;
-  const total = useMemo(() => ordered.reduce((sum, invoice) => sum + totalsOf(invoice).total, 0), [ordered]);
+  const total = useMemo(() => sumOf(ordered, invoice => totalsOf(invoice).total), [ordered]);
   const pendingFocus = useRef<string | null>(null);
 
   useLayoutEffect(() => {
@@ -610,7 +610,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
           }} />
       </div>
       {ledger && ordered.length > 0 && <span className={styles.resultTotal}>
-        {ordered.length} {ordered.length === 1 ? "documento" : "documentos"}<span>{money(total)}</span>
+        {ordered.length} {ordered.length === 1 ? "documento" : "documentos"}<span>{money(total.value, total.code)}</span>
       </span>}
     </div>
     {ledger && ordered.length > 0 && <div className={styles.columns}>
@@ -639,7 +639,7 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
             {group.state !== "ledger" && <div className={styles.groupHead} id={`group-${group.state}`}>
               <span>{groupNames[group.state]}</span>
               <span className={styles.muted}>{group.rows.length}</span>
-              <span className={cx(styles.muted, styles.groupSum)}>{money(group.rows.reduce((sum, invoice) => sum + totalsOf(invoice).total, 0))}</span>
+              <span className={cx(styles.muted, styles.groupSum)}>{(a => money(a.value, a.code))(sumOf(group.rows, invoice => totalsOf(invoice).total))}</span>
             </div>}
             {group.rows.map((invoice, rowIndex) => {
               const client = clientOf(invoice.clientId);
@@ -655,10 +655,10 @@ function InvoiceList({ ledger, query, setQuery, groups, ordered, states, selecte
                   <span className={styles.issued}>{formatDay(invoice.issued)}</span>
                   <span className={styles.due}>{formatDay(dueDay(invoice))}</span>
                   <span className={styles.status}><StatusTag state={state} /></span>
-                  <span className={styles.amount}>{money(totalsOf(invoice).total)}</span>
+                  <span className={styles.amount}>{money(totalsOf(invoice).total, curOf(invoice))}</span>
                 </> : <><ClientMark client={client} size={30} />
                 <span className={styles.rowMain}>
-                  <span className={styles.rowLine}><span className={styles.truncate}>{client.name}</span><span className={styles.rowAmount}>{money(totalsOf(invoice).total)}</span></span>
+                  <span className={styles.rowLine}><span className={styles.truncate}>{client.name}</span><span className={styles.rowAmount}>{money(totalsOf(invoice).total, curOf(invoice))}</span></span>
                   <span className={styles.rowLine}>
                     <span className={cx(styles.muted, styles.truncate)}>{invoice.number}</span>
                     <span className={styles.rowDue} data-state={state}>{dueText(invoice)}</span>
@@ -809,23 +809,23 @@ function NoticeBar({ notice, onDismiss }: { notice: Notice | null; onDismiss: ()
  * Sidebar: what each client owes, and what came in this month
  * ---------------------------------------------------------------------------------------------- */
 
-type ReceivableRow = { client: InvoiceClient; owed: number; late: number; drafts: number };
+type ReceivableRow = { client: InvoiceClient; owed: number; late: number; owedAmount: Amount; lateAmount: Amount; drafts: number };
 
 /** The receivables ledger: outstanding and overdue totals, then each client's balance with its logo. A row filters the list. */
-function Receivables({ rows, open, overdue, view, onView }: { rows: ReceivableRow[]; open: number; overdue: number; view: View; onView: (view: View) => void }) {
+function Receivables({ rows, pending, overdue, view, onView }: { rows: ReceivableRow[]; pending: Amount; overdue: Amount; view: View; onView: (view: View) => void }) {
   return <div className={styles.ledger}>
     <p className={styles.ledgerSummary}>
-      <span className={styles.ledgerTotal}>{money(open + overdue)}</span>
-      <span className={styles.muted}>outstanding{overdue > 0 && <>, <span className={styles.ledgerLate}>{compactMoney(overdue)} overdue</span></>}</span>
+      <span className={styles.ledgerTotal}>{money(pending.value, pending.code)}</span>
+      <span className={styles.muted}>outstanding{overdue.value > 0 && <>, <span className={styles.ledgerLate}>{compactMoney(overdue.value, overdue.code)} overdue</span></>}</span>
     </p>
     <ul className={styles.ledgerList} aria-label="Saldo por cliente">
-      {rows.map(({ client, owed, late, drafts }) => {
+      {rows.map(({ client, owed, late, owedAmount, lateAmount, drafts }) => {
         const id: View = `client:${client.id}`;
         const on = view === id;
-        const label = owed > 0 ? compactMoney(owed) : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}` : "Al día";
+        const label = owed > 0 ? compactMoney(owedAmount.value, owedAmount.code) : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}` : "Al día";
         return <li key={client.id}>
           <button type="button" className={styles.ledgerRow} aria-current={on || undefined} data-state={late > 0 ? "late" : owed > 0 ? "owed" : "clear"} onClick={() => onView(on ? "all" : id)}
-            aria-label={`${client.name}, ${late > 0 ? `${money(owed)} outstanding, ${money(late)} overdue` : owed > 0 ? `${money(owed)} outstanding` : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}, nothing owed` : "settled"}`}>
+            aria-label={`${client.name}, ${late > 0 ? `${money(owedAmount.value, owedAmount.code)} outstanding, ${money(lateAmount.value, lateAmount.code)} overdue` : owed > 0 ? `${money(owedAmount.value, owedAmount.code)} outstanding` : drafts > 0 ? `${drafts} ${drafts === 1 ? "draft" : "drafts"}, nothing owed` : "settled"}`}>
             <ClientMark client={client} size={16} />
             <span className={styles.ledgerName}>{client.name}</span>
             <span className={styles.ledgerAmount}>{late > 0 && <CircleAlert size={14} strokeWidth={1.75} aria-hidden="true" />}{label}</span>
@@ -837,13 +837,13 @@ function Receivables({ rows, open, overdue, view, onView }: { rows: ReceivableRo
 }
 
 /** This month's collected money. It counts up when a payment is recorded and opens the paid invoices. */
-function Collected({ amount, payments, active, onSelect, currency }: { amount: number; payments: number; active: boolean; onSelect: () => void; currency: string }) {
+function Collected({ amount, payments, active, onSelect }: { amount: Amount; payments: number; active: boolean; onSelect: () => void }) {
   return <button type="button" className={styles.collected} aria-current={active || undefined} onClick={onSelect}>
     <span className={styles.collectedHead}>
       <CircleCheck size={16} strokeWidth={1.75} className={styles.collectedIcon} aria-hidden="true" />
       <span>Cobrado este mes</span>
     </span>
-    <span className={styles.collectedValue}><AnimatedCounter value={Math.round(amount)} prefix={currency === "USD" ? "US$" : "RD$"} /></span>
+    <span className={styles.collectedValue}><AnimatedCounter value={Math.round(amount.value)} prefix={amount.code === "USD" ? "US$" : "RD$"} /></span>
     <span className={styles.collectedDetail}>{payments} {payments === 1 ? "cobro recibido" : "cobros recibidos"}</span>
   </button>;
 }

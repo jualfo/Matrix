@@ -13,7 +13,7 @@ import { Switch } from "../../switch/switch";
 import { Textarea } from "../../textarea/textarea";
 import { ScreenShellButton } from "../../screen-shell/screen-shell";
 import { motionTokensV2 as motionTokens } from "../../lib/motion-tokens";
-import { dueDay, formatDay, money, paidWithNames, stateOf, termLabel, totalsOf } from "./invoice-studio-data";
+import { curOf, dueDay, formatDay, money, paidWithNames, stateOf, termLabel, totalsOf } from "./invoice-studio-data";
 import type { InvoiceClient, PaymentMethod, StudioInvoice } from "./invoice-studio-data";
 import { ClientMark, EventGlyph, PaymentMark, cx, easeEnter, easeExit, instant, methodDetails, methodNames, useEdgeFade } from "./invoice-studio-parts";
 import styles from "./invoice-studio.module.css";
@@ -65,7 +65,7 @@ export function DetailsPanel({ invoice, client, clients, onUpdate }: PanelProps)
         {state === "paid" && invoice.paidOn && <section className={styles.field} aria-label="Cobro">
           <span className={styles.fieldLabel}>Cobro</span>
           <div className={styles.paidCard}>
-            <span className={styles.paidAmount}>{money(totalsOf(invoice).total)}</span>
+            <span className={styles.paidAmount}>{money(totalsOf(invoice).total, curOf(invoice))}</span>
             <span className={styles.muted}>Received {formatDay(invoice.paidOn)} by {paidWithNames[invoice.paidWith ?? "bank"]}</span>
           </div>
         </section>}
@@ -80,7 +80,7 @@ export function DetailsPanel({ invoice, client, clients, onUpdate }: PanelProps)
           <span className={styles.fieldLabel}>ITBIS</span>
           {editable
             ? <SegmentedControl label="ITBIS" options={taxOptions} value={String(invoice.taxRate)} onValueChange={taxRate => onUpdate({ taxRate: Number(taxRate) })} fullWidth className={styles.segmented} />
-            : <span className={styles.fieldNote}>{invoice.taxRate ? `${invoice.taxRate}% on ${money(totalsOf(invoice).subtotal)}` : "Exento de ITBIS"}</span>}
+            : <span className={styles.fieldNote}>{invoice.taxRate ? `${invoice.taxRate}% on ${money(totalsOf(invoice).subtotal, curOf(invoice))}` : "Exento de ITBIS"}</span>}
         </section>
 
         <section className={styles.field} aria-label="Formas de pago">
@@ -145,7 +145,7 @@ export function SendDialog({ invoice, client, studioName, onClose, onSend }: Sen
   const toField = useRef<HTMLInputElement>(null);
   const total = totalsOf(invoice).total;
   const [to, setTo] = useState(client.email);
-  const [message, setMessage] = useState(`Hi ${client.contact.split(" ")[0]},\n\nHere is invoice ${invoice.number} for ${money(total)}, due ${formatDay(dueDay(invoice))}. You can pay online from the link in this email.\n\nThanks,\nEmma`);
+  const [message, setMessage] = useState(`Hi ${client.contact.split(" ")[0]},\n\nHere is invoice ${invoice.number} for ${money(total, curOf(invoice))}, due ${formatDay(dueDay(invoice))}. You can pay online from the link in this email.\n\nThanks,\nEmma`);
   const [attachPdf, setAttachPdf] = useState(true);
   const [copyMe, setCopyMe] = useState(false);
   const [phase, setPhase] = useState<"idle" | "sending" | "sent">("idle");
@@ -193,7 +193,7 @@ export function SendDialog({ invoice, client, studioName, onClose, onSend }: Sen
           onChange={event => { setTo(event.target.value); setError(null); }} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void submit(); } }} />
         <div className={styles.formRow}>
           <span className={styles.formLabel}>Asunto</span>
-          <span className={styles.subject}>Invoice {invoice.number} from {studioName}, {money(total)}</span>
+          <span className={styles.subject}>Invoice {invoice.number} from {studioName}, {money(total, curOf(invoice))}</span>
         </div>
         <Textarea label="Mensaje" value={message} rows={7} onChange={event => setMessage(event.target.value)} />
         <div className={styles.checks}>

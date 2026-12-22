@@ -84,6 +84,8 @@ export function StudioView({ kind, focus, counts, rows, clients, studio, viewer 
       reminders: r.reminders,
       activity,
       paidOn: r.status === "paid" ? (r.payments[0]?.paidOn ?? r.issueDate) : undefined,
+      currency: r.currency,
+      rate: r.exchangeRate,
       paidWith: r.status === "paid" ? (r.payments[0]?.method.toLowerCase().includes("cheque") ? "check" : r.payments[0]?.method.toLowerCase().includes("tarjeta") ? "card" : "bank") : undefined,
     };
   });

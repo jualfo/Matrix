@@ -57,6 +57,10 @@ export interface StudioInvoice {
   activity: InvoiceEvent[];
   paidOn?: string;
   paidWith?: PaidWith;
+  /** Moneda de esta factura; sin ella, la del estudio. */
+  currency?: "DOP" | "USD";
+  /** RD$ por US$ de esta factura, para sumar facturas de monedas distintas en pesos. */
+  rate?: number;
 }
 
 export interface InvoiceStudioInfo {
@@ -256,8 +260,21 @@ export const formatShortDay = (iso: string) => shortDay.format(toUtc(iso));
 /** Moneda del estudio (DOP por defecto); setStudioCurrency la cambia antes de pintar. */
 let currencyCode = "DOP";
 export const setStudioCurrency = (code: string) => { currencyCode = code; };
-export const money = (value: number) => new Intl.NumberFormat("es-DO", { style: "currency", currency: currencyCode }).format(value);
-export const compactMoney = (value: number) => { const sym = currencyCode === "USD" ? "US$" : "RD$"; return value >= 1000 ? `${sym}${(value / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${sym}${Math.round(value)}`; };
+export const money = (value: number, code = currencyCode) => new Intl.NumberFormat("es-DO", { style: "currency", currency: code }).format(value);
+export const compactMoney = (value: number, code = currencyCode) => { const sym = code === "USD" ? "US$" : "RD$"; return value >= 1000 ? `${sym}${(value / 1000).toFixed(1).replace(/\.0$/, "")}k` : `${sym}${Math.round(value)}`; };
+/** Moneda de una factura (la suya, o la del estudio). */
+export const curOf = (invoice: Pick<StudioInvoice, "currency">) => invoice.currency ?? (currencyCode as "DOP" | "USD");
+/** Un monto con su moneda. */
+export type Amount = { value: number; code: string };
+/** Suma montos de varias facturas: en su moneda si todas comparten una; si se mezclan, en pesos con la tasa de cada factura. */
+export function sumOf(list: StudioInvoice[], pick: (invoice: StudioInvoice) => number): Amount {
+  const codes = new Set(list.map(curOf));
+  const code = codes.size === 1 ? [...codes][0] : "DOP";
+  const value = list.reduce((sum, invoice) => sum + (code === "DOP" && curOf(invoice) === "USD" ? pick(invoice) * (invoice.rate ?? 1) : pick(invoice)), 0);
+  return { value: Math.round(value * 100) / 100, code };
+}
+/** Monto de una factura en pesos, para ordenar y comparar. */
+export const inDop = (invoice: StudioInvoice, value: number) => (curOf(invoice) === "USD" ? value * (invoice.rate ?? 1) : value);
 
 export const termLabel = (terms: number) => terms === 0 ? "Al recibir" : `${terms} días`;
 export const dueDay = (invoice: StudioInvoice) => addDays(invoice.issued, invoice.terms);

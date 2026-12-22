@@ -8,7 +8,6 @@ import { Select } from "./ui/input";
 import { MODULES } from "@/lib/modules";
 import { accents, defaults, moveWidget, widgets, type Panel } from "@/lib/panel";
 import { savePanel } from "@/lib/actions/panel";
-import { Button } from "@/components/ui/button";
 
 export function PanelEditor({ initial }: { initial: Panel }) {
   const [open, setOpen] = useState(false);

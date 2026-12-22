@@ -41,10 +41,12 @@ export interface AgentRunProps {
   onOpenPullRequest?: () => Promise<PullRequest | void> | PullRequest | void;
   /** Called by Restart run. A simulation restarts on its own. */
   onRestart?: () => void;
+  /** Oculta el botón de reiniciar (para ejecuciones reales que no se pueden repetir desde aquí). */
+  hideRestart?: boolean;
   className?: string;
 }
 
-const STATUS: Record<RunStatus, string> = { idle: "Ready", working: "Working", waiting: "Waiting for you", done: "Done", stopped: "Stopped" };
+const STATUS: Record<RunStatus, string> = { idle: "Listo", working: "Trabajando", waiting: "Esperándote", done: "Hecho", stopped: "Detenido" };
 const DEFAULT_MODEL: AgentModel = { name: SAMPLE_MODEL_NAME, mark: <ClaudeMark aria-hidden="true" /> };
 
 /** A ticking clock: 0:07, 1:04. */
@@ -71,7 +73,7 @@ function StatusIcon({ status }: { status: RunStatus }) {
  * the agent stops on a diff for your approval before it writes, and the run folds into a result with a pull request.
  * With no props it plays a simulated run; nothing is read, written or executed.
  */
-export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = sampleScript, run, autoPlay = true, onApprove, onReject, onOpenPullRequest, onRestart, className }: AgentRunProps) {
+export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = sampleScript, run, autoPlay = true, onApprove, onReject, onOpenPullRequest, onRestart, hideRestart = false, className }: AgentRunProps) {
   const ids = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const root = useRef<HTMLElement>(null);
   const inView = useInView(root, { amount: .2 });
@@ -156,8 +158,8 @@ export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = s
   const current = steps[steps.length - 1];
   const announce = status === "working" && current?.status === "running" ? (() => { const { verb, target } = stepLabel(current); return [verb, target].filter(Boolean).join(" "); })()
     : status === "waiting" && waiting?.change ? `Waiting for you. Review the changes to ${waiting.change.files.length} files, then approve or reject.`
-    : status === "done" ? `Done in ${total(state.elapsedMs)}.${result?.tests ? ` ${result.tests.passed} of ${result.tests.total} tests passed.` : ""}`
-    : status === "stopped" ? "Stopped. No files were written."
+    : status === "done" ? `Hecho en ${total(state.elapsedMs)}.`
+    : status === "stopped" ? "Detenido."
     : "";
 
   const listOpen = !finished || stepsOpen;
@@ -170,11 +172,11 @@ export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = s
     <header className={styles.header}>
       <div className={styles.titleRow}>
         <h3 id={`${ids}-task`} className={styles.task}>{task}</h3>
-        <Tooltip content="Restart run">
-          <Button variant="ghost" size="sm" className={styles.iconButton} aria-label="Restart run" onClick={restart}>
+        {!hideRestart && <Tooltip content="Reiniciar">
+          <Button variant="ghost" size="sm" className={styles.iconButton} aria-label="Reiniciar" onClick={restart}>
             <StrokeIcon icon={RotateCcwIcon} size={16} />
           </Button>
-        </Tooltip>
+        </Tooltip>}
       </div>
       <div className={styles.metaRow}>
         <span className={styles.model}>{model.mark && <span className={styles.modelMark}>{model.mark}</span>}{model.name}</span>
@@ -182,7 +184,7 @@ export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = s
           <span className={`${styles.status} v2-badge`} data-tone={status === "working" ? "blue" : status === "waiting" ? "amber" : status === "done" ? "green" : "neutral"} data-status={status}>
             <Swap swapKey={status}><StatusIcon status={status} />{status === "working" ? <TextShimmer>{STATUS.working}</TextShimmer> : STATUS[status]}</Swap>
           </span>
-          <span className={styles.timer} role="timer" aria-label={`Worked for ${clock(state.elapsedMs)}`}>{clock(state.elapsedMs)}</span>
+          <span className={styles.timer} role="timer" aria-label={`Tiempo: ${clock(state.elapsedMs)}`}>{clock(state.elapsedMs)}</span>
         </span>
       </div>
     </header>
@@ -191,7 +193,7 @@ export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = s
       <Collapse open={finished}>
         <Button size="sm" variant="ghost" type="button" className={styles.fold} aria-expanded={stepsOpen} aria-controls={listId} onClick={() => setStepsOpen(value => !value)}>
           <StrokeIcon icon={ListChecksIcon} className={styles.stepIcon} size={16} />
-          <span>{steps.length} steps · {total(state.elapsedMs)}</span>
+          <span>{steps.length} pasos · {total(state.elapsedMs)}</span>
           <StrokeIcon icon={ArrowDown01Icon} className={styles.chevron} size={16} />
         </Button>
       </Collapse>
@@ -201,10 +203,10 @@ export function AgentRun({ task = SAMPLE_TASK, model = DEFAULT_MODEL, script = s
         {earlier > 0 && <Button size="sm" variant="ghost" type="button" className={styles.fold} aria-expanded={historyOpen} aria-controls={`${listId}-rows`}
           onClick={() => setHistoryOpen(value => !value)}>
           <StrokeIcon icon={ListChecksIcon} size={16} />
-          {earlier} earlier {earlier === 1 ? "step" : "steps"}
+          {earlier} {earlier === 1 ? "paso anterior" : "pasos anteriores"}
           <StrokeIcon icon={ArrowDown01Icon} className={styles.chevron} size={16} />
         </Button>}
-        <ol id={`${listId}-rows`} className={styles.steps} aria-label="Steps">
+        <ol id={`${listId}-rows`} className={styles.steps} aria-label="Pasos">
           <AnimatePresence initial={false}>
             {steps.slice(historyOpen ? 0 : earlier).map(step => <StepRow key={step.id} step={step} open={Boolean(open[step.id])} headId={headId(step.id)} onToggle={toggle} gate={step.status === "waiting" ? gate : undefined} />)}
           </AnimatePresence>

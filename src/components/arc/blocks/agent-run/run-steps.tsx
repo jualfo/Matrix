@@ -28,8 +28,8 @@ export const stepTime = (ms: number) => ms < 10000 ? `${(ms / 1000).toFixed(1)}s
 /** The words a step reads as, for its current status. */
 export function stepLabel(step: RunStep): { verb: string; target?: string } {
   if (step.status === "running") return { verb: step.verb, target: step.target };
-  if (step.status === "waiting") return { verb: "Review", target: step.doneTarget ?? step.target };
-  if (step.status === "rejected") return { verb: "Sent back", target: step.doneTarget ?? step.target };
+  if (step.status === "waiting") return { verb: "Revisa", target: step.doneTarget ?? step.target };
+  if (step.status === "rejected") return { verb: "Falló", target: step.doneTarget ?? step.target };
   return { verb: step.doneVerb, target: step.doneTarget ?? step.target };
 }
 

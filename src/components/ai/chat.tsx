@@ -5,6 +5,12 @@ import { Loader2, Sparkles } from "lucide-react";
 import type { AiProvider } from "@/db/schema";
 import { Markdown } from "./markdown";
 import { ChatComposer, MAX_MESSAGE } from "./chat-composer";
+import { AgentRun } from "@/components/arc/blocks/agent-run/agent-run";
+import type { RunStep } from "@/components/arc/blocks/agent-run/agent-run-types";
+import { AnthropicMark, GeminiColorMark, OpenaiMark } from "@/components/arc/provider-status/provider-status-marks";
+
+type Run = { task: string; startedAt: number; endedAt?: number; steps: RunStep[] };
+const MARKS = { claude: AnthropicMark, codex: OpenaiMark, gemini: GeminiColorMark } as const;
 
 type Msg = { id: string; role: "user" | "assistant"; content: string; provider?: AiProvider | null; model?: string | null; error?: string | null; meta?: string };
 type ProviderInfo = { id: AiProvider; label: string; color: string; connected: boolean; models: { id: string; label: string }[] };
@@ -36,6 +42,14 @@ export function Chat({
   const [model, setModel] = useState(defaults.model);
   const [useContext, setUseContext] = useState(defaults.useContext);
   const [busy, setBusy] = useState(false);
+  // El proceso de cada respuesta de esta sesión (contexto, conexión, razonamiento, escritura, guardado).
+  const [runs, setRuns] = useState<Record<string, Run>>({});
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(t);
+  }, [busy]);
   const convRef = useRef<string | undefined>(conversationId);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -55,6 +69,15 @@ export function Chat({
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     const started = Date.now();
+    setRuns((r) => ({ ...r, [aid]: { task: message.split("\n")[0].slice(0, 140), startedAt: started, steps: [] } }));
+    const upsert = (st: Partial<RunStep> & { id: string }) =>
+      setRuns((r) => {
+        const run = r[aid];
+        if (!run) return r;
+        const i = run.steps.findIndex((x) => x.id === st.id);
+        const steps = i < 0 ? [...run.steps, { verb: "", doneVerb: "", mark: "think", status: "running", ...st } as RunStep] : run.steps.map((x, j) => (j === i ? ({ ...x, ...st } as RunStep) : x));
+        return { ...r, [aid]: { ...run, steps } };
+      });
     try {
       const res = await fetch("/api/ia/chat", {
         method: "POST",
@@ -80,6 +103,8 @@ export function Chat({
           if (ev.type === "conversation") {
             if (!convRef.current) isNew = true;
             convRef.current = ev.id;
+          } else if (ev.type === "step") {
+            upsert(ev.step);
           } else if (ev.type === "delta") {
             setMessages((m) => m.map((x) => (x.id === aid ? { ...x, content: x.content + ev.text } : x)));
           } else if (ev.type === "done") {
@@ -98,6 +123,7 @@ export function Chat({
     } catch (err) {
       if ((err as Error).name !== "AbortError") setMessages((m) => m.map((x) => (x.id === aid ? { ...x, error: (err as Error).message } : x)));
     } finally {
+      setRuns((r) => (r[aid] ? { ...r, [aid]: { ...r[aid], endedAt: Date.now(), steps: r[aid].steps.map((x) => (x.status === "running" ? { ...x, status: "rejected" as const } : x)) } } : r));
       setBusy(false);
       abortRef.current = null;
     }
@@ -141,7 +167,22 @@ export function Chat({
                   {providers.find((p) => p.id === m.provider)?.label ?? "IA"}
                   {m.meta && <span className="text-[11px]">· {m.meta}</span>}
                 </div>
-                {m.content ? <Markdown text={m.content} /> : !m.error && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+                {runs[m.id] && runs[m.id].steps.length > 0 && (() => {
+                  const run = runs[m.id];
+                  const prov = (m.provider ?? "claude") as AiProvider;
+                  const Mark = MARKS[prov];
+                  return (
+                    <AgentRun
+                      className="my-1"
+                      task={run.task}
+                      model={{ name: [providers.find((p) => p.id === prov)?.label, m.model].filter(Boolean).join(" · "), mark: <Mark width={14} height={14} /> }}
+                      run={{ status: run.endedAt ? "done" : "working", elapsedMs: (run.endedAt ?? now) - run.startedAt, steps: run.steps }}
+                      autoPlay={false}
+                      hideRestart
+                    />
+                  );
+                })()}
+                {m.content ? <Markdown text={m.content} /> : !m.error && !runs[m.id]?.steps.length && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
                 {m.error && <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{m.error}</p>}
               </div>
             ),

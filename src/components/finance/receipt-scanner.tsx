@@ -102,6 +102,7 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
           maxFiles={1}
           dropLabel="Suelta para leerlo"
           onUpload={async ({ file: f }, { signal, onProgress }) => {
+            if (!f) throw new Error("No se pudo leer el archivo.");
             const fd = new FormData();
             fd.set("file", f);
             const res = await fetch("/api/finanzas/recibo", { method: "POST", body: fd, signal });

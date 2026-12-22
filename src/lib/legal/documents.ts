@@ -1,8 +1,9 @@
 import "server-only";
-import { asc, desc, eq, inArray, max } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, max } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { LegalDocument, LegalField, LegalTemplate } from "@/db/schema";
-import { newId } from "@/lib/crypto";
+import { newId, sha256Hex } from "@/lib/crypto";
+import { requestMeta } from "@/lib/auth/session";
 import { todayLocal } from "@/lib/dates";
 import { getBillingSettings, type BillingSettings } from "@/lib/billing/settings";
 import { open } from "@/lib/vault";
@@ -132,3 +133,23 @@ export const acceptanceText = (title: string, number: number, hash: string) =>
 
 export const STATUS_LABEL: Record<LegalDocument["status"], string> = { draft: "Borrador", sent: "Esperando aceptación", signed: "Aceptado", void: "Anulado" };
 export const STATUS_TONE: Record<LegalDocument["status"], "neutral" | "warning" | "success" | "danger"> = { draft: "neutral", sent: "warning", signed: "success", void: "danger" };
+
+/** Abre un enlace de aceptación: valida el token y deja en la bitácora una apertura por cada 10 minutos. */
+export async function openAcceptLink(token: string) {
+  const d = db();
+  const [sig] = /^[\w-]{20,64}$/.test(token) ? await d.select().from(schema.legalSignatures).where(eq(schema.legalSignatures.tokenHash, sha256Hex(token))).limit(1) : [];
+  const [doc] = sig ? await d.select().from(schema.legalDocuments).where(eq(schema.legalDocuments.id, sig.documentId)).limit(1) : [];
+  if (!sig || !doc) return { closed: "Este enlace no es válido." as string, sig: null, doc: null };
+  if (doc.status === "void" || sig.revokedAt) return { closed: "Este enlace ya no es válido. Pide uno nuevo a quien te lo envió.", sig: null, doc: null };
+  if (!sig.signedAt && sig.expiresAt.getTime() < Date.now()) return { closed: "Este enlace venció. Pide uno nuevo a quien te lo envió.", sig: null, doc: null };
+  if (!sig.signedAt) {
+    const [recent] = await d
+      .select({ id: schema.legalEvents.id })
+      .from(schema.legalEvents)
+      .where(and(eq(schema.legalEvents.documentId, doc.id), eq(schema.legalEvents.kind, "viewed"), gte(schema.legalEvents.at, new Date(Date.now() - 600_000))))
+      .orderBy(desc(schema.legalEvents.at))
+      .limit(1);
+    if (!recent) await logLegal(doc.id, "viewed", undefined, await requestMeta());
+  }
+  return { closed: null, sig, doc };
+}

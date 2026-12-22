@@ -11,6 +11,7 @@ import { SearchField } from "@/components/arc/search-field/search-field";
 import { motionTokensV2 as motionTokens } from "@/components/arc/lib/motion-tokens";
 import styles from "@/components/arc/blocks/docs-sidebar/docs-sidebar.module.css";
 import type { MatrixModule } from "@/lib/modules";
+import { Button } from "@/components/ui/button";
 
 /** Una página del árbol: una sección del módulo o un proyecto. */
 export type NavPage = { key: string; label: string; href: string; active: boolean; dot?: string; muted?: boolean; heading?: string };
@@ -102,9 +103,9 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
         </Link>
         {!rail && (
           <RailTip enabled label="Solo iconos  [">
-            <button type="button" className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Contraer menú principal" aria-expanded aria-keyshortcuts="[" onClick={() => onRail(true)}>
+            <Button variant="ghost" size="icon-sm" type="button" className="!absolute right-3 top-1/2 -translate-y-1/2" aria-label="Contraer menú principal" aria-expanded aria-keyshortcuts="[" onClick={() => onRail(true)}>
               <Icon icon={SidebarLeft01Icon} size={18} />
-            </button>
+            </Button>
           </RailTip>
         )}
       </div>
@@ -135,9 +136,9 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
             </div>
             {rail && (
               <RailTip enabled label="Buscar en el menú">
-                <button type="button" className="absolute left-1/2 top-0 grid size-8 -translate-x-1/2 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Buscar en el menú" onClick={() => { onRail(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>
+                <Button variant="ghost" size="icon-sm" type="button" className="!absolute left-1/2 top-0 -translate-x-1/2" aria-label="Buscar en el menú" onClick={() => { onRail(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>
                   <Icon icon={Search01Icon} size={18} />
-                </button>
+                </Button>
               </RailTip>
             )}
           </div>
@@ -222,9 +223,9 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
           <div className="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-2" data-tour="ajustes">
             {rail && (
               <RailTip enabled label="Mostrar menú  [">
-                <button type="button" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Ampliar menú principal" aria-expanded={false} aria-keyshortcuts="[" onClick={() => onRail(false)}>
+                <Button variant="ghost" size="icon" type="button" aria-label="Ampliar menú principal" aria-expanded={false} aria-keyshortcuts="[" onClick={() => onRail(false)}>
                   <Icon icon={SidebarLeft01Icon} size={18} className="-scale-x-100" />
-                </button>
+                </Button>
               </RailTip>
             )}
             {footer}

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { PriceChart } from "./price-chart";
 import { Input, Select } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
+import { Button } from "@/components/ui/button";
 
 type W = { id: string; symbol: string; kind: MarketKind; name: string | null };
 type Q = { symbol: string; kind: MarketKind; name: string; price: number | null; change: number | null; changePct: number | null; currency: string; open?: number | null; high?: number | null; low?: number | null; prevClose?: number | null; volume?: number | null; isOpen?: boolean | null; at: number | null; via?: string; error?: string };
@@ -119,9 +120,9 @@ export function MarketTerminal({ items, initial, connected }: { items: W[]; init
                     </button>
                     <DeleteForm title="Quitar del seguimiento" action={removeWatch} className="hidden group-hover:block">
                       <input type="hidden" name="id" value={w.id} />
-                      <button className="rounded p-1 text-muted-foreground hover:text-destructive" aria-label={`Quitar ${w.symbol}`}>
+                      <Button variant="ghost" size="icon-sm" className="hover:text-destructive" aria-label={`Quitar ${w.symbol}`}>
                         <Trash2 className="size-3.5" />
-                      </button>
+                      </Button>
                     </DeleteForm>
                   </div>
                 );
@@ -256,7 +257,7 @@ function SymbolSearch() {
   return (
     <div ref={box} className="relative">
       <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Añadir: AAPL, BTC, EUR/USD, ES…" className="h-9 w-full rounded-md border border-input bg-transparent pl-9 pr-3 text-sm" />
+      <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Añadir: AAPL, BTC, EUR/USD, ES…" className="h-9 w-full" />
       {q.trim() && (
         <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-popover shadow-xl">
           {res.map((r) => (
@@ -274,14 +275,14 @@ function SymbolSearch() {
           ))}
           <form action={addWatch} onSubmit={() => setQ("")} className="flex items-center gap-2 border-t border-border p-2">
             <input type="hidden" name="symbol" value={q.trim()} />
-            <select name="kind" className="h-7 rounded border border-border bg-background px-1 text-xs" defaultValue="stock">
+            <Select name="kind" className="h-7" defaultValue="stock">
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
                 </option>
               ))}
-            </select>
-            <button className="text-xs text-muted-foreground hover:text-foreground">Añadir «{q.trim().toUpperCase()}» tal cual</button>
+            </Select>
+            <Button variant="ghost" size="sm" >Añadir «{q.trim().toUpperCase()}» tal cual</Button>
           </form>
         </div>
       )}

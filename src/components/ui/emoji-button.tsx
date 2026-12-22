@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Smile } from "lucide-react";
+import { Button } from "@/components/arc/button/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/arc/popover/popover";
 import { EmojiPicker } from "@/components/arc/emoji-picker/emoji-picker";
 
@@ -10,9 +11,9 @@ export function EmojiButton({ onPick, className }: { onPick: (emoji: string) => 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Insertar emoji" className={className ?? "grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"}>
+        <Button type="button" variant="ghost" size="sm" iconOnly aria-label="Insertar emoji" className={className}>
           <Smile className="size-4" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="end" side="top" style={{ padding: 0, zIndex: 80 }}>
         <EmojiPicker

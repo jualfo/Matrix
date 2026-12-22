@@ -6,6 +6,8 @@ import type { FileEntry } from "@/lib/infra/sftp";
 import { Button } from "@/components/ui/button";
 import { FolderStack } from "@/components/arc/folder-stack/folder-stack";
 import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Open = { path: string; content: string | null; original: string | null; mtime: number; size: number; binary: boolean };
 const kb = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
@@ -138,12 +140,12 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
             {loading.has(e.path) && <Loader2 className="size-3 shrink-0 animate-spin text-muted-foreground" />}
           </button>
           <span className="flex shrink-0 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-            <button onClick={() => rename(e)} className="rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground" aria-label={`Renombrar ${e.name}`}>
+            <Button variant="ghost" size="icon-sm" onClick={() => rename(e)}  aria-label={`Renombrar ${e.name}`}>
               <Pencil className="size-3" />
-            </button>
-            <button onClick={() => remove(e)} className="rounded p-1 text-muted-foreground hover:bg-background hover:text-destructive" aria-label={`Borrar ${e.name}`}>
+            </Button>
+            <Button variant="ghost" size="icon-sm" onClick={() => remove(e)} className="hover:text-destructive" aria-label={`Borrar ${e.name}`}>
               <Trash2 className="size-3" />
-            </button>
+            </Button>
           </span>
         </div>
         {isDir && open && (tree[e.path] ?? []).filter((c) => showHidden || !HIDE.has(c.name)).map((c) => <Row key={c.path} e={c} depth={depth + 1} />)}
@@ -166,7 +168,7 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
         </span>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
           <label className="mr-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-            <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="size-3.5" /> Ocultos
+            <Checkbox checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)}  /> Ocultos
           </label>
           <Button size="sm" variant="outline" onClick={() => newEntry("file")}>
             <FilePlus /> Archivo
@@ -218,9 +220,9 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
           ) : (
             <>
               <header className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2">
-                <button onClick={() => (!dirty || window.confirm("¿Descartar los cambios?")) && setFile(null)} className="rounded p-1 hover:bg-accent md:hidden" aria-label="Volver">
+                <Button variant="ghost" size="icon-sm" onClick={() => (!dirty || window.confirm("¿Descartar los cambios?")) && setFile(null)} className="md:hidden" aria-label="Volver">
                   <ChevronLeft className="size-4" />
-                </button>
+                </Button>
                 <p className="min-w-0 flex-1 truncate font-mono text-xs">
                   {file.path}
                   {dirty && <span className="ml-1 text-warning">●</span>}
@@ -246,7 +248,7 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
                   <pre aria-hidden className="pointer-events-none hidden select-none overflow-hidden border-r border-border bg-muted/30 px-2 py-3 text-right font-mono text-[12px] leading-5 text-muted-foreground sm:block">
                     {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
                   </pre>
-                  <textarea
+                  <Textarea emoji={false}
                     ref={area}
                     value={file.content ?? ""}
                     spellCheck={false}
@@ -269,7 +271,7 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
                         requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
                       }
                     }}
-                    className="min-h-[60dvh] min-w-0 flex-1 resize-none overflow-auto bg-background px-3 py-3 font-mono text-[12px] leading-5 outline-none"
+                    className="min-h-[60dvh] min-w-0 flex-1 font-mono"
                     aria-label={`Contenido de ${file.path}`}
                   />
                 </div>

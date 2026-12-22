@@ -5,6 +5,7 @@ import { MultiStepForm } from "@/components/arc/multi-step-form/multi-step-form"
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { createProjectWizard } from "@/lib/actions/projects";
 import { PROJECT_COLORS } from "./project-form";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Opt = { id: string; name: string };
 type Where = "none" | "server" | "ftp";
@@ -95,7 +96,7 @@ export function NewProjectWizard({ clients, servers }: { clients: Opt[]; servers
           </Field>
           {v.kind !== "otro" && (
             <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={v.starterTasks} onChange={(e) => setV((s) => ({ ...s, starterTasks: e.target.checked }))} className="size-4 accent-[var(--brand)]" />
+              <Checkbox checked={v.starterTasks} onChange={(e) => setV((s) => ({ ...s, starterTasks: e.target.checked }))}  />
               Crear las tareas iniciales típicas de este tipo de proyecto
             </label>
           )}

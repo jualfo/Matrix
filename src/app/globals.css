@@ -11,8 +11,9 @@
   /* Arc Foundation · https://uiarc.dev/r/arc-foundation.json */
   --ease-enter: cubic-bezier(.16,1,.3,1);
   --ease-standard: cubic-bezier(.22,1,.36,1);
-  --duration-fast: 150ms;
-  --duration-standard: 200ms;
+  /* Motion de Arc (uiarc.dev/docs/motion): fast 160 ms, standard 240 ms, considered 480 ms. */
+  --duration-fast: 160ms;
+  --duration-standard: 240ms;
   --default-transition-duration: var(--duration-fast);
   --default-transition-timing-function: var(--ease-standard);
   --radius: 0.625rem;
@@ -246,3 +247,19 @@
   .matrix-dialog { max-height: calc(100dvh - 1.5rem); width: calc(100% - 1.5rem); padding: 1rem; }
   .matrix-dialog form :is(.grid-cols-2,.grid-cols-3):not([role]) { grid-template-columns: minmax(0,1fr); }
 }
+
+/* ─── Motion de Arc en todo Matrix ─────────────────────────────────────────
+   Lo que no es un componente de Arc (filas, mosaicos, enlaces) responde igual que Arc:
+   color con --duration-fast/--ease-standard y una pulsación corta. Los Button de Arc
+   (llevan tabindex) ya traen su spring «snappy», así que no se tocan aquí. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:not([tabindex]), [role="button"], a) {
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+  :where(button:not([tabindex]):not(:disabled), [role="button"]):active { scale: .98; transition-duration: var(--duration-instant); }
+  /* Cada página entra con la curva de entrada de Arc (desplazamiento corto + fundido). */
+  .matrix-page { animation: matrix-page-enter var(--duration-standard) var(--ease-enter) both; }
+}
+@keyframes matrix-page-enter { from { opacity: 0; translate: 0 4px; } }

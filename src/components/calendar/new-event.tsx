@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function NewEvent({
   day,
@@ -54,7 +55,7 @@ export function NewEvent({
             )}
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input type="checkbox" name="allDay" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Todo el día
+            <Checkbox name="allDay" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> Todo el día
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Guardar en">

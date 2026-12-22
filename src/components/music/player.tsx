@@ -6,6 +6,7 @@ import { MediaPlayerBlock } from "@/components/arc/blocks/media-player/media-pla
 import { useSpotify } from "@/components/music/spotify-provider";
 import { nextRepeat, toMediaTrack } from "@/lib/music/tracks";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const DEV_ICON: Record<string, React.ComponentType<{ className?: string }>> = { Computer: Laptop, Smartphone, Speaker, TV: Tv, CastVideo: Tv };
 
@@ -78,9 +79,9 @@ export function MusicPlayer() {
         })}
         {!devices.length && <p className="text-xs text-muted-foreground">Abre Spotify en tu teléfono, computadora o Alexa para verlo aquí.</p>}
         {!webDevice && (
-          <button onClick={startWebPlayer} className="mt-1 rounded-lg border border-dashed border-border px-2 py-2 text-xs text-muted-foreground hover:bg-accent">
+          <Button variant="outline" size="sm" onClick={startWebPlayer} className="mt-1">
             Reproducir en Matrix (este navegador)
-          </button>
+          </Button>
         )}
         {webMsg && <p className="text-xs text-muted-foreground">{webMsg}</p>}
       </div>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useCasa } from "./store";
 import { CONTROLLABLE, EntityControls, EntityIcon, ago, domainOf, isOn, stateText } from "./controls";
 import { HistoryChart, type Series } from "./history-chart";
+import { Button } from "@/components/ui/button";
 
 type Log = { when: string; name?: string; message?: string; state?: string; context_user_id?: string; context_event_type?: string; context_service?: string; context_domain?: string; context_name?: string; context_entity_id?: string };
 
@@ -78,18 +79,18 @@ export function EntitySheet({ id, onClose }: { id: string | null; onClose: () =>
             <p className="text-lg font-semibold leading-tight wrap-anywhere">{stateText(s, now)}</p>
             <p className="text-xs text-muted-foreground">Cambió {ago(s.changed, now)}</p>
           </div>
-          <button
+          <Button variant="ghost" size="icon-sm"
             onClick={async () => {
               await navigator.clipboard.writeText(s.id);
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}
-            className="rounded-md p-2 text-muted-foreground hover:bg-accent"
+            
             title="Copiar entity_id"
             aria-label="Copiar entity_id"
           >
             {copied ? <span className="text-[11px]">Copiado</span> : <Copy className="size-4" />}
-          </button>
+          </Button>
         </div>
         <nav className="flex gap-1 rounded-lg bg-muted p-1 text-xs" role="tablist">
           {tabs.map(([k, l]) => (

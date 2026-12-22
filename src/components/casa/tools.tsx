@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CRITICAL } from "@/lib/ha/allowed";
 import { cn } from "@/lib/utils";
 import { useCasa } from "./store";
+import { Input, Select, Textarea } from "@/components/ui/input";
 
 type Svc = { name: string; title: string; description: string; target: boolean; response: boolean; fields: { key: string; name: string; description: string; required: boolean; example: string | null }[] };
 type Dom = { domain: string; services: Svc[] };
@@ -74,7 +75,7 @@ function Actions({ services }: { services: Dom[] }) {
       <div className="grid content-start gap-3">
         <label className="grid gap-1.5 text-xs text-muted-foreground">
           Acción
-          <input list="ha-services" value={key} onChange={(e) => setKey(e.target.value.trim())} className={sel} placeholder="dominio.servicio" />
+          <Input list="ha-services" value={key} onChange={(e) => setKey(e.target.value.trim())} className={sel} placeholder="dominio.servicio" />
           <datalist id="ha-services">
             {all.map((s) => (
               <option key={s.key} value={s.key}>
@@ -87,26 +88,26 @@ function Actions({ services }: { services: Dom[] }) {
         {(!svc || svc.target) && (
           <label className="grid gap-1.5 text-xs text-muted-foreground">
             Entidad (opcional)
-            <select value={entity} onChange={(e) => setEntity(e.target.value)} className={sel}>
+            <Select value={entity} onChange={(e) => setEntity(e.target.value)} className={sel}>
               <option value="">— ninguna —</option>
               {entities.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.id})
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className="grid gap-1.5 text-xs text-muted-foreground">
           <span className="flex items-center">
             Datos (JSON)
             {svc?.fields.some((f) => f.example != null) && (
-              <button type="button" onClick={example} className="ml-auto underline">
+              <Button variant="ghost" size="sm" type="button" onClick={example} className="ml-auto">
                 Rellenar ejemplo
-              </button>
+              </Button>
             )}
           </span>
-          <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={8} spellCheck={false} className={area} />
+          <Textarea emoji={false} value={json} onChange={(e) => setJson(e.target.value)} rows={8} spellCheck={false} className={area} />
         </label>
         <Button onClick={run} disabled={pending || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(key)}>
           {pending ? <Loader2 className="animate-spin" /> : <Play />} Ejecutar acción
@@ -140,7 +141,7 @@ function Templates() {
   const [pending, start] = useTransition();
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <textarea value={tpl} onChange={(e) => setTpl(e.target.value)} rows={12} spellCheck={false} className={area} aria-label="Plantilla" />
+      <Textarea emoji={false} value={tpl} onChange={(e) => setTpl(e.target.value)} rows={12} spellCheck={false} className={area} aria-label="Plantilla" />
       <div className="grid content-start gap-2">
         <Button
           onClick={() =>
@@ -168,14 +169,14 @@ function Events({ events }: { events: string[] }) {
     <div className="grid max-w-2xl gap-3">
       <label className="grid gap-1.5 text-xs text-muted-foreground">
         Tipo de evento
-        <input list="ha-events" value={type} onChange={(e) => setType(e.target.value.trim())} className={sel} placeholder="mi_evento" />
+        <Input list="ha-events" value={type} onChange={(e) => setType(e.target.value.trim())} className={sel} placeholder="mi_evento" />
         <datalist id="ha-events">
           {events.map((e) => (
             <option key={e} value={e} />
           ))}
         </datalist>
       </label>
-      <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={6} spellCheck={false} className={area} aria-label="Datos del evento" />
+      <Textarea emoji={false} value={json} onChange={(e) => setJson(e.target.value)} rows={6} spellCheck={false} className={area} aria-label="Datos del evento" />
       <Button
         disabled={pending || !type}
         onClick={() =>
@@ -209,7 +210,7 @@ function States() {
   return (
     <div className="grid max-w-2xl gap-3">
       <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">Cambia cómo Home Assistant representa una entidad (útil para pruebas). No mueve el dispositivo real y se sobrescribe con la próxima actualización.</p>
-      <select
+      <Select
         value={id}
         onChange={(e) => {
           setId(e.target.value);
@@ -226,11 +227,11 @@ function States() {
             {s.id}
           </option>
         ))}
-      </select>
+      </Select>
       {cur && (
         <>
-          <input value={state} onChange={(e) => setState(e.target.value)} className={sel} aria-label="Estado" />
-          <textarea value={json} onChange={(e) => setJson(e.target.value)} rows={10} spellCheck={false} className={area} aria-label="Atributos" />
+          <Input value={state} onChange={(e) => setState(e.target.value)} className={sel} aria-label="Estado" />
+          <Textarea emoji={false} value={json} onChange={(e) => setJson(e.target.value)} rows={10} spellCheck={false} className={area} aria-label="Atributos" />
           <Button
             disabled={pending}
             onClick={() =>

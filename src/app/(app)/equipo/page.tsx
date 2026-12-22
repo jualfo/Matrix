@@ -8,6 +8,7 @@ import type { TeamInvite, TeamMember } from "@/components/arc/blocks/team-member
 import { allowedEmails } from "@/lib/env";
 import { formatDate, timeAgo } from "@/lib/utils";
 import type { Role } from "@/db/schema";
+import { DataTable } from "@/components/ui/table";
 
 export const metadata = { title: "Equipo" };
 
@@ -59,7 +60,7 @@ export default async function TeamPage() {
             <CardTitle>Qué puede hacer cada rol</CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-[13px]">
+            <DataTable>
               <thead>
                 <tr className="text-left text-[11px] text-muted-foreground">
                   <th className="pb-2 font-normal">Permiso</th>
@@ -82,7 +83,7 @@ export default async function TeamPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
             <p className="pt-3 text-xs wrap-anywhere text-muted-foreground">Correos autorizados por configuración: {allowedEmails().join(", ") || "ninguno"}.</p>
           </CardContent>
         </Card>

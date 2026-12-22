@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, Loader2, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 export type RncHit = { rnc: string; name: string; commercialName: string | null; activity: string | null; status: string | null; regime: string | null };
 
@@ -45,12 +46,12 @@ export function RncLookup({ onPick, className }: { onPick: (hit: RncHit) => void
     <div ref={box} className={cn("relative", className)}>
       <div className="relative">
         <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-        <input
+        <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => hits.length && setOpen(true)}
           placeholder="Buscar en la DGII por RNC, cédula o nombre…"
-          className="h-9 w-full rounded-md border border-input bg-muted/30 pl-9 pr-9 text-sm outline-none focus-visible:border-ring"
+          className="h-9 w-full"
           aria-label="Buscar contribuyente en la DGII"
         />
         {busy && <Loader2 className="absolute right-3 top-2.5 size-4 animate-spin text-muted-foreground" />}

@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty";
 import { CertificateForm, ProfileForm, SequenceForm, TestDgii } from "@/components/billing/ecf-settings";
 import { formatDate } from "@/lib/utils";
 import { Receipt } from "lucide-react";
+import { DataTable } from "@/components/ui/table";
 
 export const metadata = { title: "e-CF y DGII" };
 
@@ -86,7 +87,7 @@ export default async function EcfSettingsPage() {
           </CardHeader>
           <CardContent className="grid gap-4">
             {seqs.length > 0 && (
-              <table className="w-full text-[13px]">
+              <DataTable>
                 <thead className="text-left text-[11px] text-muted-foreground">
                   <tr>
                     <th className="pb-1 font-normal">Tipo</th>
@@ -107,7 +108,7 @@ export default async function EcfSettingsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             )}
             <SequenceForm />
           </CardContent>

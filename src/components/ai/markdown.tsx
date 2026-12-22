@@ -2,17 +2,19 @@
 import { useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { DataTable } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 
 function CodeBlock({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLPreElement>(null);
   const [status, setStatus] = useState("Copiar");
   return <div className="my-3 min-w-0 overflow-hidden rounded-xl border bg-muted/40">
     <div className="flex items-center justify-between border-b px-3 py-1 text-xs text-muted-foreground">Código
-      <button type="button" className="rounded-lg p-2 hover:bg-accent" onClick={async () => {
+      <Button variant="ghost" size="icon-sm" type="button"  onClick={async () => {
         try { await navigator.clipboard.writeText(ref.current?.textContent ?? ""); setStatus("Copiado"); }
         catch { setStatus("Selecciona el código"); }
         setTimeout(() => setStatus("Copiar"), 1800);
-      }}>{status}</button>
+      }}>{status}</Button>
     </div>
     <pre ref={ref} className="overflow-x-auto p-3">{children}</pre>
   </div>;
@@ -38,11 +40,11 @@ export function Markdown({ text }: { text: string }) {
           pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
           table: ({ children }) => (
             <div className="my-2 overflow-x-auto">
-              <table className="w-full border-collapse text-[13px]">{children}</table>
+              <DataTable>{children}</DataTable>
             </div>
           ),
-          th: ({ children }) => <th className="border border-border bg-muted/50 px-2 py-1 text-left font-medium">{children}</th>,
-          td: ({ children }) => <td className="border border-border px-2 py-1 align-top">{children}</td>,
+          th: ({ children }) => <th>{children}</th>,
+          td: ({ children }) => <td>{children}</td>,
           ul: ({ children }) => <ul className="my-2 ml-5 list-disc space-y-1">{children}</ul>,
           ol: ({ children }) => <ol className="my-2 ml-5 list-decimal space-y-1">{children}</ol>,
           h1: ({ children }) => <h3 className="mb-1 mt-3 text-base font-semibold">{children}</h3>,

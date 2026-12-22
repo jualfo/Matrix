@@ -13,6 +13,7 @@ import { AnthropicMark, GeminiColorMark, OpenaiMark } from "@/components/arc/pro
 import styles from "@/components/arc/blocks/support-widget/support-widget.module.css";
 import { quickAsk } from "@/lib/actions/ai";
 import { EmojiButton } from "@/components/ui/emoji-button";
+import { Input } from "@/components/ui/input";
 
 type Provider = "claude" | "codex" | "gemini";
 type Msg = { id: number; from: "me" | "ai"; text: string; provider?: Provider; error?: boolean };
@@ -151,7 +152,7 @@ export function QuickAsk() {
           <label className={styles.srOnly} htmlFor={composerId}>
             Pregunta
           </label>
-          <input ref={inputRef} id={composerId} type="text" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pregunta a ${NAMES[provider]}`} autoComplete="off" />
+          <Input ref={inputRef} id={composerId} type="text" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pregunta a ${NAMES[provider]}`} autoComplete="off" />
           <EmojiButton onPick={(e) => setDraft((d) => d + e)} />
           <Button size="sm" type="submit" className={styles.send} disabled={!draft.trim() || thinking} aria-label="Enviar">
             <Icon icon={ArrowUp} />

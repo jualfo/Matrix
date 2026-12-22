@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const preference = "matrix.mail.remote-images";
 let fallback = true;
@@ -32,9 +33,9 @@ export function MailBody({ html, text }: { html: string | null; text: string | n
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2">
       {hasRemote && (
-        <button type="button" aria-pressed={images} onClick={toggle} className="flex w-fit items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent">
+        <Button variant="outline" size="sm" type="button" aria-pressed={images} onClick={toggle} className="w-fit">
           <ImageIcon className="size-3.5" /> {images ? "Bloquear imágenes externas" : "Cargar imágenes automáticamente"}
-        </button>
+        </Button>
       )}
       <iframe
         title="Contenido del correo"

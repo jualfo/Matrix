@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { haCall } from "@/lib/actions/ha";
 import { EntitySheet } from "./sheet";
+import { Button } from "@/components/ui/button";
 
 export type St = { id: string; state: string; name: string; attrs: Record<string, unknown>; changed: string };
 export type Area = { id: string; name: string; entities: string[] };
@@ -113,9 +114,9 @@ export function CasaProvider({ children, enabled }: { children: React.ReactNode;
       {message && (
         <div role="status" className={`fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-start gap-2 rounded-xl border px-4 py-3 text-[13px] shadow-2xl ${message.tone === "error" ? "border-destructive/40 bg-popover text-destructive" : "border-border bg-popover"}`}>
           <span className="flex-1">{message.text}</span>
-          <button onClick={() => setMessage(null)} className="text-muted-foreground" aria-label="Cerrar aviso">
+          <Button variant="ghost" size="sm" onClick={() => setMessage(null)}  aria-label="Cerrar aviso">
             ✕
-          </button>
+          </Button>
         </div>
       )}
       <EntitySheet id={openId} onClose={() => setOpenId(null)} />

@@ -3,6 +3,7 @@ import { SpotifyError, art, sp, type SpTrack } from "@/lib/spotify";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { PlayButton } from "@/components/music/player";
+import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Buscar música" };
 
@@ -25,7 +26,7 @@ export default async function MusicSearch({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Buscar" />
       <form action="/musica/buscar" className="mb-4">
-        <input name="q" defaultValue={q} placeholder="Canción, artista, álbum o playlist…" className="h-10 w-full max-w-xl rounded-md border border-input bg-transparent px-3 text-sm" autoFocus />
+        <Input name="q" defaultValue={q} placeholder="Canción, artista, álbum o playlist…" className="h-10 w-full max-w-xl" autoFocus />
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {r && (

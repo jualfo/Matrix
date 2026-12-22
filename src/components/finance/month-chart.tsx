@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { Sparkline } from "@/components/arc/sparkline/sparkline";
 import type { MonthPoint } from "@/lib/finance/data";
+import { DataTable } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const short = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${Math.round(n)}`);
@@ -29,7 +31,7 @@ export function MonthChart({ data: series }: { data: MonthPoint[] }) {
   return (
     <div className="grid min-w-0 gap-4">
       <div role="group" aria-label="Periodo" className="flex flex-wrap gap-1">
-        {[3,6,12].map(n => <button type="button" key={n} aria-pressed={n === months} onClick={() => setMonths(n)} className="rounded-lg border px-2 py-2 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground">{n} meses</button>)}
+        {[3,6,12].map(n => <Button variant="default" size="sm" type="button" key={n} aria-pressed={n === months} onClick={() => setMonths(n)} >{n} meses</Button>)}
       </div>
       <figure className="@container grid min-w-0 gap-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Ingresos y gastos por mes">
@@ -72,13 +74,13 @@ export function MonthChart({ data: series }: { data: MonthPoint[] }) {
       <details>
         <summary className="cursor-pointer text-sm font-medium">Importes por mes</summary>
         <div className="overflow-x-auto">
-          <table className="mt-2 w-full whitespace-nowrap text-right text-xs tabular-nums">
+          <DataTable className="whitespace-nowrap">
             <thead><tr>{(["month", "income", "expense"] as const).map((key, i) => (
               <th key={key} aria-sort={order === key ? descending ? "descending" : "ascending" : "none"}>
-                <button type="button" className="p-2" onClick={() => {
+                <Button variant="ghost" size="icon-sm" type="button"  onClick={() => {
                   setDescending(key === order ? !descending : true);
                   setOrder(key);
-                }}>{["Mes", "Ingresos", "Gastos"][i]} {order === key ? descending ? "↓" : "↑" : "↕"}</button>
+                }}>{["Mes", "Ingresos", "Gastos"][i]} {order === key ? descending ? "↓" : "↑" : "↕"}</Button>
               </th>
             ))}<th className="p-2">Balance</th></tr></thead>
             <tbody>{rows.map(d => <tr key={d.month} className="border-t hover:bg-muted">
@@ -86,7 +88,7 @@ export function MonthChart({ data: series }: { data: MonthPoint[] }) {
               <td className="p-2">{money(d.income)}</td><td className="p-2">{money(d.expense)}</td>
               <td className="p-2">{money(d.income - d.expense)}</td>
             </tr>)}</tbody>
-          </table>
+          </DataTable>
         </div>
       </details>
     </div>

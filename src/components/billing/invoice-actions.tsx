@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function IssueButton({ id, ecf }: { id: string; ecf: boolean }) {
   const router = useRouter();
@@ -238,7 +239,7 @@ export function InvoiceDetailsDialog({
           </div>
           {inv.kind === "invoice" && (
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="reminders" defaultChecked={inv.reminders} className="size-4" /> Enviar recordatorios de cobro
+              <Checkbox name="reminders" defaultChecked={inv.reminders}  /> Enviar recordatorios de cobro
             </label>
           )}
           {fiscal && (

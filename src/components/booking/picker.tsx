@@ -59,9 +59,9 @@ export function BookingPicker({ slug, name, description, duration, location, col
       </aside>
       {start ? (
         <form action={action} className="grid content-start gap-3">
-          <button type="button" onClick={() => setStart(null)} className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="sm" type="button" onClick={() => setStart(null)} className="w-fit">
             <ChevronLeft className="size-3.5" /> Cambiar horario
-          </button>
+          </Button>
           <p className="text-sm font-medium first-letter:uppercase">
             {longDay(day!)} · {time(start)}
           </p>

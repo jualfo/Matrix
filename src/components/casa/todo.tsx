@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Check, Loader2, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCasa } from "./store";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type Item = { uid: string; summary: string; status: "needs_action" | "completed"; due?: string; description?: string };
 
@@ -58,10 +60,10 @@ export function TodoLists() {
             await act("add_item", { item: t });
           }}
         >
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Añadir a la lista…" className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
-          <button className="grid size-10 place-items-center rounded-lg bg-primary text-primary-foreground" aria-label="Añadir">
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Añadir a la lista…" className="h-10 min-w-0 flex-1" />
+          <Button variant="default" size="icon"  aria-label="Añadir">
             <Plus className="size-4" />
-          </button>
+          </Button>
         </form>
         {!loaded ? (
           <p className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
@@ -82,9 +84,9 @@ export function TodoLists() {
                   {i.summary}
                   {i.due && <span className="block text-[11px] text-muted-foreground">Para {i.due}</span>}
                 </span>
-                <button onClick={() => act("remove_item", { item: i.uid })} className="rounded p-1 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100 [@media(hover:none)]:opacity-100" aria-label={`Borrar ${i.summary}`}>
+                <Button variant="ghost" size="icon-sm" onClick={() => act("remove_item", { item: i.uid })} className="opacity-0 hover:text-destructive group-hover:opacity-100 [@media(hover:none)]:opacity-100" aria-label={`Borrar ${i.summary}`}>
                   <Trash2 className="size-4" />
-                </button>
+                </Button>
               </li>
             ))}
             {!open.length && !showDone && <li className="p-6 text-center text-xs text-muted-foreground">Nada pendiente.</li>}
@@ -92,12 +94,12 @@ export function TodoLists() {
         )}
         {done.length > 0 && (
           <div className="flex items-center gap-3 text-xs">
-            <button onClick={() => setShowDone((v) => !v)} className="text-muted-foreground underline">
+            <Button variant="ghost" size="sm" onClick={() => setShowDone((v) => !v)} >
               {showDone ? "Ocultar" : "Ver"} completadas ({done.length})
-            </button>
-            <button onClick={() => act("remove_completed_items", {})} className="ml-auto text-muted-foreground hover:text-destructive">
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => act("remove_completed_items", {})} className="ml-auto hover:text-destructive">
               Borrar completadas
-            </button>
+            </Button>
           </div>
         )}
       </section>

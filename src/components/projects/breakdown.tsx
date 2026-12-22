@@ -5,6 +5,8 @@ import { breakdownTask, createSubtasks, type Suggestion } from "@/lib/actions/pl
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Task } from "@/db/schema";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const STATUS: Record<Task["status"], string> = { todo: "Por hacer", doing: "En curso", review: "En revisión", done: "Hecho" };
 
@@ -75,13 +77,13 @@ export function Breakdown({ task, projectKey, subtasks, onOpenTask }: { task: Ta
         <div className="grid gap-1.5 rounded-md bg-muted/40 p-2">
           {items.map((it, i) => (
             <div key={i} className={cn("flex items-center gap-2", !it.on && "opacity-50")}>
-              <input type="checkbox" checked={it.on} onChange={(e) => setItems((l) => l!.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} className="size-4 shrink-0" aria-label={`Incluir ${it.title}`} />
-              <input value={it.title} onChange={(e) => setItems((l) => l!.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-[13px]" aria-label="Título de la subtarea" />
-              <input
+              <Checkbox checked={it.on} onChange={(e) => setItems((l) => l!.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))}  aria-label={`Incluir ${it.title}`} />
+              <Input value={it.title} onChange={(e) => setItems((l) => l!.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className="h-8 min-w-0 flex-1" aria-label="Título de la subtarea" />
+              <Input
                 value={it.estimateHours}
                 inputMode="decimal"
                 onChange={(e) => setItems((l) => l!.map((x, j) => (j === i ? { ...x, estimateHours: Number(e.target.value.replace(",", ".")) || 0 } : x)))}
-                className="h-8 w-14 rounded-md border border-border bg-background px-2 text-right text-[13px] tabular-nums"
+                className="h-8 w-14 text-right tabular-nums"
                 aria-label="Horas"
               />
               <span className="text-[11px] text-muted-foreground">h</span>

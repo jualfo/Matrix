@@ -8,6 +8,7 @@ import { updateConversation } from "@/lib/actions/ai";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 export type ConvItem = { id: string; title: string; color: string; pinned: boolean; unread: boolean; section: string | null; projectId: string | null; archived: boolean };
 type Project = { id: string; name: string; color: string };
@@ -60,11 +61,11 @@ export function ConversationList({ items, projects, currentId }: { items: ConvIt
     const isOpen = open[key] ?? defaultOpen;
     return (
       <div key={key} className="grid gap-0.5">
-        <button onClick={() => setOpen((o) => ({ ...o, [key]: !isOpen }))} className="flex h-7 items-center gap-1 px-3 text-[11px] font-medium text-muted-foreground hover:text-foreground" aria-expanded={isOpen}>
+        <Button variant="ghost" size="sm" onClick={() => setOpen((o) => ({ ...o, [key]: !isOpen }))}  aria-expanded={isOpen}>
           {label}
           {isOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           <span className="ml-auto font-normal tabular-nums opacity-60">{rows.length}</span>
-        </button>
+        </Button>
         {isOpen && rows.map((c) => <Row key={c.id} c={c} x={ctx} />)}
       </div>
     );
@@ -111,7 +112,7 @@ export function ConversationList({ items, projects, currentId }: { items: ConvIt
               if (name) act(c, { op: "section", section: name }, { section: name });
             }}
           >
-            <input name="name" autoFocus maxLength={60} required className="h-9 rounded-md border border-border bg-background px-3 text-sm" placeholder="Nombre de la sección" />
+            <Input name="name" autoFocus maxLength={60} required className="h-9" placeholder="Nombre de la sección" />
             <div className="flex justify-end">
               <Button type="submit">Crear y mover</Button>
             </div>
@@ -270,21 +271,21 @@ function RenameInput({ c, onDone }: { c: ConvItem; onDone: (title: string | null
   };
   return (
     <div className="flex h-8 items-center gap-1 rounded-lg bg-accent px-1.5">
-      <input
+      <Input
         ref={ref}
         defaultValue={c.title}
         maxLength={200}
         aria-label="Nuevo nombre"
-        className="h-7 min-w-0 flex-1 rounded-md border border-ring bg-background px-2 text-[13px] outline-none"
+        className="h-7 min-w-0 flex-1"
         onKeyDown={(e) => {
           if (e.key === "Enter") finish(e.currentTarget.value.trim() || null);
           if (e.key === "Escape") finish(null);
         }}
         onBlur={(e) => finish(e.currentTarget.value.trim() || null)}
       />
-      <button className="grid size-6 place-items-center rounded-md hover:bg-background" aria-label="Cancelar" onMouseDown={(e) => (e.preventDefault(), finish(null))}>
+      <Button variant="ghost" size="icon-sm"  aria-label="Cancelar" onMouseDown={(e) => (e.preventDefault(), finish(null))}>
         <X className="size-3.5" />
-      </button>
+      </Button>
     </div>
   );
 }

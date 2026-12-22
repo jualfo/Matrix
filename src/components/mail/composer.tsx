@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { FileDropzone } from "@/components/arc/file-dropzone/file-dropzone";
 import { RichTextEditor, type RichTextEditorHandle } from "@/components/arc/rich-text-editor/rich-text-editor";
 import { EmojiButton } from "@/components/ui/emoji-button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type ComposerDefaults = {
   accountId?: string;
@@ -224,7 +225,7 @@ function MessageForm({ accounts, defaults, draftKey, replyId, snapshot, reset }:
           }}>Escribir al principio</Button>
         </div>}
         <div className="relative min-w-0 rounded-xl border border-border p-3 pr-10 focus-within:border-ring">
-          <EmojiButton className="absolute right-2 top-2 grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" onPick={(emoji) => {
+          <EmojiButton className="!absolute right-1.5 top-1.5" onPick={(emoji) => {
             const el = editor.current?.element;
             if (!el) return;
             el.focus();
@@ -247,7 +248,7 @@ function MessageForm({ accounts, defaults, draftKey, replyId, snapshot, reset }:
             save(fields, next, pending);
           }} />
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={later} onChange={e => setLater(e.target.checked)} />Programar envío</label>
+          <label className="flex items-center gap-2"><Checkbox checked={later} onChange={e => setLater(e.target.checked)} />Programar envío</label>
           {later && <label className="grid min-w-0 gap-1 text-xs text-muted-foreground">
             Hora de Santo Domingo · hasta 5 MB
             <Input form="mail-compose" className="min-w-0 max-w-full text-foreground" type="datetime-local" required value={scheduled} onChange={e => setScheduled(e.target.value)} />

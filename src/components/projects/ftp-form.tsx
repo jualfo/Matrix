@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { removeProjectFtp, saveProjectFtp } from "@/lib/actions/project-files";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Select } from "@/components/ui/input";
 
 type Current = { protocol: "ftp" | "ftps" | "sftp" | null; host: string | null; port: number | null; user: string | null; path: string | null; hasSecret: boolean };
 
@@ -31,11 +31,11 @@ export function FtpForm({ projectId, current, onServer }: { projectId: string; c
       <div className="grid gap-3 sm:grid-cols-[8rem_1fr_6rem]">
         <label className={field}>
           Protocolo
-          <select name="protocol" value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)} className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground">
+          <Select name="protocol" value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)} className="h-9">
             <option value="ftps">FTPS (FTP con TLS)</option>
             <option value="sftp">SFTP (SSH)</option>
             <option value="ftp">FTP sin cifrar</option>
-          </select>
+          </Select>
         </label>
         <label className={field}>
           Servidor

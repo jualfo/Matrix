@@ -6,6 +6,7 @@ import { alexaSpeak, connectHa, disconnectHa, haCall, type HaState } from "@/lib
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { Button } from "@/components/ui/button";
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 
 export function HaConnectForm({ connected, url }: { connected: boolean; url: string | null }) {
   const [state, action] = useActionState<HaState, FormData>(connectHa, undefined);
@@ -55,19 +56,9 @@ export function AlexaForm({ speakers, echos }: { speakers: { service: string; la
   const targets = mode === "command" ? echos.map((e) => ({ value: e.id, label: e.name })) : speakers.map((s) => ({ value: s.service, label: s.label }));
   return (
     <form action={action} className="grid gap-3">
-      <div className="flex flex-wrap gap-1 text-xs">
-        {(
-          [
-            ["tts", "Que diga algo"],
-            ["announce", "Anuncio (con sonido)"],
-            ["command", "Darle una orden"],
-          ] as const
-        ).map(([k, l]) => (
-          <label key={k} className={`cursor-pointer rounded-full border px-3 py-1 ${mode === k ? "border-primary bg-primary/10" : "border-border text-muted-foreground"}`}>
-            <input type="radio" name="mode" value={k} checked={mode === k} onChange={() => setMode(k)} className="sr-only" />
-            {l}
-          </label>
-        ))}
+      <div className="min-w-0">
+        <SegmentedControl label="Modo" fullWidth value={mode} onValueChange={(v) => setMode(v as typeof mode)} options={[{ value: "tts", label: "Que diga algo" }, { value: "announce", label: "Anuncio" }, { value: "command", label: "Una orden" }]} />
+        <input type="hidden" name="mode" value={mode} />
       </div>
       <Field label="Alexa">
         <Select name="target" key={mode}>

@@ -3,6 +3,7 @@ import { PdfPreview } from "./pdf-preview";
 import { Download, Eye, FileText, ImageIcon, Paperclip } from "lucide-react";
 import type { MailAttachment } from "@/lib/mail/types";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 export function Attachments({ id, files }: { id: string; files: MailAttachment[] }) {
   const [preview, setPreview] = useState<string>();
@@ -21,8 +22,8 @@ export function Attachments({ id, files }: { id: string; files: MailAttachment[]
             <span className="flex items-center gap-1 text-muted-foreground"><Download className="size-3"/>Descargar · {Math.max(1, Math.round(file.size / 1024))} KB</span>
           </a>
           {(pdf || image) &&
-            <button type="button" aria-expanded={visible} aria-label={`${visible ? "Ocultar" : "Ver"} ${file.filename}`}
-              className="grid size-10 shrink-0 place-items-center rounded-lg border bg-card hover:bg-accent" onClick={() => setPreview(visible ? undefined : file.id)}><Eye className="size-4"/></button>}
+            <Button variant="outline" size="icon" type="button" aria-expanded={visible} aria-label={`${visible ? "Ocultar" : "Ver"} ${file.filename}`}
+              className="shrink-0" onClick={() => setPreview(visible ? undefined : file.id)}><Eye className="size-4"/></Button>}
         </div>
         {visible && pdf && <PdfPreview href={href} />}
         {visible && !pdf && <picture className="block p-2">

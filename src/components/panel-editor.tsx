@@ -8,6 +8,7 @@ import { Select } from "./ui/input";
 import { MODULES } from "@/lib/modules";
 import { accents, defaults, moveWidget, widgets, type Panel } from "@/lib/panel";
 import { savePanel } from "@/lib/actions/panel";
+import { Button } from "@/components/ui/button";
 
 export function PanelEditor({ initial }: { initial: Panel }) {
   const [open, setOpen] = useState(false);
@@ -35,8 +36,8 @@ export function PanelEditor({ initial }: { initial: Panel }) {
         })}</div>
       </fieldset>
       <div className="flex flex-wrap items-center gap-2 text-sm">Acento
-        {Object.entries(accents).map(([name,color]) => <button key={name} aria-label={name} aria-pressed={prefs.accent === name}
-          className="size-8 rounded-full border-4 border-popover aria-pressed:ring-2" style={{ backgroundColor: color }}
+        {Object.entries(accents).map(([name,color]) => <Button variant="ghost" size="icon-sm" key={name} aria-label={name} aria-pressed={prefs.accent === name}
+           style={{ backgroundColor: color }}
           onClick={() => set({ ...prefs, accent: name as Panel["accent"] })} />)}
       </div>
       <label className="grid gap-1 text-sm">Tipografía<Select value={prefs.font} onChange={e => set({ ...prefs, font: e.target.value as Panel["font"] })}>

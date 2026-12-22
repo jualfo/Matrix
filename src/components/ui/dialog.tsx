@@ -1,43 +1,16 @@
 "use client";
 import * as React from "react";
-import * as D from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { DialogContent as ArcDialogContent, type DialogContentProps } from "@/components/arc/dialog/dialog";
 
-export const Dialog = D.Root;
-export const DialogTrigger = D.Trigger;
-export const DialogClose = D.Close;
+/** La ventana de Matrix es el Dialog de Arc. */
+export { Dialog, DialogTrigger, DialogClose } from "@/components/arc/dialog/dialog";
 
-export function DialogContent({
-  className,
-  children,
-  title,
-  description,
-  ...props
-}: React.ComponentProps<typeof D.Content> & { title: string; description?: string }) {
-  return (
-    <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
-      <D.Content
-        className={cn(
-          "matrix-dialog max-h-[calc(100dvh-2rem)] overflow-y-auto fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-popover p-5 text-popover-foreground shadow-2xl",
-          className,
-        )}
-        {...props}
-      >
-        <div className="grid gap-1 pr-6">
-          <D.Title className="text-base font-semibold">{title}</D.Title>
-          {description ? (
-            <D.Description className="text-xs text-muted-foreground">{description}</D.Description>
-          ) : (
-            <D.Description className="sr-only">{title}</D.Description>
-          )}
-        </div>
-        {children}
-        <D.Close className="absolute right-1 top-1 grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-accent" aria-label="Cerrar">
-          <X className="size-4" />
-        </D.Close>
-      </D.Content>
-    </D.Portal>
-  );
+const WIDTHS: Record<string, number> = { "max-w-sm": 384, "max-w-md": 448, "max-w-lg": 512, "max-w-xl": 576, "max-w-2xl": 672, "max-w-3xl": 768, "max-w-4xl": 896, "max-w-5xl": 1024 };
+
+/** Contenido de la ventana de Arc. Las clases de ancho de antes (max-w-2xl…) fijan el ancho de la ventana de Arc. */
+export function DialogContent({ className, style, ...props }: DialogContentProps) {
+  const cls = className?.split(/\s+/) ?? [];
+  const w = cls.map((c) => WIDTHS[c]).find(Boolean);
+  const rest = cls.filter((c) => !WIDTHS[c]).join(" ") || undefined;
+  return <ArcDialogContent className={rest} style={w ? { width: `min(calc(100vw - var(--space-8)), ${w}px)`, ...style } : style} {...props} />;
 }

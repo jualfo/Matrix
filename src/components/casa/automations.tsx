@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCasa, type St } from "./store";
 import { ago } from "./controls";
+import { Textarea } from "@/components/ui/input";
 
 type Kind = "automation" | "script" | "scene";
 const LABEL: Record<Kind, string> = { automation: "Automatizaciones", script: "Scripts", scene: "Escenas" };
@@ -139,12 +140,12 @@ export function Automations() {
         >
           {editing && (
             <div className="grid gap-3">
-              <textarea
+              <Textarea emoji={false}
                 value={editing.text}
                 onChange={(e) => setEditing({ ...editing, text: e.target.value })}
                 spellCheck={false}
                 rows={20}
-                className="min-h-[50dvh] w-full rounded-lg border border-border bg-muted/30 p-3 font-mono text-[12px] leading-relaxed"
+                className="min-h-[50dvh] w-full font-mono"
                 aria-label="Configuración"
               />
               {err && <p className="text-xs text-destructive">{err}</p>}

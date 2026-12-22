@@ -6,6 +6,7 @@ import { saveDomain, saveMonitor, saveServer } from "@/lib/actions/infra";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import type { Domain, Monitor, Server } from "@/db/schema";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Lookups = {
   servers: { id: string; name: string; host?: string }[];
@@ -118,7 +119,7 @@ export function DomainForm({ domain, lookups, projectId }: { domain?: Domain; lo
       </Field>
       {!domain && (
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" name="monitor" defaultChecked /> Vigilar que la web responda (monitor HTTPS cada 5 min)
+          <Checkbox name="monitor" defaultChecked /> Vigilar que la web responda (monitor HTTPS cada 5 min)
         </label>
       )}
       <FormError>{state?.error}</FormError>

@@ -55,6 +55,7 @@ import {
 import { cn } from "@/lib/utils";
 import { NowPlaying } from "@/components/arc/now-playing/now-playing";
 import { useCasa, type St } from "./store";
+import { Input, Select } from "@/components/ui/input";
 
 export const domainOf = (id: string) => id.split(".")[0];
 
@@ -354,14 +355,14 @@ function Choice({ label, value, options, onChange, render }: { label: string; va
   return (
     <label className="grid gap-1.5">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-lg border border-border bg-background px-2 text-[13px]">
+      <Select value={value} onChange={(e) => onChange(e.target.value)} className="h-9">
         {!options.includes(value) && <option value={value}>{render ? render(value) : value}</option>}
         {options.map((o) => (
           <option key={o} value={o}>
             {render ? render(o) : o}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -378,7 +379,7 @@ function TextSet({ label, value, onSet, type = "text", placeholder }: { label: s
     >
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex gap-2">
-        <input type={type} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-[13px]" />
+        <Input type={type} value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} className="h-9 min-w-0 flex-1" />
         <button className={btn}>Aplicar</button>
       </div>
     </form>
@@ -742,7 +743,7 @@ function AlarmControls({ s }: { s: St }) {
   return (
     <div className="grid gap-3">
       {s.attrs.code_format != null && (
-        <input value={code} onChange={(ev) => setCode(ev.target.value)} inputMode="numeric" autoComplete="off" placeholder="Código" className="h-10 rounded-lg border border-border bg-background px-3 text-center tracking-[0.4em]" aria-label="Código de la alarma" />
+        <Input value={code} onChange={(ev) => setCode(ev.target.value)} inputMode="numeric" autoComplete="off" placeholder="Código" className="h-10" aria-label="Código de la alarma" />
       )}
       <div className="grid grid-cols-2 gap-2">
         <button className={btn} onClick={() => call("alarm_control_panel", "alarm_arm_away", e)}>

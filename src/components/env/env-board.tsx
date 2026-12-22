@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { EnvVariables } from "@/components/arc/blocks/env-variables/env-variables";
 import type { EnvVariable } from "@/components/arc/blocks/env-variables/env-variables-data";
 import { setEnvAccess, syncEnvVariables } from "@/lib/actions/env-vars";
+import { Button } from "@/components/ui/button";
 
 type Row = EnvVariable & { projectIds: string[] };
 type Project = { id: string; name: string; color: string };
@@ -115,7 +116,7 @@ function LinkFromLibrary({ projectId, library }: { projectId: string; library: R
         })}
       </div>
       <div>
-        <button
+        <Button variant="default" size="sm"
           type="button"
           disabled={!sel.length || pending}
           onClick={() =>
@@ -125,10 +126,10 @@ function LinkFromLibrary({ projectId, library }: { projectId: string; library: R
               router.refresh();
             })
           }
-          className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+          
         >
           {pending ? "Añadiendo…" : `Añadir ${sel.length || ""} al proyecto`}
-        </button>
+        </Button>
       </div>
     </section>
   );

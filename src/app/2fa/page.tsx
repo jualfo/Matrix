@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AuthFrame } from "@/components/auth-frame";
 import { TwoFactorVerify } from "@/components/two-factor-verify";
 import { getSession } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
 
 export const metadata = { title: "Verificación" };
 
@@ -18,7 +19,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
     >
       <TwoFactorVerify next={next} />
       <form action="/api/auth/logout" method="post" className="mt-3 text-center">
-        <button className="text-xs text-muted-foreground hover:text-foreground">Entrar con otra cuenta</button>
+        <Button variant="ghost" size="sm" >Entrar con otra cuenta</Button>
       </form>
     </AuthFrame>
   );

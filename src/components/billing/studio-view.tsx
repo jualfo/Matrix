@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { InvoiceStudio, type InvoiceClient, type StudioInvoice } from "@/components/arc/blocks/invoice-studio/invoice-studio";
 import { addPayment, convertQuote, copyInvoice, deleteDraftById, emailInvoice, issueInvoice, saveInvoice } from "@/lib/actions/billing";
 import { PdfPreview } from "@/components/mail/pdf-preview";
+import { Button } from "@/components/ui/button";
 
 type Line = { id: string; description: string; kind: "service" | "good"; quantity: number; unitPrice: number; discount: number; itbisRate: number };
 export type StudioRow = {
@@ -92,12 +93,12 @@ export function StudioView({ kind, focus, counts, rows, clients, studio, viewer 
       <div className="m-4 grid place-items-center gap-3 rounded-2xl border border-dashed border-border p-12 text-center md:m-6">
         <p className="text-sm text-muted-foreground">Aún no hay {noun.many}. Crea la primera para verla aquí.</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => router.push(newHref)} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground">
+          <Button variant="default" size="sm" type="button" onClick={() => router.push(newHref)} >
             Nueva {noun.one}
-          </button>
-          <button type="button" onClick={() => router.push(quotes ? "/facturacion/estudio" : "/facturacion/estudio?tipo=cotizaciones")} className="rounded-md border border-border px-3 py-1.5 text-sm">
+          </Button>
+          <Button variant="outline" size="sm" type="button" onClick={() => router.push(quotes ? "/facturacion/estudio" : "/facturacion/estudio?tipo=cotizaciones")} >
             Ver {quotes ? "facturas" : "cotizaciones"}
-          </button>
+          </Button>
         </div>
       </div>
     );

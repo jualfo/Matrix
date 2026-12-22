@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { NotificationCenter, type NotificationItem } from "@/components/arc/notification-center/notification-center";
 import { markAlertsRead } from "@/lib/actions/infra";
+import { Button } from "@/components/ui/button";
 
 export function Notifications({ items, count }: { items: NotificationItem[]; count: number }) {
   const [failed, setFailed] = useState(false);
@@ -25,7 +26,7 @@ export function Notifications({ items, count }: { items: NotificationItem[]; cou
       <NotificationCenter key={revision + ":" + items.map(i => i.id + Number(i.read)).join("-")}
         notifications={items} label="Alertas" open={open} onOpenChange={setOpen}
         totalUnread={count} onReadChange={(item, read) => save(item.id, read)} onReadAll={() => save()} />
-      {failed && <button className="fixed inset-x-4 bottom-4 z-[99] rounded-lg border bg-popover p-3 text-xs" onClick={() => setFailed(false)}>No se pudo guardar la lectura. Cerrar</button>}
+      {failed && <Button variant="outline" size="sm" className="!fixed inset-x-4 bottom-4 z-[99]" onClick={() => setFailed(false)}>No se pudo guardar la lectura. Cerrar</Button>}
     </>
   );
 }

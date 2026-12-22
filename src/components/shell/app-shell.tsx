@@ -22,6 +22,7 @@ import { MobileNav, type MobileIa } from "./mobile-nav";
 import { MatrixTour } from "./matrix-tour";
 import { QuickAsk } from "@/components/ai/quick-ask";
 import { DocsNav, type NavGroup, type NavPage } from "./docs-nav";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   /** Spotify conectado: estado compartido y mini reproductor. */
@@ -126,13 +127,13 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:px-4">
-            <button onClick={() => setMobileOpen(true)} className="rounded p-1.5 text-muted-foreground hover:bg-accent md:hidden" aria-label="Abrir menú">
+            <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(true)} className="md:hidden" aria-label="Abrir menú">
               <Menu className="size-5" />
-            </button>
+            </Button>
             {areaNav && (
-              <button
+              <Button variant="outline" size="sm"
                 onClick={() => setMobileOpen(true)}
-                className="hidden h-8 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground md:inline-flex"
+                className="hidden shrink-0 md:inline-flex"
                 aria-label="Volver al menú principal"
                 title="Volver al menú principal"
               >
@@ -140,7 +141,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
                 Menú
                 <span className="text-muted-foreground/60">·</span>
                 <span className="text-foreground">{active.label}</span>
-              </button>
+              </Button>
             )}
             <button
               data-tour="buscar"
@@ -157,7 +158,7 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
             <SpotifyProvider enabled={music}>
               <TerminalProvider servers={servers} enabled={terminal}>
                 <main className="h-full overflow-y-auto">
-                  {active.ownNav || pathname === "/facturacion/estudio" ? children : <div className="mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
+                  {active.ownNav || pathname === "/facturacion/estudio" ? children : <div key={pathname} className="matrix-page mx-auto w-full max-w-6xl px-4 py-5 md:px-6 md:py-6">{children}</div>}
                 </main>
               </TerminalProvider>
               <NowPlayingDock home={home} />
@@ -179,9 +180,9 @@ export function AppShell({ music = false, home = false, appearance, initialExpan
               <Link href="/" className="font-mono text-sm font-bold text-brand">
                 MATRIX
               </Link>
-              <button onClick={() => setMobileOpen(false)} className="rounded p-1.5 text-muted-foreground" aria-label="Cerrar menú">
+              <Button variant="ghost" size="icon-sm" onClick={() => setMobileOpen(false)}  aria-label="Cerrar menú">
                 <X className="size-5" />
-              </button>
+              </Button>
             </div>
             <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground">
               <UserMenu user={user} theme={theme} onNavigate={() => setMobileOpen(false)} /> <span className="truncate">{user.name}</span>

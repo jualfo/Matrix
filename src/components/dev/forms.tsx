@@ -6,6 +6,7 @@ import { createApiKey, createWebhook, saveLibraryEntry, type SecretState } from 
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function SecretOnce({ value, note }: { value: string; note: string }) {
   const [copied, setCopied] = useState(false);
@@ -102,7 +103,7 @@ export function WebhookForm({ projects }: { projects: { id: string; name: string
         <div className="flex flex-wrap gap-3">
           {EVENT_GROUPS.map((g) => (
             <label key={g.label} className="flex items-center gap-1.5 text-xs">
-              <input type="checkbox" name="events" value={g.events.join(",")} defaultChecked={g.label === "Tareas"} /> {g.label}
+              <Checkbox name="events" value={g.events.join(",")} defaultChecked={g.label === "Tareas"} /> {g.label}
             </label>
           ))}
         </div>

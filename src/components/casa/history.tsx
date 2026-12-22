@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { useCasa } from "./store";
 import { domainOf } from "./controls";
 import { HistoryChart, type Series } from "./history-chart";
+import { Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type Log = { when: string; name?: string; message?: string; entity_id?: string; state?: string; context_name?: string; context_domain?: string; context_service?: string };
 const RANGES = [
@@ -60,20 +62,20 @@ export function HistoryExplorer() {
           {ids.map((id) => (
             <span key={id} className="flex items-center gap-1 rounded-full border border-border bg-muted/40 py-1 pl-3 pr-1 text-xs">
               {name(id)}
-              <button onClick={() => setPicked(ids.filter((x) => x !== id))} className="rounded-full p-0.5 hover:bg-accent" aria-label={`Quitar ${name(id)}`}>
+              <Button variant="ghost" size="icon-sm" onClick={() => setPicked(ids.filter((x) => x !== id))}  aria-label={`Quitar ${name(id)}`}>
                 <X className="size-3" />
-              </button>
+              </Button>
             </span>
           ))}
           <label className="flex min-w-0 items-center gap-1 text-xs">
             <Plus className="size-3.5 text-muted-foreground" />
-            <select
+            <Select
               value={adding}
               onChange={(e) => {
                 if (e.target.value && ids.length < 8) setPicked([...ids, e.target.value]);
                 setAdding("");
               }}
-              className="h-8 max-w-[14rem] rounded-lg border border-border bg-background px-2 text-xs"
+              className="h-8 max-w-[14rem]"
               aria-label="Añadir entidad"
             >
               <option value="">Añadir entidad…</option>
@@ -82,7 +84,7 @@ export function HistoryExplorer() {
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="ml-auto flex gap-1">
             {RANGES.map(([h, l]) => (
@@ -109,9 +111,9 @@ export function HistoryExplorer() {
               <span className="w-24 shrink-0 text-[11px] text-muted-foreground tabular-nums">{new Date(r.when).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
               <span className="min-w-0 flex-1 wrap-anywhere">
                 {r.entity_id ? (
-                  <button onClick={() => open(r.entity_id!)} className="font-medium hover:underline">
+                  <Button variant="ghost" size="sm" onClick={() => open(r.entity_id!)} >
                     {r.name ?? r.entity_id}
-                  </button>
+                  </Button>
                 ) : (
                   <b className="font-medium">{r.name}</b>
                 )}{" "}

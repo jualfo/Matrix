@@ -8,7 +8,7 @@ export function EmojiTextarea(props: React.ComponentProps<"textarea">) {
   return (
     <div className="relative w-full min-w-0">
       <textarea {...props} ref={ref} className={`${props.className ?? ""} pr-10`} />
-      <EmojiButton className="absolute bottom-2 right-3 grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" onPick={(e) => ref.current && insertAtCursor(ref.current, e)} />
+      <EmojiButton className="!absolute bottom-1.5 right-2.5" onPick={(e) => ref.current && insertAtCursor(ref.current, e)} />
     </div>
   );
 }

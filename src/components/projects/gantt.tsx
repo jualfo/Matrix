@@ -4,6 +4,7 @@ import { useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { CalendarRange, Diamond, ZoomIn, ZoomOut } from "lucide-react";
 import { rescheduleTask } from "@/lib/actions/planning";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export type GanttTask = {
   id: string;
@@ -151,12 +152,12 @@ export function Gantt({ tasks, milestones = [], canEdit = true }: { tasks: Gantt
         <span>Arrastra una barra para moverla; sus bordes, para cambiar inicio o fin.</span>
         {error && <span className="text-destructive">{error}</span>}
         <div className="ml-auto flex items-center gap-1">
-          <button className="rounded-md border border-border p-1.5 hover:bg-accent" onClick={() => setZoom((z) => Math.max(10, z - 6))} aria-label="Alejar">
+          <Button variant="outline" size="icon-sm"  onClick={() => setZoom((z) => Math.max(10, z - 6))} aria-label="Alejar">
             <ZoomOut className="size-3.5" />
-          </button>
-          <button className="rounded-md border border-border p-1.5 hover:bg-accent" onClick={() => setZoom((z) => Math.min(56, z + 6))} aria-label="Acercar">
+          </Button>
+          <Button variant="outline" size="icon-sm"  onClick={() => setZoom((z) => Math.min(56, z + 6))} aria-label="Acercar">
             <ZoomIn className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="overflow-x-auto rounded-xl border border-border bg-card">

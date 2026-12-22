@@ -6,6 +6,7 @@ import { planCommit, planPreview, type PlanResult } from "@/lib/actions/planning
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const TZ = "America/Santo_Domingo";
 const dayFmt = new Intl.DateTimeFormat("es-DO", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" });
@@ -111,8 +112,7 @@ export function Planner({ projects }: { projects: { id: string; name: string }[]
                   <ul className="divide-y divide-border">
                     {list.map(({ b, i }) => (
                       <li key={i} className={cn("flex items-center gap-3 px-4 py-2 text-[13px]", off.has(i) && "opacity-45")}>
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={!off.has(i)}
                           onChange={() =>
                             setOff((s) => {
@@ -122,7 +122,7 @@ export function Planner({ projects }: { projects: { id: string; name: string }[]
                               return n;
                             })
                           }
-                          className="size-4"
+                          
                           aria-label={`Reservar ${b.label}`}
                         />
                         <span className="w-28 shrink-0 tabular-nums text-muted-foreground">

@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { verifyTwoFactor } from "@/lib/actions/two-factor";
 import { Input } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
+import { Button } from "@/components/ui/button";
 
 export function TwoFactorVerify({ next }: { next: string }) {
   const [state, action] = useActionState(verifyTwoFactor, undefined);
@@ -19,9 +20,9 @@ export function TwoFactorVerify({ next }: { next: string }) {
       )}
       <FormError>{state?.error}</FormError>
       <SubmitButton>Verificar</SubmitButton>
-      <button type="button" onClick={() => setBackup(!backup)} className="text-xs text-muted-foreground hover:text-foreground">
+      <Button variant="ghost" size="sm" type="button" onClick={() => setBackup(!backup)} >
         {backup ? "Usar el código de la app" : "Usar un código de respaldo"}
-      </button>
+      </Button>
     </form>
   );
 }

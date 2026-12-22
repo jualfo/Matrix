@@ -8,6 +8,7 @@ import { DomainForm } from "@/components/infra/forms";
 import { Field, Input, Select } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Mode = "existente" | "subdominio" | "nuevo";
 
@@ -120,11 +121,11 @@ export function AddDomain({ lookups, projectId, godaddy }: { lookups: Lookups; p
             </Field>
           </div>
           <label className={cn("flex items-center gap-2 text-xs", godaddy ? "text-foreground" : "text-muted-foreground")}>
-            <input type="checkbox" name="dns" disabled={!godaddy || !server} defaultChecked={godaddy} />
+            <Checkbox name="dns" disabled={!godaddy || !server} defaultChecked={godaddy} />
             {godaddy ? `Crear el registro A en GoDaddy apuntando a ${server?.host ?? "el servidor"}` : "Conecta GoDaddy en Dominios y DNS para crear el registro DNS desde aquí"}
           </label>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input type="checkbox" name="monitor" defaultChecked /> Vigilar que la web responda (cada 5 min)
+            <Checkbox name="monitor" defaultChecked /> Vigilar que la web responda (cada 5 min)
           </label>
           <FormError>{state?.error}</FormError>
           <div className="flex justify-end">

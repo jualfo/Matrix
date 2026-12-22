@@ -71,9 +71,9 @@ export function SystemPanel({ info, log }: { info: { name: string; version: stri
         </div>
         <div className="flex flex-wrap gap-1.5 pt-1">
           {RELOADS.map(([d, s, l]) => (
-            <button key={l} onClick={() => call(d, s, {}).then((r) => !r.error && setMessage({ tone: "ok", text: `${l}: recargado.` }))} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Button variant="outline" size="sm" key={l} onClick={() => call(d, s, {}).then((r) => !r.error && setMessage({ tone: "ok", text: `${l}: recargado.` }))} >
               Recargar {l.toLowerCase()}
-            </button>
+            </Button>
           ))}
         </div>
       </section>

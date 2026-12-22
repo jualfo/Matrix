@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCasa } from "./store";
 import { DOMAIN_LABEL, EntityIcon, ago, domainOf, isOn, stateText, unavailable } from "./controls";
+import { Input, Select } from "@/components/ui/input";
 
 export function EntityTable() {
   const { states, areaOf, open, now, loaded } = useCasa();
@@ -27,22 +28,22 @@ export function EntityTable() {
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-[1_1_14rem]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, entity_id o estado…" className="h-9 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-[13px]" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, entity_id o estado…" className="h-9 w-full" />
         </label>
-        <select value={domain} onChange={(e) => setDomain(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-background px-2 text-xs" aria-label="Tipo">
+        <Select value={domain} onChange={(e) => setDomain(e.target.value)} className="h-9 min-w-0" aria-label="Tipo">
           <option value="">Todos los tipos ({states.length})</option>
           {domains.map((d) => (
             <option key={d} value={d}>
               {DOMAIN_LABEL[d] ?? d} ({states.filter((s) => domainOf(s.id) === d).length})
             </option>
           ))}
-        </select>
-        <select value={area} onChange={(e) => setArea(e.target.value)} className="h-9 min-w-0 rounded-lg border border-border bg-background px-2 text-xs" aria-label="Área">
+        </Select>
+        <Select value={area} onChange={(e) => setArea(e.target.value)} className="h-9 min-w-0" aria-label="Área">
           <option value="">Todas las áreas</option>
           {areas.map((a) => (
             <option key={a}>{a}</option>
           ))}
-        </select>
+        </Select>
         {problems > 0 && (
           <button onClick={() => setOnlyProblems((v) => !v)} className={cn("h-9 rounded-lg border px-3 text-xs", onlyProblems ? "border-warning bg-warning/15" : "border-border text-muted-foreground")}>
             No disponibles ({problems})

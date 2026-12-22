@@ -10,6 +10,7 @@ import { saveEntry } from "@/lib/actions/finance";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import type { AccountOpt } from "./forms";
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 
 type Opts = { expenseCats: string[]; homeExpenseCats: string[]; types: Record<string, string>; methods: Record<string, string>; projects: { id: string; name: string }[]; accounts: AccountOpt[]; people: string[] };
 
@@ -166,14 +167,7 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
           <input type="hidden" name="itbis" value={scope === "business" ? String(n("itbis")) : "0"} />
           <input type="hidden" name="paymentMethod" value={METHOD[s("paymentMethod").toLowerCase()] ?? "03"} />
           <input type="hidden" name="currency" value={s("currency") === "USD" ? "USD" : "DOP"} />
-          <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
-            {(["business", "personal"] as const).map((k) => (
-              <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${scope === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
-                <input type="radio" name="scope" value={k} checked={scope === k} onChange={() => setScope(k)} className="sr-only" />
-                {k === "business" ? "Negocio (cuenta para el 606)" : "Casa / personal"}
-              </label>
-            ))}
-          </div>
+          <div className="min-w-0"><SegmentedControl label="Ámbito" fullWidth value={scope} onValueChange={(v) => setScope(v as typeof scope)} options={[{ value: "business", label: "Negocio (cuenta para el 606)" }, { value: "personal", label: "Casa / personal" }]} /><input type="hidden" name="scope" value={scope} /></div>
           <div className="grid gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
             <Field label="Descripción">
               <Input name="description" required defaultValue={s("supplierName") || "Gasto"} />

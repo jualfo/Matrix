@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { WalletCard } from "@/components/market/wallet-card";
 import { HoldingForm } from "@/components/market/holding-form";
 import { cn } from "@/lib/utils";
+import { DataTable } from "@/components/ui/table";
 
 export const metadata = { title: "Mi cartera" };
 const usd = (v: number | null) => (v == null ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD" }));
@@ -30,7 +31,7 @@ export default async function PortfolioPage() {
           </CardContent>
         </Card>
         <Card className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-[13px]">
+          <DataTable minWidth={720}>
             <thead className="text-left text-xs text-muted-foreground">
               <tr className="border-b border-border">
                 <th className="p-3 font-normal">Activo</th>
@@ -84,7 +85,7 @@ export default async function PortfolioPage() {
                 </tr>
               )}
             </tbody>
-          </table>
+          </DataTable>
         </Card>
       </div>
     </>

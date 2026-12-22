@@ -7,6 +7,7 @@ import { saveClient } from "@/lib/actions/billing";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import type { Client } from "@/db/schema";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function ClientForm({ client }: { client?: Client }) {
   const [state, action] = useActionState(saveClient, undefined);
@@ -79,7 +80,7 @@ export function ClientForm({ client }: { client?: Client }) {
         </Field>
       </div>
       <label className="flex items-start gap-2 text-[13px]">
-        <input type="checkbox" name="withholds" defaultChecked={client?.withholds ?? false} className="mt-1" />
+        <Checkbox name="withholds" defaultChecked={client?.withholds ?? false}  />
         <span>
           Es agente de retención
           <span className="block text-xs text-muted-foreground">Empresas y Estado que retienen ITBIS e ISR al pagarte. Matrix calcula lo retenido y lo que recibirás.</span>

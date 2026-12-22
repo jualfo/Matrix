@@ -120,13 +120,13 @@ export function KanbanBoard({
             <header className="flex items-center gap-2 px-1.5 py-1">
               <span className="text-xs font-medium">{col.label}</span>
               <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground"><AnimatedCounter value={byColumn[col.id].length} /></span>
-              <button
+              <Button variant="ghost" size="icon-sm"
                 onClick={() => setCreating(col.id)}
-                className="ml-auto rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="ml-auto"
                 aria-label={`Añadir tarea en ${col.label}`}
               >
                 <Plus className="size-3.5" />
-              </button>
+              </Button>
             </header>
             {byColumn[col.id].map((t) => (
               <article

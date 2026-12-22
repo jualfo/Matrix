@@ -6,6 +6,7 @@ import type { ActionState } from "@/lib/actions/result";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { RncLookup } from "@/components/billing/rnc-lookup";
 import { SubmitButton } from "@/components/ui/submit";
+import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 
 export type AccountOpt = { id: string; name: string; last4: string | null; scope: "business" | "personal" | "shared" };
 type Opts = {
@@ -41,22 +42,8 @@ export function EntryForm({ kind: initialKind, scope: initialScope = "business",
       className="@container grid gap-3"
     >
       <div className="grid gap-2 @md:grid-cols-2">
-        <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
-          {(["expense", "income"] as const).map((k) => (
-            <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${kind === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
-              {k === "expense" ? "Gasto" : "Ingreso"}
-            </label>
-          ))}
-        </div>
-        <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs" title="Negocio cuenta para impuestos; Casa es personal aunque salga de la misma cuenta">
-          {(["business", "personal"] as const).map((k) => (
-            <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${scope === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
-              <input type="radio" name="scope" value={k} checked={scope === k} onChange={() => setScope(k)} className="sr-only" />
-              {k === "business" ? "Negocio" : "Casa / personal"}
-            </label>
-          ))}
-        </div>
+        <div className="min-w-0"><SegmentedControl label="Tipo de movimiento" fullWidth value={kind} onValueChange={(v) => setKind(v as typeof kind)} options={[{ value: "expense", label: "Gasto" }, { value: "income", label: "Ingreso" }]} /><input type="hidden" name="kind" value={kind} /></div>
+        <div title="Negocio cuenta para impuestos; Casa es personal aunque salga de la misma cuenta"><div className="min-w-0"><SegmentedControl label="Ámbito" fullWidth value={scope} onValueChange={(v) => setScope(v as typeof scope)} options={[{ value: "business", label: "Negocio" }, { value: "personal", label: "Casa / personal" }]} /><input type="hidden" name="scope" value={scope} /></div></div>
       </div>
       <div className="grid gap-3 @md:grid-cols-2 @3xl:grid-cols-[9rem_1fr_12rem]">
         <Field label="Fecha">

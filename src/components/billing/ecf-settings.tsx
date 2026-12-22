@@ -8,6 +8,7 @@ import { ECF_LABELS, SALES_ECF_TYPES } from "@/lib/billing/ecf-xml";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Profile = {
   rnc: string;
@@ -112,7 +113,7 @@ export function ProfileForm({ p }: { p: Profile }) {
           </Field>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="sello" defaultChecked={p.sello} className="size-4" /> Estampar el sello azul junto a la firma
+          <Checkbox name="sello" defaultChecked={p.sello}  /> Estampar el sello azul junto a la firma
         </label>
       </fieldset>
       <FormError>{state?.error}</FormError>

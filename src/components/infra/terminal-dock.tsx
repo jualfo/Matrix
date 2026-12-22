@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { ChevronDown, ChevronUp, Maximize2, Minimize2, Plus, SquareTerminal, X } from "lucide-react";
 import { TerminalSession, type Status } from "./terminal-view";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export type DockServer = { id: string; name: string; host: string };
 type Tab = { key: string; serverId: string; title: string };
@@ -103,39 +105,39 @@ export function TerminalProvider({ servers, enabled, children }: { servers: Dock
                   >
                     {t.title}
                   </button>
-                  <button onClick={() => close(t.key)} aria-label={`Cerrar ${t.title}`} className="rounded p-0.5 hover:bg-white/10">
+                  <Button variant="ghost" size="icon-sm" onClick={() => close(t.key)} aria-label={`Cerrar ${t.title}`} >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 </div>
               ))}
               {restored.length > 0 && tabs.length === 0 && (
                 <span className="flex items-center gap-2 text-zinc-400">
                   Tenías {restored.length} terminal{restored.length > 1 ? "es" : ""} abierta{restored.length > 1 ? "s" : ""}:
                   {restored.map((t) => (
-                    <button key={t.key} onClick={() => open(t.serverId)} className="rounded-lg border border-white/10 px-2 py-0.5 hover:bg-white/10">
+                    <Button variant="outline" size="sm" key={t.key} onClick={() => open(t.serverId)} >
                       {t.title}
-                    </button>
+                    </Button>
                   ))}
-                  <button onClick={() => setRestored([])} aria-label="Descartar" className="rounded p-0.5 hover:bg-white/10">
+                  <Button variant="ghost" size="icon-sm" onClick={() => setRestored([])} aria-label="Descartar" >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 </span>
               )}
-              <select className="ml-1 h-7 shrink-0 rounded-lg border border-white/10 bg-[#101218] px-1.5 text-xs text-zinc-300 hover:bg-white/5" value="" onChange={(e) => e.target.value && open(e.target.value)} aria-label="Abrir otra terminal">
+              <Select className="ml-1 h-7 shrink-0" value="" onChange={(e) => e.target.value && open(e.target.value)} aria-label="Abrir otra terminal">
                 <option value="">+ Nueva</option>
                 {servers.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <div className="ml-auto flex shrink-0 items-center gap-0.5 text-zinc-300">
-                <button onClick={() => setSize(size === "min" ? "normal" : "min")} className="grid size-8 place-items-center rounded-lg hover:bg-white/10" aria-label={size === "min" ? "Mostrar" : "Minimizar"}>
+                <Button variant="ghost" size="icon-sm" onClick={() => setSize(size === "min" ? "normal" : "min")}  aria-label={size === "min" ? "Mostrar" : "Minimizar"}>
                   {size === "min" ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-                </button>
-                <button onClick={() => setSize(size === "max" ? "normal" : "max")} className="grid size-8 place-items-center rounded-lg hover:bg-white/10" aria-label={size === "max" ? "Restaurar" : "Maximizar"}>
+                </Button>
+                <Button variant="ghost" size="icon-sm" onClick={() => setSize(size === "max" ? "normal" : "max")}  aria-label={size === "max" ? "Restaurar" : "Maximizar"}>
                   {size === "max" ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
-                </button>
+                </Button>
               </div>
             </div>
             <div className={cn("min-h-0 flex-1", size === "min" && "invisible")}>

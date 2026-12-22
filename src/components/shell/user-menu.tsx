@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Monitor, Settings, ShieldCheck } from "lucide-react";
 import { UserMenu as ArcMenu } from "@/components/arc/user-menu/user-menu";
 import { setTheme } from "@/lib/actions/settings";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   user: { name: string; email: string; image: string | null; role: string };
@@ -47,7 +48,7 @@ export function UserMenu({ user, theme, expanded, onNavigate }: Props) {
         onSignOut={() => logout.current?.requestSubmit()}
       />
       <form hidden ref={logout} action="/api/auth/logout" method="post" />
-      {failed && <button className="fixed inset-x-4 top-4 z-[80] rounded-lg border bg-popover p-3 text-sm" onClick={() => setFailed(false)} role="alert">No se pudo guardar el tema. Cerrar</button>}
+      {failed && <Button variant="outline" size="sm" className="!fixed inset-x-4 top-4 z-[80]" onClick={() => setFailed(false)} role="alert">No se pudo guardar el tema. Cerrar</Button>}
     </>
   );
 }

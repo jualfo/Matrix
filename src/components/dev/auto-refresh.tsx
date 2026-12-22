@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function AutoRefresh({ seconds }: { seconds: number }) {
   const router = useRouter();
@@ -12,7 +13,7 @@ export function AutoRefresh({ seconds }: { seconds: number }) {
   }, [on, seconds, router]);
   return (
     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-      <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> En vivo
+      <Checkbox checked={on} onChange={(e) => setOn(e.target.checked)} /> En vivo
     </label>
   );
 }

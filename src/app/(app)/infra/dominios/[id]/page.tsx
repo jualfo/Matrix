@@ -17,6 +17,7 @@ import { DNS_TYPES, godaddyStatus, listRecords, recordKey } from "@/lib/dns/goda
 import { dnsHistory } from "@/lib/dns/history";
 import { DnsZone } from "@/components/dns/zone";
 import { DomainCheck } from "@/components/infra/domain-check";
+import { DataTable } from "@/components/ui/table";
 
 export default async function DomainPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -112,7 +113,7 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
             <CardTitle>Lo que ve internet ahora</CardTitle>
           </CardHeader>
           <CardContent>
-            <table className="w-full text-[13px]">
+            <DataTable>
               <tbody>
                 {Object.entries(snap).map(([type, values]) => (
                   <tr key={type} className="border-b border-border last:border-0">
@@ -121,7 +122,7 @@ export default async function DomainPage({ params }: { params: Promise<{ id: str
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </CardContent>
         </Card>
         <div className="grid content-start gap-4">

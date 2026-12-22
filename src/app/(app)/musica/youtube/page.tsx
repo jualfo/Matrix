@@ -4,6 +4,7 @@ import { YtError, ytAccount, ytPlaylists, ytSearch, type YtPlaylist, type YtVide
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { YtPlay } from "@/components/music/yt-dock";
+import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "YouTube Music" };
 
@@ -36,7 +37,7 @@ export default async function YouTubeMusic({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="YouTube Music" description={`Con ${acc.account} · sigue sonando mientras navegas por Matrix`} />
       <form action="/musica/youtube" className="mb-5">
-        <input name="q" defaultValue={q} placeholder="Busca una canción, artista o álbum…" className="h-11 w-full max-w-xl rounded-full border border-input bg-transparent px-5 text-sm" autoFocus={!q} />
+        <Input name="q" defaultValue={q} placeholder="Busca una canción, artista o álbum…" className="h-11 w-full max-w-xl" autoFocus={!q} />
       </form>
       {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
       {results.length > 0 && (

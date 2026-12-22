@@ -5,6 +5,7 @@ import type { ActionState } from "@/lib/actions/result";
 import { Field, Input, Select } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
 import { FormError } from "@/components/ui/form-error";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const COLORS = ["#1e293b", "#1d4ed8", "#0f766e", "#7c3aed", "#b91c1c", "#c2410c", "#15803d", "#0e7490"];
 
@@ -77,7 +78,7 @@ export function AccountForm() {
         )}
       </div>
       <label className="flex items-start gap-2 text-xs">
-        <input type="checkbox" name="tracksMoney" value="1" defaultChecked className="mt-0.5 size-4 accent-[var(--brand)]" />
+        <Checkbox name="tracksMoney" value="1" defaultChecked  />
         <span>
           La uso para registrar gastos e ingresos
           <span className="block text-muted-foreground">Desmárcala para guardar la tarjeta solo como referencia: no sale en gastos, saldos ni reportes.</span>

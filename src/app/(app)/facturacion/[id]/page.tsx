@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { EcfBadge, InvoiceStatusBadge } from "@/components/billing/badges";
 import { CheckEcfButton, EmailDialog, InvoiceDetailsDialog, IssueButton, PaymentDialog } from "@/components/billing/invoice-actions";
 import { formatDate } from "@/lib/utils";
+import { DataTable } from "@/components/ui/table";
 
 export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { user } = await requireUser();
@@ -196,7 +197,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                 </li>
               ))}
             </ul>
-            <table className="hidden w-full text-[13px] sm:table">
+            <DataTable frameClassName="hidden sm:block">
               <thead className="text-left text-[11px] text-muted-foreground">
                 <tr className="border-b border-border">
                   <th className="py-2 font-normal">Descripción</th>
@@ -217,7 +218,7 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
             {(inv.notes || inv.terms) && (
               <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
                 {inv.notes && <p className="whitespace-pre-wrap">{inv.notes}</p>}
@@ -256,9 +257,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pr
                     <span className="ml-auto tabular-nums whitespace-nowrap">{money(p.amount)}</span>
                     <DeleteForm title="Eliminar pago" action={deletePayment}>
                       <input type="hidden" name="id" value={p.id} />
-                      <button className="text-muted-foreground hover:text-destructive" aria-label="Borrar cobro">
+                      <Button variant="ghost" size="sm" className="hover:text-destructive" aria-label="Borrar cobro">
                         <Trash2 className="size-3.5" />
-                      </button>
+                      </Button>
                     </DeleteForm>
                   </div>
                 ))}

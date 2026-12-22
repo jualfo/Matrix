@@ -11,6 +11,8 @@ import { bulkMail, type BulkMailAction } from "@/lib/actions/mail";
 import type { MailSummary } from "@/lib/mail/types";
 import { TAB_META } from "@/lib/mail/folders";
 import { cn } from "@/lib/utils";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 
 function when(iso: string) {
   const d = new Date(iso);
@@ -80,12 +82,11 @@ export function MailTable({
       <ConfirmDelete title={trash.length === 1 ? "Mover a la papelera" : `Mover ${trash.length} correos a la papelera`}
         open={trash.length > 0} onClose={() => setTrash([])} onConfirm={() => run(trash, "trash")} />
       <div className="flex min-h-11 flex-wrap items-center gap-1 py-1">
-        <input
-          type="checkbox"
+        <Checkbox
           aria-label="Seleccionar todo"
           checked={all}
           onChange={() => setSelected(all ? new Set() : new Set(rows.map((m) => m.id)))}
-          className="mx-2 size-4 accent-sky-500"
+          
         />
         <ToolBtn label="Actualizar" onClick={() => start(() => router.refresh())}>
           {pending ? <Loader2 className="animate-spin" /> : <RotateCw />}
@@ -135,8 +136,8 @@ export function MailTable({
                   { label: "Papelera", icon: <Trash2 />, tone: "danger", keepRow: true, onSelect: () => setTrash([m.id]) },
                 ]}>
                 <div className={cn("flex min-w-0 items-center gap-2 rounded-lg text-[13px] @lg:gap-3", (isSel || active === m.id) && "bg-accent", index > 0 && "ml-3 border-l-2 border-brand/30")}>
-                <input
-                  type="checkbox"
+                <Checkbox
+                  className="hidden @lg:inline-flex"
                   aria-label="Seleccionar"
                   checked={isSel}
                   onChange={() =>
@@ -147,11 +148,11 @@ export function MailTable({
                       return n;
                     })
                   }
-                  className="hidden size-4 shrink-0 accent-brand @lg:block"
+                  
                 />
-                <button onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last rounded-lg p-1 hover:bg-accent">
+                <Button variant="ghost" size="icon-sm" onClick={() => run([m.id], m.starred ? "unstar" : "star")} aria-label="Destacar" className="order-last">
                   <Star className={cn("size-4", m.starred ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
-                </button>
+                </Button>
                 <Link prefetch={false} aria-current={active === m.id ? "true" : undefined} href={href} draggable={false} className="flex min-w-0 flex-1 items-center gap-3 rounded-md focus-visible:ring-2">
                   <span className="relative hidden size-9 shrink-0 place-items-center rounded-full bg-muted font-semibold @sm:grid"
                     title={acc?.email}>
@@ -202,8 +203,8 @@ export function MailTable({
 
 function ToolBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} title={label} aria-label={label} className="rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4">
+    <Button variant="ghost" size="icon-sm" type="button" onClick={onClick} title={label} aria-label={label} >
       {children}
-    </button>
+    </Button>
   );
 }

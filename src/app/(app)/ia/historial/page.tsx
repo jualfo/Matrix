@@ -8,6 +8,7 @@ import { HistoryImporter } from "@/components/ai/importer";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 export const metadata = { title: "Historial de IA" };
 
@@ -78,7 +79,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
             </CardContent>
           </Card>
           <form action="/ia/historial" className="flex flex-wrap items-center gap-2">
-            <input name="q" defaultValue={q} placeholder="Buscar en títulos y mensajes…" className="h-9 min-w-56 flex-1 rounded-md border border-input bg-transparent px-3 text-sm" />
+            <Input name="q" defaultValue={q} placeholder="Buscar en títulos y mensajes…" className="h-9 min-w-56 flex-1" />
             {origen && <input type="hidden" name="origen" value={origen} />}
             <div className="flex flex-wrap gap-1 text-xs">
               {Object.entries(SOURCES).map(([k, l]) => {

@@ -4,6 +4,7 @@ import { ChevronRight, Lightbulb, Loader2, Search, Thermometer, Tv, Zap } from "
 import { cn } from "@/lib/utils";
 import { useCasa, type St } from "./store";
 import { CONTROLLABLE, DOMAIN_LABEL, EntityIcon, domainOf, isOn, quickAction, stateText, unavailable } from "./controls";
+import { Input, Select } from "@/components/ui/input";
 
 const VIEW = {
   control: (d: string) => CONTROLLABLE.has(d) && !["automation", "update", "number", "text", "input_text", "select", "button", "date", "time", "datetime"].includes(d),
@@ -91,12 +92,12 @@ export function CasaDashboard() {
         </div>
         <label className="relative min-w-0 flex-[1_1_12rem]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en la casa…" className="h-9 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-[13px]" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en la casa…" className="h-9 w-full" />
         </label>
-        <select value={by} onChange={(e) => setBy(e.target.value as "area" | "tipo")} className="h-9 rounded-lg border border-border bg-background px-2 text-xs" aria-label="Agrupar">
+        <Select value={by} onChange={(e) => setBy(e.target.value as "area" | "tipo")} className="h-9" aria-label="Agrupar">
           <option value="area">Por área</option>
           <option value="tipo">Por tipo</option>
-        </select>
+        </Select>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <span className={cn("size-1.5 rounded-full", error ? "bg-destructive" : "bg-success motion-safe:animate-pulse")} />
           {busy ? "Enviando…" : error ? "Sin conexión" : "En vivo"}

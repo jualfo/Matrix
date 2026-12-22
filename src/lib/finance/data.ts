@@ -5,6 +5,10 @@ import { round2 } from "@/lib/billing/money";
 
 export const EXPENSE_CATEGORIES = ["Hosting y dominios", "Software y suscripciones", "Equipos", "Internet y teléfono", "Transporte", "Comida", "Casa", "Publicidad", "Servicios profesionales", "Impuestos", "Otros"];
 export const INCOME_CATEGORIES = ["Servicios", "Ventas", "Intereses", "Otros"];
+/** Categorías de la casa (gastos e ingresos personales, fuera de los impuestos del negocio). */
+export const HOME_EXPENSE_CATEGORIES = ["Supermercado", "Alquiler o hipoteca", "Luz", "Agua", "Gas", "Internet y teléfono", "Combustible", "Transporte", "Restaurantes", "Salud y farmacia", "Educación", "Ropa", "Hogar y mantenimiento", "Entretenimiento", "Suscripciones", "Préstamos y tarjetas", "Familia", "Ahorro e inversión", "Otros"];
+export const HOME_INCOME_CATEGORIES = ["Salario", "Negocio propio", "Freelance", "Remesas", "Alquileres", "Intereses", "Regalos", "Otros"];
+export type Scope = "business" | "personal";
 /** Tipos de bienes y servicios del 606. */
 export const EXPENSE_TYPES: Record<string, string> = {
   "01": "Gastos de personal",
@@ -57,9 +61,10 @@ export async function paymentsBetween(from: string, to: string) {
   return rows.map((r) => ({ ...r, dop: round2(r.p.amount * (r.currency === "USD" ? r.rate : 1)) }));
 }
 
-export async function entriesBetween(from: string, to: string, kind?: "income" | "expense") {
+export async function entriesBetween(from: string, to: string, kind?: "income" | "expense", scope?: Scope) {
   const conds = [gte(schema.financeEntries.date, from), lte(schema.financeEntries.date, to)];
   if (kind) conds.push(eq(schema.financeEntries.kind, kind));
+  if (scope) conds.push(eq(schema.financeEntries.scope, scope));
   const rows = await db().select().from(schema.financeEntries).where(and(...conds)).orderBy(asc(schema.financeEntries.date));
   return rows.map((r) => ({ ...r, dop: round2(r.amount * (r.currency === "USD" ? r.exchangeRate : 1)) }));
 }
@@ -90,7 +95,7 @@ export async function invoicesInMonth(ym: string) {
 
 /** Ayuda para el IT-1: estimación, revisa siempre en la Oficina Virtual. */
 export async function it1Helper(ym: string) {
-  const [inv, exp] = await Promise.all([invoicesInMonth(ym), entriesBetween(`${ym}-01`, monthEnd(ym), "expense")]);
+  const [inv, exp] = await Promise.all([invoicesInMonth(ym), entriesBetween(`${ym}-01`, monthEnd(ym), "expense", "business")]);
   const rate = (i: (typeof inv)[number]["i"]) => (i.currency === "USD" ? i.exchangeRate : 1);
   const sales = round2(inv.reduce((n, { i }) => n + (i.subtotal - i.discountTotal) * rate(i), 0));
   const itbisBilled = round2(inv.reduce((n, { i }) => n + i.itbisTotal * rate(i), 0));
@@ -107,7 +112,7 @@ const amt = (n: number) => (n ? n.toFixed(2) : "");
 
 /** Formato 606 (compras) en TXT delimitado por «|». */
 export async function build606(ym: string, rnc: string) {
-  const rows = (await entriesBetween(`${ym}-01`, monthEnd(ym), "expense")).filter((e) => e.ncf && e.supplierRnc);
+  const rows = (await entriesBetween(`${ym}-01`, monthEnd(ym), "expense", "business")).filter((e) => e.ncf && e.supplierRnc);
   const lines = rows.map((e) => {
     const id = clean(e.supplierRnc);
     const rate = e.currency === "USD" ? e.exchangeRate : 1;
@@ -204,4 +209,47 @@ export async function goalCurrent(metric: string, today: string, manual: number)
     return round2(inv.reduce((n, { i }) => n + i.total * (i.currency === "USD" ? i.exchangeRate : 1), 0));
   }
   return manual;
+}
+
+/** Opciones del formulario de movimientos (categorías, cuentas, personas, proyectos). */
+export async function entryFormOptions() {
+  const d = db();
+  const [projects, accounts, people] = await Promise.all([
+    d.select({ id: schema.projects.id, name: schema.projects.name }).from(schema.projects).where(sql`${schema.projects.status} <> 'archived'`).orderBy(asc(schema.projects.name)),
+    d.select({ id: schema.financeAccounts.id, name: schema.financeAccounts.name, last4: schema.financeAccounts.last4, scope: schema.financeAccounts.scope }).from(schema.financeAccounts).where(eq(schema.financeAccounts.archived, false)).orderBy(asc(schema.financeAccounts.name)),
+    d.selectDistinct({ person: schema.financeEntries.person }).from(schema.financeEntries).where(sql`${schema.financeEntries.person} is not null`),
+  ]);
+  return {
+    incomeCats: INCOME_CATEGORIES,
+    expenseCats: EXPENSE_CATEGORIES,
+    homeIncomeCats: HOME_INCOME_CATEGORIES,
+    homeExpenseCats: HOME_EXPENSE_CATEGORIES,
+    types: EXPENSE_TYPES,
+    methods: PAYMENT_METHODS,
+    projects,
+    accounts,
+    people: [...new Set(["Yo", ...people.map((p) => p.person!).filter(Boolean)])],
+  };
+}
+
+/** Saldo de cada cuenta: saldo de partida + ingresos − gastos ligados a ella (en su moneda). */
+export async function accountBalances() {
+  const d = db();
+  const [accounts, sums] = await Promise.all([
+    d.select().from(schema.financeAccounts).where(eq(schema.financeAccounts.archived, false)).orderBy(asc(schema.financeAccounts.name)),
+    d
+      .select({ accountId: schema.financeEntries.accountId, kind: schema.financeEntries.kind, total: sql<number>`sum(${schema.financeEntries.amount})`, month: sql<number>`sum(case when ${schema.financeEntries.date} >= date_format(curdate(), '%Y-%m-01') then ${schema.financeEntries.amount} else 0 end)` })
+      .from(schema.financeEntries)
+      .where(sql`${schema.financeEntries.accountId} is not null`)
+      .groupBy(schema.financeEntries.accountId, schema.financeEntries.kind),
+  ]);
+  return accounts.map((a) => {
+    const mine = sums.filter((s) => s.accountId === a.id);
+    const inc = Number(mine.find((m) => m.kind === "income")?.total ?? 0);
+    const exp = Number(mine.find((m) => m.kind === "expense")?.total ?? 0);
+    const spentMonth = Number(mine.find((m) => m.kind === "expense")?.month ?? 0);
+    // En una tarjeta de crédito el «saldo» es lo que se debe.
+    const balance = a.kind === "credit" ? round2(a.openingBalance + exp - inc) : round2(a.openingBalance + inc - exp);
+    return { ...a, balance, spentMonth: round2(spentMonth) };
+  });
 }

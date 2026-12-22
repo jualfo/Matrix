@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { EventChip } from "@/components/calendar/event-chip";
 import { NewEvent } from "@/components/calendar/new-event";
 import { WeekBoard } from "@/components/calendar/week-board";
+import { MonthBoard } from "@/components/calendar/month-board";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Calendario" };
@@ -68,9 +69,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Calendario"
         description={calendars.length ? `Google Calendar: ${calendars.map((c) => c.account).join(", ")}` : "Conecta Google en Correo › Cuentas para ver tu Google Calendar."}
-        actions={view === "semana" ? undefined : <NewEvent day={anchor} calendars={calendars.map((c) => ({ id: c.id, account: c.account }))} projects={projects} />}
+        actions={view !== "agenda" ? undefined : <NewEvent day={anchor} calendars={calendars.map((c) => ({ id: c.id, account: c.account }))} projects={projects} />}
       />
-      {view === "semana" ? (
+      {view === "mes" ? (
+        <>
+          <div className="mb-3 flex justify-end">
+            <ViewTabs view={view} link={(v) => link(anchor, v)} />
+          </div>
+          {errors.length > 0 && <p className="mb-3 text-xs text-destructive">{errors.join(" · ")}</p>}
+          <MonthBoard items={items} anchor={anchor} today={today} google={calendars.map((c) => ({ id: c.id, account: c.account }))} user={{ id: user.id, name: user.name, email: user.email, image: user.image }} />
+        </>
+      ) : view === "semana" ? (
         <>
           <div className="mb-3 flex justify-end">
             <ViewTabs view={view} link={(v) => link(anchor, v)} />

@@ -7,12 +7,27 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { RncLookup } from "@/components/billing/rnc-lookup";
 import { SubmitButton } from "@/components/ui/submit";
 
-type Opts = { incomeCats: string[]; expenseCats: string[]; types: Record<string, string>; methods: Record<string, string>; projects: { id: string; name: string }[]; today: string };
+export type AccountOpt = { id: string; name: string; last4: string | null; scope: "business" | "personal" | "shared" };
+type Opts = {
+  incomeCats: string[];
+  expenseCats: string[];
+  homeIncomeCats: string[];
+  homeExpenseCats: string[];
+  types: Record<string, string>;
+  methods: Record<string, string>;
+  projects: { id: string; name: string }[];
+  accounts: AccountOpt[];
+  people: string[];
+  today: string;
+};
 
-export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" | "expense" }) {
+export function EntryForm({ kind: initialKind, scope: initialScope = "business", ...o }: Opts & { kind: "income" | "expense"; scope?: "business" | "personal" }) {
   const [state, action] = useActionState<ActionState, FormData>(saveEntry, undefined);
   const [kind, setKind] = useState(initialKind);
   const [currency, setCurrency] = useState("DOP");
+  const [scope, setScope] = useState<"business" | "personal">(initialScope);
+  const cats = scope === "personal" ? (kind === "expense" ? o.homeExpenseCats : o.homeIncomeCats) : kind === "expense" ? o.expenseCats : o.incomeCats;
+  const accounts = o.accounts.filter((a) => a.scope === "shared" || a.scope === scope);
   const [round, setRound] = useState(0);
   const [supplier, setSupplier] = useState({ name: "", rnc: "" });
   return (
@@ -25,13 +40,23 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
       }}
       className="@container grid gap-3"
     >
-      <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
-        {(["expense", "income"] as const).map((k) => (
-          <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${kind === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
-            <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
-            {k === "expense" ? "Gasto" : "Ingreso"}
-          </label>
-        ))}
+      <div className="grid gap-2 @md:grid-cols-2">
+        <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs">
+          {(["expense", "income"] as const).map((k) => (
+            <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${kind === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="sr-only" />
+              {k === "expense" ? "Gasto" : "Ingreso"}
+            </label>
+          ))}
+        </div>
+        <div className="flex gap-1 rounded-lg bg-muted p-1 text-xs" title="Negocio cuenta para impuestos; Casa es personal aunque salga de la misma cuenta">
+          {(["business", "personal"] as const).map((k) => (
+            <label key={k} className={`flex-1 cursor-pointer rounded-md px-3 py-1.5 text-center ${scope === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}>
+              <input type="radio" name="scope" value={k} checked={scope === k} onChange={() => setScope(k)} className="sr-only" />
+              {k === "business" ? "Negocio" : "Casa / personal"}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="grid gap-3 @md:grid-cols-2 @3xl:grid-cols-[9rem_1fr_12rem]">
         <Field label="Fecha">
@@ -41,8 +66,8 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
           <Input name="description" required placeholder={kind === "expense" ? "Renovación VPS Hostinger" : "Venta de plantilla"} />
         </Field>
         <Field label="Categoría">
-          <Select name="category">
-            {(kind === "expense" ? o.expenseCats : o.incomeCats).map((c) => (
+          <Select name="category" key={`${scope}-${kind}`}>
+            {cats.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </Select>
@@ -63,18 +88,40 @@ export function EntryForm({ kind: initialKind, ...o }: Opts & { kind: "income" |
             <Input name="exchangeRate" type="number" step="0.0001" defaultValue="60" />
           </Field>
         )}
-        <Field label="Proyecto">
-          <Select name="projectId" defaultValue="">
+        <Field label={kind === "expense" ? "Pagado con" : "Entró a"}>
+          <Select name="accountId" defaultValue="">
             <option value="">—</option>
-            {o.projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+                {a.last4 ? ` ··${a.last4}` : ""}
               </option>
             ))}
           </Select>
         </Field>
+        {scope === "business" ? (
+          <Field label="Proyecto">
+            <Select name="projectId" defaultValue="">
+              <option value="">—</option>
+              {o.projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : (
+          <Field label={kind === "income" ? "¿De quién?" : "¿Quién lo pagó?"}>
+            <Input name="person" list="finance-people" placeholder="Yo" />
+            <datalist id="finance-people">
+              {o.people.map((p) => (
+                <option key={p} value={p} />
+              ))}
+            </datalist>
+          </Field>
+        )}
       </div>
-      {kind === "expense" && (
+      {kind === "expense" && scope === "business" && (
         <details className="rounded-lg border border-border p-3">
           <summary className="cursor-pointer text-xs font-medium">Comprobante fiscal (para el 606 y el ITBIS adelantado)</summary>
           <RncLookup className="mt-3" onPick={(h) => setSupplier({ name: h.name, rnc: h.rnc })} />

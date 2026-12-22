@@ -1,0 +1,19 @@
+import { todayLocal } from "@/lib/dates";
+import { entryFormOptions } from "@/lib/finance/data";
+import { PageHeader } from "@/components/ui/page-header";
+import { ReceiptScanner } from "@/components/finance/receipt-scanner";
+
+export const metadata = { title: "Escanear factura o recibo" };
+
+export default async function ScanPage() {
+  const opts = await entryFormOptions();
+  return (
+    <>
+      <PageHeader
+        title="Escanear factura o recibo"
+        description="Sube una foto o un PDF. Claude (con tu plan) lee el proveedor, RNC, NCF, fecha, ITBIS y total; tú revisas cada dato y decides si es gasto del negocio o de la casa."
+      />
+      <ReceiptScanner opts={opts} today={todayLocal()} />
+    </>
+  );
+}

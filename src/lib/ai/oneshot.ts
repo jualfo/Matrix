@@ -1,6 +1,6 @@
 import "server-only";
 import { AI_PROVIDERS, type AiProvider } from "@/db/schema";
-import { providerStatus, runAi } from "./runner";
+import { providerStatus, runAi, type AiAttachment } from "./runner";
 
 /** Primera IA conectada (Claude, luego ChatGPT/Codex, luego Gemini). */
 export function firstConnected(prefer?: AiProvider): AiProvider | null {
@@ -9,16 +9,17 @@ export function firstConnected(prefer?: AiProvider): AiProvider | null {
 }
 
 /** Una pregunta y su respuesta completa, con la suscripción del usuario (sin API de pago). */
-export async function askAi(prompt: string, system: string, prefer?: AiProvider): Promise<{ text: string; provider: AiProvider }> {
-  const provider = firstConnected(prefer);
+export async function askAi(prompt: string, system: string, prefer?: AiProvider, attachments?: AiAttachment[]): Promise<{ text: string; provider: AiProvider }> {
+  const provider = attachments?.length ? (providerStatus("claude").connected ? "claude" : null) : firstConnected(prefer);
+  if (!provider && attachments?.length) throw new Error("Para leer facturas y recibos conecta Claude en IA 360 › Conexiones.");
   if (!provider) throw new Error("No hay ninguna IA conectada. Conéctala en IA 360 › Conexiones.");
   let text = "";
-  for await (const ev of runAi(provider, { prompt, system })) {
+  for await (const ev of runAi(provider!, { prompt, system, attachments })) {
     if (ev.type === "delta") text += ev.text;
     else if (ev.type === "done") text = ev.text || text;
     else if (ev.type === "error") throw new Error(ev.message);
   }
-  return { text, provider };
+  return { text, provider: provider! };
 }
 
 /** Saca el primer bloque JSON de una respuesta (con o sin ```json). */

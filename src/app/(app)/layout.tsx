@@ -42,7 +42,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           id: String(a.id), title: a.title, time: timeAgo(a.createdAt), description: a.body?.slice(0, 300) || undefined,
           href: a.href?.startsWith("/") && !a.href.startsWith("//") ? a.href : undefined,
           read: !!a.readAt, tone: a.severity === "info" ? "info" : "warning",
-        }))} servers={servers} terminal={terminal}
+        }))} servers={servers} terminal={terminal} onboarding={!user.onboardedAt}
         ia={{ projects: iaProjects, items: convs.map((c) => ({ id: c.id, title: c.title, color: PROVIDERS[c.provider].color, pinned: c.pinned, unread: c.unread, section: c.section, projectId: c.projectId, archived: !!c.archivedAt })) }}>
         {children}
       </AppShell>

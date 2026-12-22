@@ -526,7 +526,7 @@ export const TOOLS = [
   tool({
     name: "finance_add_entry",
     title: "Registrar gasto o ingreso",
-    description: "Registra un gasto o ingreso manual. Para gastos con comprobante fiscal incluye RNC del proveedor, NCF e ITBIS para el 606.",
+    description: "Registra un gasto o ingreso manual. scope=business (negocio, cuenta para impuestos) o personal (la casa: supermercado, luz, ingresos de la pareja…; pon person con quién lo ganó o pagó). Para gastos de negocio con comprobante incluye RNC, NCF e ITBIS para el 606.",
     write: true,
     input: z.object({
       kind: z.enum(["expense", "income"]),
@@ -540,10 +540,13 @@ export const TOOLS = [
       supplierRnc: z.string().max(11).optional(),
       ncf: z.string().max(13).optional(),
       itbis: z.number().min(0).default(0),
+      scope: z.enum(["business", "personal"]).default("business"),
+      person: z.string().max(60).optional(),
     }),
     run: async (a, ctx) => {
       const id = newId();
-      await db().insert(schema.financeEntries).values({ id, ...a, supplierName: a.supplierName ?? null, supplierRnc: a.supplierRnc?.replace(/\D/g, "") || null, ncf: a.ncf?.toUpperCase() ?? null, exchangeRate: a.currency === "USD" ? a.exchangeRate : 1, createdBy: ctx.userId });
+      if (a.scope === "personal") a.itbis = 0;
+      await db().insert(schema.financeEntries).values({ id, ...a, supplierName: a.supplierName ?? null, supplierRnc: a.supplierRnc?.replace(/\D/g, "") || null, ncf: a.ncf?.toUpperCase() ?? null, person: a.person ?? null, exchangeRate: a.currency === "USD" ? a.exchangeRate : 1, createdBy: ctx.userId });
       await recordActivity({ actorId: ctx.userId, verb: a.kind === "income" ? "finance.income" : "finance.expense", entityType: "finance", summary: `Registró ${a.kind === "income" ? "un ingreso" : "un gasto"}: ${a.description} (vía Claude)` });
       return { id };
     },

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, File, FileCode, FilePlus, FolderClosed, Fold
 import { fsDelete, fsList, fsMkdir, fsRead, fsRename, fsWrite } from "@/lib/actions/project-files";
 import type { FileEntry } from "@/lib/infra/sftp";
 import { Button } from "@/components/ui/button";
+import { FolderStack } from "@/components/arc/folder-stack/folder-stack";
 import { cn } from "@/lib/utils";
 
 type Open = { path: string; content: string | null; original: string | null; mtime: number; size: number; binary: boolean };
@@ -151,6 +152,11 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
   };
 
   const lines = file?.content != null ? file.content.split("\n").length : 0;
+  // Carpetas abiertas con imágenes: se muestran como Folder stack para hojearlas.
+  const galleries = Object.entries(tree)
+    .map(([dir, list]) => [dir, list.filter((e) => e.type === "file" && /\.(png|jpe?g|gif|webp|avif)$/i.test(e.name) && e.size < 8_000_000)] as const)
+    .filter(([, imgs]) => imgs.length > 0)
+    .slice(0, 4);
 
   return (
     <div className="grid min-w-0 gap-3">
@@ -194,7 +200,21 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
         </nav>
         <section className={cn("flex min-w-0 flex-col", !file && "max-md:hidden")}>
           {!file ? (
-            <div className="grid flex-1 place-items-center p-8 text-center text-sm text-muted-foreground">Elige un archivo para verlo o editarlo.</div>
+            <div className="grid flex-1 content-center gap-6 p-6">
+              <p className="text-center text-sm text-muted-foreground">Elige un archivo para verlo o editarlo.</p>
+              {galleries.length > 0 && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {galleries.map(([dir, imgs]) => (
+                    <FolderStack
+                      key={dir}
+                      label={dir || "Raíz"}
+                      items={imgs.map((i) => ({ id: i.path, src: `/api/proyectos/${projectId}/archivo?path=${encodeURIComponent(i.path)}`, alt: i.name, title: i.name }))}
+                      className="h-[22rem]"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <header className="flex min-w-0 items-center gap-2 border-b border-border px-3 py-2">

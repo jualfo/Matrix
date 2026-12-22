@@ -71,15 +71,28 @@ const scenes: Scene[] = [
   },
 ];
 
-const steps = [
+export type OnboardingStep = { id: string; title: string; body: string };
+const defaultSteps: OnboardingStep[] = [
   { id: "workspace", title: "Create your first workspace", body: "Keep project files and feedback together." },
   { id: "files", title: "Add your files", body: "Drop in documents, spreadsheets and PDFs. Folio keeps every version." },
   { id: "team", title: "Review together in one copy", body: "Invite teammates to comment on the same draft." },
   { id: "ready", title: "You’re ready to go", body: "Your workspace has four files and two teammates." },
 ] as const;
-const finished = { id: "done", title: "Your workspace is open", body: "Replay the tour whenever you like." };
+const defaultFinished: OnboardingStep = { id: "done", title: "Your workspace is open", body: "Replay the tour whenever you like." };
 const depths = [0.4, 0.55, 0.7, 0.8, 0.9, 1, 1];
-const last = steps.length - 1;
+const defaultLabels = { skip: "Skip", back: "Back", next: "Next", start: "Get started", replay: "Replay intro", region: "Onboarding", steps: "Onboarding steps", complete: "Onboarding complete", step: (n: number, of: number) => `Step ${n} of ${of}` };
+
+export interface OnboardingIllustrationProps {
+  /** Four steps; each one drives one of the four illustrated scenes. */
+  steps?: OnboardingStep[];
+  /** Copy shown once the last step is confirmed. */
+  finished?: OnboardingStep;
+  labels?: Partial<typeof defaultLabels>;
+  /** Called when the last step's primary button is pressed. */
+  onComplete?: () => void;
+  /** Called by Skip (instead of jumping to the last step) when set. */
+  onSkip?: () => void;
+}
 
 const mix = (from: number[], to: number[], t: number) => from.map((value, index) => value + (to[index] - value) * t);
 const toCurve = (p: number[]) => `M${p[0]} ${p[1]}C${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[6]} ${p[7]}`;
@@ -152,7 +165,9 @@ function Illustration({ scene, instant, pointer }: { scene: Scene; instant: bool
   );
 }
 
-export function OnboardingIllustration() {
+export function OnboardingIllustration({ steps = defaultSteps, finished = defaultFinished, labels: labelsIn, onComplete, onSkip }: OnboardingIllustrationProps = {}) {
+  const labels = { ...defaultLabels, ...labelsIn };
+  const last = steps.length - 1;
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const reduce = useReducedMotion() ?? false;
@@ -170,7 +185,10 @@ export function OnboardingIllustration() {
 
   function handlePrimary() {
     if (done) go(0);
-    else if (step === last) setDone(true);
+    else if (step === last) {
+      setDone(true);
+      onComplete?.();
+    }
     else go(step + 1);
   }
 
@@ -188,13 +206,13 @@ export function OnboardingIllustration() {
 
   function resetPointer() { rawX.set(0); rawY.set(0); }
 
-  const primary = done ? { key: "replay", label: "Replay intro" } : step === last ? { key: "start", label: "Get started" } : { key: "next", label: "Next" };
+  const primary = done ? { key: "replay", label: labels.replay } : step === last ? { key: "start", label: labels.start } : { key: "next", label: labels.next };
   const backDisabled = step === 0 || done;
   const textIn = reduce ? { opacity: 0 } : { opacity: 0, y: 6, filter: `blur(${blur.subtle}px)` };
   const textOut = reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: `blur(${blur.subtle}px)` };
 
   return (
-    <section className={styles.card} data-frame-keep="" aria-label="Folio onboarding" onKeyDown={handleKeyDown}>
+    <section className={styles.card} data-frame-keep="" aria-label={labels.region} onKeyDown={handleKeyDown}>
       <div className={styles.stage} data-frame-keep="" onPointerMove={handlePointerMove} onPointerLeave={resetPointer}>
         <svg className={styles.art} viewBox="0 0 320 200" role="img" aria-label={scene.label}>
           <AnimatePresence initial={false}>
@@ -205,7 +223,7 @@ export function OnboardingIllustration() {
         </svg>
         <AnimatePresence initial={false}>
           {!done && step < last ? (
-            <Button variant="ghost" size="sm" type="button" className={styles.skip} onClick={() => go(last)}>Skip</Button>
+            <Button variant="ghost" size="sm" type="button" className={styles.skip} onClick={() => (onSkip ? onSkip() : go(last))}>{labels.skip}</Button>
           ) : null}
         </AnimatePresence>
       </div>
@@ -216,15 +234,15 @@ export function OnboardingIllustration() {
             <motion.div key={copy.id} className={styles.copyItem} initial={textIn} animate={{ opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: duration.standard, ease: easeEnter } }} exit={{ ...textOut, transition: { duration: duration.exit, ease: easeStandard } }}>
               <h2>{copy.title}</h2>
               <p>{copy.body}</p>
-              <span className={styles.srOnly}>{done ? "Onboarding complete" : `Step ${step + 1} of ${steps.length}`}</span>
+              <span className={styles.srOnly}>{done ? labels.complete : labels.step(step + 1, steps.length)}</span>
             </motion.div>
           </AnimatePresence>
         </div>
 
         <div className={styles.footer}>
-          <div className={styles.dots} role="group" aria-label="Onboarding steps">
+          <div className={styles.dots} role="group" aria-label={labels.steps}>
             {steps.map((item, index) => (
-              <button key={item.id} type="button" className={styles.dot} aria-label={`Step ${index + 1}: ${item.title}`} aria-current={index === step ? "step" : undefined} onClick={() => go(index)}>
+              <button key={item.id} type="button" className={styles.dot} aria-label={`${labels.step(index + 1, steps.length)}: ${item.title}`} aria-current={index === step ? "step" : undefined} onClick={() => go(index)}>
                 <motion.span className={styles.dotMark} data-state={index === step ? "current" : index < step || done ? "complete" : "upcoming"} initial={false} animate={{ width: index === step ? 20 : 6 }} transition={reduce ? still : spring.morph} />
               </button>
             ))}
@@ -232,7 +250,7 @@ export function OnboardingIllustration() {
           <div className={styles.actions}>
             <Button variant="secondary" size="sm" type="button" className={styles.back} aria-disabled={backDisabled} onClick={() => { if (!backDisabled) go(step - 1); }}>
               <Icon icon={ArrowLeft02Icon} size={16} />
-              <span className={styles.backLabel}>Back</span>
+              <span className={styles.backLabel}>{labels.back}</span>
             </Button>
             <Button size="sm" type="button" className={styles.primary} onClick={handlePrimary}>
               {primary.key === "replay" && <Icon icon={RotateCcwIcon} size={16} />}

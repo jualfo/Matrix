@@ -107,7 +107,6 @@ function toCsv(rows: StudioInvoice[], clientOf: (id: string) => InvoiceClient) {
 export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoices, clients = invoiceClients, studio = studioInfo, defaultInvoiceId = "ns-1049", onSend, onRecordPayment, currency = "DOP", viewer = demoViewer, onNew, onDeleteDraft, onRemind, onSettings, noun = { one: "factura", many: "facturas" }, modes, onMode, pdfHref, renderPreview, onIssue, issueLabel = "Emitir", onConvert, className }: InvoiceStudioProps) {
   setStudioCurrency(currency);
   const N = { one: noun.one, many: noun.many, One: cap(noun.one), Many: cap(noun.many) };
-  const extras: Extras = { N, pdfHref, renderPreview, onIssue, issueLabel, onConvert, notify: (text: string, tone?: "error") => notify({ text, tone }) };
   const [invoices, setInvoices] = useState(initialInvoices);
   const [selectedId, setSelectedId] = useState(() => initialInvoices.some(invoice => invoice.id === defaultInvoiceId) ? defaultInvoiceId : initialInvoices[0]?.id ?? "");
   const [view, setView] = useState<View>("all");
@@ -362,6 +361,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
 
   if (!selected) return null;
   const selectedClient = clientOf(selected.clientId);
+  const extras: Extras = { N, pdfHref, renderPreview, onIssue, issueLabel, onConvert, notify: (text: string, tone?: "error") => notify({ text, tone }) };
 
   return <StudioExtras.Provider value={extras}><div className={cx(styles.root, className)}>
     <ScreenShell

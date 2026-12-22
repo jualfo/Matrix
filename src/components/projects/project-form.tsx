@@ -11,7 +11,7 @@ export const PROJECT_COLORS = ["#22c55e", "#3b82f6", "#a855f7", "#f97316", "#ef4
 
 export const STATUS_LABELS = { active: "Activo", paused: "En pausa", done: "Terminado", archived: "Archivado" } as const;
 
-export function ProjectForm({ project, clients = [] }: { project?: Project; clients?: { id: string; name: string }[] }) {
+export function ProjectForm({ project, clients = [], servers = [] }: { project?: Project; clients?: { id: string; name: string }[]; servers?: { id: string; name: string; host: string }[] }) {
   const [state, action] = useActionState(project ? updateProject : createProject, undefined);
   const fe = state?.fieldErrors ?? {};
   return (
@@ -69,8 +69,24 @@ export function ProjectForm({ project, clients = [] }: { project?: Project; clie
           <Field label="Dominio">
             <Input name="domain" defaultValue={project?.domain ?? ""} placeholder="ejemplo.com" />
           </Field>
-          <Field label="Servidor">
+          <Field label="Servidor (texto)">
             <Input name="server" defaultValue={project?.server ?? ""} placeholder="VPS Hostinger" />
+          </Field>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_2fr]">
+          <Field label="Código en el servidor" hint="Para ver y editar sus archivos desde Matrix">
+            <Select name="serverId" defaultValue={project?.serverId ?? ""}>
+              <option value="">— ninguno —</option>
+              {servers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.host})
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Ruta de la carpeta" hint="Ruta absoluta, p. ej. /home/juliojimenezdev.com/matrix-app">
+            <Input name="serverPath" defaultValue={project?.serverPath ?? ""} placeholder="/var/www/mi-proyecto" className="font-mono text-xs" />
+            {fe.serverPath && <p className="text-xs text-destructive">{fe.serverPath}</p>}
           </Field>
         </div>
       </details>

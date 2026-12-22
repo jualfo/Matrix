@@ -1,0 +1,131 @@
+/* The stage holds the folder at the bottom and room above it for the fan and the preview. */
+.root {
+  /* A frosted glass flap over a back tinted with the accent, like a colored folder on a desk. */
+  --folder-back: color-mix(in oklab, var(--accent) 22%, oklch(97% 0 0));
+  --folder-back-edge: oklch(0% 0 0 / .07);
+  --folder-glass: oklch(100% 0 0 / .62);
+  --folder-glass-edge: oklch(0% 0 0 / .08);
+  --folder-highlight: oklch(100% 0 0 / .95);
+  --folder-shadow: 0 10px 28px oklch(0% 0 0 / .08), 0 1px 3px oklch(0% 0 0 / .05);
+  position: relative;
+  width: 100%;
+  height: var(--folder-stack-height, 400px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+:global(:root[data-theme="dark"]) .root {
+  --folder-back: color-mix(in oklab, var(--accent) 44%, oklch(26% 0 0));
+  --folder-back-edge: oklch(100% 0 0 / .07);
+  --folder-glass: oklch(22% 0 0 / .58);
+  --folder-glass-edge: oklch(100% 0 0 / .1);
+  --folder-highlight: oklch(100% 0 0 / .16);
+  --folder-shadow: 0 12px 30px oklch(0% 0 0 / .45), 0 1px 3px oklch(0% 0 0 / .3);
+}
+
+/* A zero size point at the folder's mouth. Files and flaps are placed around it. It creates no stacking context on purpose. */
+.anchor { position: absolute; left: 50%; width: 0; height: 0; }
+
+.back {
+  position: absolute;
+  z-index: 0;
+  top: -26px;
+  left: -94px;
+  width: 188px;
+  height: calc(26px + 108px);
+  border-radius: 6px 18px 18px 18px;
+  background: var(--folder-back);
+  box-shadow: inset 0 0 0 1px var(--folder-back-edge);
+  transform-origin: 50% 100%;
+}
+/* The tab. */
+.back::before { position: absolute; top: -12px; left: 0; width: 74px; height: 20px; border-radius: 10px 12px 0 0; background: var(--folder-back); box-shadow: inset 1px 1px 0 var(--folder-back-edge), inset -1px 0 0 var(--folder-back-edge); content: ""; }
+
+.files { position: absolute; top: 0; left: 0; margin: 0; padding: 0; list-style: none; }
+.file { position: absolute; top: 0; left: 0; }
+
+.card {
+  position: absolute;
+  top: -125px;
+  left: -100px;
+  display: block;
+  width: 200px;
+  height: 250px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-muted);
+  box-shadow: 0 0 0 1px oklch(0% 0 0 / .06), 0 10px 30px oklch(0% 0 0 / .14);
+  cursor: pointer;
+  will-change: transform;
+}
+:global(:root[data-theme="dark"]) .card { box-shadow: 0 0 0 1px oklch(100% 0 0 / .08), 0 12px 32px oklch(0% 0 0 / .45); }
+.image { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
+/* The front flap hinges on its bottom edge and falls toward you when the folder opens. */
+.front {
+  position: absolute;
+  z-index: 50;
+  top: 0;
+  left: -98px;
+  width: 196px;
+  height: 108px;
+  border-radius: 14px 14px 18px 18px;
+  overflow: hidden;
+  background: var(--folder-glass);
+  box-shadow: inset 0 1px 0 var(--folder-highlight), inset 0 0 0 1px var(--folder-glass-edge), var(--folder-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+/* A soft sheen across the top of the glass, like light catching the edge. */
+.front::before { position: absolute; inset: 0 0 45%; border-radius: inherit; background: linear-gradient(to bottom, var(--folder-highlight), transparent); content: ""; opacity: .35; pointer-events: none; }
+@media (prefers-reduced-transparency: reduce) { .root { --folder-glass: var(--surface-raised); } .front { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+.trigger { position: absolute; z-index: 51; left: 50%; width: 200px; margin-left: -100px; padding: 0; border: 0; border-radius: 18px; background: none; cursor: pointer; }
+
+.label { position: absolute; right: 0; bottom: 0; left: 0; display: grid; justify-items: center; gap: 2px; margin: 0; font-size: var(--text-sm); letter-spacing: var(--tracking-body); line-height: var(--leading-body); pointer-events: none; }
+.name { color: var(--foreground); font-weight: 500; }
+.count { color: var(--text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
+.scrim { position: absolute; z-index: 60; inset: 0; background: color-mix(in oklab, var(--background) 62%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: zoom-out; }
+@media (prefers-reduced-transparency: reduce) { .scrim { background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: none; } }
+
+.preview { position: absolute; z-index: 62; inset: 0; pointer-events: none; }
+.previewTitle { position: absolute; right: 16px; left: 16px; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-sm); font-weight: 500; letter-spacing: var(--tracking-body); line-height: var(--leading-body); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.close { position: absolute; top: 12px; right: 12px; display: grid; width: var(--control-height-sm); height: var(--control-height-sm); place-items: center; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--foreground); cursor: pointer; pointer-events: auto; transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
+.close:active { transform: scale(var(--press-scale-icon, .94)); }
+@media (hover: hover) and (pointer: fine) { .close:hover { background: var(--surface-muted); } }
+
+:root .close.close { padding: 0; }
+/* v2: a neutral frosted glass folder that inverts the theme, dark glass on the light page and light glass on the dark page,
+   so it reads as an object on the surface. No accent and no tint: the only light is the glass's own top edge. */
+:root .root {
+  --folder-back: oklch(26% 0 0);
+  --folder-back-edge: oklch(100% 0 0 / .08);
+  --folder-glass: oklch(21% 0 0 / .58);
+  --folder-glass-edge: oklch(100% 0 0 / .1);
+  --folder-highlight: oklch(100% 0 0 / .32);
+  --folder-shadow: 0 14px 32px oklch(0% 0 0 / .22), 0 2px 4px oklch(0% 0 0 / .14);
+}
+:global(:root[data-theme="dark"]) .root {
+  --folder-back: oklch(93% 0 0);
+  --folder-back-edge: oklch(0% 0 0 / .06);
+  --folder-glass: oklch(100% 0 0 / .58);
+  --folder-glass-edge: oklch(100% 0 0 / .35);
+  --folder-highlight: oklch(100% 0 0 / .95);
+  --folder-shadow: 0 14px 34px oklch(0% 0 0 / .5), 0 2px 4px oklch(0% 0 0 / .3);
+}
+:root .back { box-shadow: inset 0 0 0 1px var(--folder-back-edge); }
+:root .front { -webkit-backdrop-filter: blur(16px) saturate(120%); backdrop-filter: blur(16px) saturate(120%); }
+:root .front::before { opacity: .5; }
+@media (prefers-reduced-transparency: reduce) {
+  :root .root { --folder-glass: oklch(23% 0 0); }
+  :global(:root[data-theme="dark"]) .root { --folder-glass: oklch(96% 0 0); }
+}
+@media (pointer: coarse), (max-width: 640px) {
+  :root .close.close { width: 44px; height: 44px; }
+}

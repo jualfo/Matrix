@@ -8,11 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ProjectForm } from "@/components/projects/project-form";
+import { asc } from "drizzle-orm";
+import { db, schema } from "@/db";
 
 export default async function ProjectSettings({ params }: { params: Promise<{ slug: string }> }) {
   const { user } = await requireUser();
   const p = await getProjectBySlug((await params).slug);
   const clients = (await clientList()).map((c) => ({ id: c.id, name: c.name }));
+  const servers = can(user.role, "infra.manage") ? await db().select({ id: schema.servers.id, name: schema.servers.name, host: schema.servers.host }).from(schema.servers).orderBy(asc(schema.servers.name)) : [];
   return (
     <div className="grid max-w-3xl gap-4">
       <Card>
@@ -20,7 +23,7 @@ export default async function ProjectSettings({ params }: { params: Promise<{ sl
           <CardTitle>Datos del proyecto</CardTitle>
         </CardHeader>
         <CardContent>
-          <ProjectForm project={p} clients={clients} />
+          <ProjectForm project={p} clients={clients} servers={servers} />
         </CardContent>
       </Card>
       {can(user.role, "projects.delete") && (

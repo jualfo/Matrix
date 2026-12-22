@@ -33,6 +33,14 @@ const projectInput = z.object({
   clientId: optional(26),
   domain: optional(160),
   server: optional(120),
+  serverId: optional(26),
+  serverPath: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((v) => (v ? v.replace(/\/+$/, "") || "/" : null))
+    .refine((v) => v === null || v.startsWith("/"), "La ruta debe ser absoluta (empieza por /)"),
 });
 
 /** Si se eligió un cliente de facturación y no hay texto de cliente, usa su nombre. */

@@ -25,7 +25,7 @@ export default async function InvoiceStudioPage() {
   ]);
   const rows: StudioRow[] = invs.map((inv) => ({
     id: inv.id,
-    number: inv.encf ?? inv.number,
+    number: inv.encf ?? String(inv.number),
     clientId: inv.clientId,
     status: inv.status,
     issueDate: inv.issueDate,

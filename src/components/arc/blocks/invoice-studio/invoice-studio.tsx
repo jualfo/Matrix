@@ -367,7 +367,7 @@ export function InvoiceStudio({ onSave, invoices: initialInvoices = studioInvoic
         actions: <HeaderActions editing={pane === "doc"} onExport={exportCsv} onNew={() => createDraft()} />,
       }}
       rightPanel={{ label: "Detalle de la factura", defaultOpen: false, defaultWidth: 312, minWidth: 280, maxWidth: 420, content: <DetailsPanel invoice={selected} client={selectedClient} clients={clients} onUpdate={patch => update(selected.id, patch)} /> }}
-      sidebarFooter={<Collected amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
+      sidebarFooter={<Collected currency={currency} amount={sums.collected} payments={sums.payments} active={view === "paid"} onSelect={() => navigate("paid")} />}
       scroll={false}
       padding="none"
     >
@@ -769,14 +769,14 @@ function Receivables({ rows, open, overdue, view, onView }: { rows: ReceivableRo
 }
 
 /** This month's collected money. It counts up when a payment is recorded and opens the paid invoices. */
-function Collected({ amount, payments, active, onSelect }: { amount: number; payments: number; active: boolean; onSelect: () => void }) {
+function Collected({ amount, payments, active, onSelect, currency }: { amount: number; payments: number; active: boolean; onSelect: () => void; currency: string }) {
   return <button type="button" className={styles.collected} aria-current={active || undefined} onClick={onSelect}>
     <span className={styles.collectedHead}>
       <CircleCheck size={16} strokeWidth={1.75} className={styles.collectedIcon} aria-hidden="true" />
       <span>Cobrado este mes</span>
     </span>
     <span className={styles.collectedValue}><AnimatedCounter value={Math.round(amount)} prefix={currency === "USD" ? "US$" : "RD$"} /></span>
-    <span className={styles.collectedDetail}>{payments} {payments === 1 ? "payment" : "payments"} received</span>
+    <span className={styles.collectedDetail}>{payments} {payments === 1 ? "cobro recibido" : "cobros recibidos"}</span>
   </button>;
 }
 

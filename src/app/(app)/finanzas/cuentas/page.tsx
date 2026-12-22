@@ -53,7 +53,7 @@ export default async function AccountsPage() {
       <PageHeader title="Cuentas y tarjetas" description="Las cuentas, tarjetas y efectivo de la casa y del negocio. El saldo es el de partida más los movimientos que registras con esa cuenta." />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="grid min-w-0 content-start gap-4">
-          <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
+          <div className="grid gap-4 md:grid-cols-[18.5rem_minmax(0,1fr)] md:items-start">
           {accounts.length > 0 ? (
             <Wallet
               holder={user.name}

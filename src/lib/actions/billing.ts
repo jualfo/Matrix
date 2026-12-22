@@ -492,3 +492,15 @@ export async function updateInvoiceDetails(_prev: ActionState, form: FormData): 
     return toActionError(err);
   }
 }
+
+/** Igual que deleteDraft pero sin salir de la página (para el estudio de facturas). */
+export async function deleteDraftById(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { user } = await authorize("billing.manage");
+  const [inv] = await db().select().from(schema.invoices).where(eq(schema.invoices.id, z.string().parse(id))).limit(1);
+  if (!inv || inv.status !== "draft" || inv.encf) return { ok: false, error: "Solo se pueden borrar borradores sin e-CF." };
+  await db().delete(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, inv.id));
+  await db().delete(schema.invoices).where(eq(schema.invoices.id, inv.id));
+  await recordActivity({ actorId: user.id, verb: "invoice.deleted", entityType: "project", summary: `Borró el borrador ${inv.number}` });
+  revalidatePath("/facturacion", "layout");
+  return { ok: true };
+}

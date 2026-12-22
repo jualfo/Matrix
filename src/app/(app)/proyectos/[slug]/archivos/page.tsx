@@ -14,6 +14,7 @@ import { timeAgo } from "@/lib/utils";
 import { requireUser } from "@/lib/auth";
 import { can } from "@/lib/auth/permissions";
 import { ServerFiles } from "@/components/projects/server-files";
+import { hasRemote } from "@/lib/infra/remote-fs";
 
 const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
 const ICONS = { image: FileImage, pdf: FileText, text: FileCode, video: Film, audio: Music } as const;
@@ -22,12 +23,13 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
   const p = await getProjectBySlug((await params).slug);
   const sp = await searchParams;
   const { user } = await requireUser();
-  const hasServer = !!(p.serverId && p.serverPath) && can(user.role, "infra.manage");
+  const onServer = !!(p.serverId && p.serverPath);
+  const hasServer = hasRemote(p) && can(user.role, "infra.manage");
   const origen = sp.origen === "documentos" || !hasServer ? "documentos" : "servidor";
   const tabs = (
     <nav className="flex w-fit gap-1 rounded-lg bg-muted p-1 text-xs" aria-label="Origen de los archivos">
       {[
-        ["servidor", "Código en el servidor"],
+        ["servidor", onServer ? "Código en el servidor" : `Archivos por ${p.ftpProtocol?.toUpperCase()}`],
         ["documentos", "Documentos subidos"],
       ].map(([k, l]) => (
         <Link key={k} href={`/proyectos/${p.slug}/archivos?origen=${k}`} aria-current={origen === k ? "page" : undefined} className={`rounded-md px-3 py-1.5 ${origen === k ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
@@ -37,11 +39,11 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
     </nav>
   );
   if (origen === "servidor") {
-    const [srv] = await db().select({ name: schema.servers.name }).from(schema.servers).where(eq(schema.servers.id, p.serverId!)).limit(1);
+    const [srv] = onServer ? await db().select({ name: schema.servers.name }).from(schema.servers).where(eq(schema.servers.id, p.serverId!)).limit(1) : [];
     return (
       <div className="grid gap-4">
         {tabs}
-        <ServerFiles projectId={p.id} root={p.serverPath!} serverName={srv?.name ?? "servidor"} />
+        <ServerFiles projectId={p.id} root={onServer ? p.serverPath! : p.ftpPath!} serverName={onServer ? (srv?.name ?? "servidor") : `${p.ftpProtocol?.toUpperCase()} ${p.ftpHost}`} />
       </div>
     );
   }
@@ -69,7 +71,7 @@ export default async function ProjectFiles({ params, searchParams }: { params: P
       {hasServer && tabs}
       {!hasServer && can(user.role, "infra.manage") && (
         <p className="text-xs text-muted-foreground">
-          ¿El código vive en un servidor? Ponle la ruta en{" "}
+          ¿El código vive en un servidor o en un hosting con FTP? Configúralo en{" "}
           <Link href={`/proyectos/${p.slug}/ajustes`} className="underline">
             Ajustes del proyecto
           </Link>{" "}

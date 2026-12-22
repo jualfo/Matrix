@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
     [conv] = await d.select().from(schema.aiConversations).where(eq(schema.aiConversations.id, id)).limit(1);
   }
 
+  const t0 = Date.now();
   const history = await d.select().from(schema.aiMessages).where(eq(schema.aiMessages.conversationId, conv.id)).orderBy(asc(schema.aiMessages.createdAt));
   await d.insert(schema.aiMessages).values({ id: newId(), conversationId: conv.id, role: "user", content: body.message });
   const system = await systemPrompt({ useContext: body.useContext, projectId: conv.projectId });
@@ -67,13 +68,64 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       const send = (o: unknown) => controller.enqueue(enc.encode(JSON.stringify(o) + "\n"));
       send({ type: "conversation", id: conv.id });
+      // El proceso, paso a paso (se muestra con el bloque Agent run de Arc).
+      const LABEL = { claude: "Claude", codex: "ChatGPT", gemini: "Gemini" } as const;
+      const step = (o: Record<string, unknown>) => send({ type: "step", step: o });
+      const ctxParts = [body.useContext && "estado de Matrix", conv.projectId && "el proyecto", history.length && `${history.length} mensajes anteriores`].filter(Boolean).join(", ");
+      step({ id: "context", mark: "read", verb: "Reuniendo", doneVerb: "Reunió", target: ctxParts || "tu mensaje", status: "done", ms: Date.now() - t0 });
+      let phaseAt = Date.now();
+      step({ id: "connect", mark: "terminal", verb: "Abriendo", doneVerb: "Abrió", target: `${LABEL[body.provider]}${body.model ? ` · ${body.model}` : ""} con tu plan`, status: "running" });
+      let thinking = "";
+      let stage: "connect" | "think" | "write" = "connect";
+      const finish = (id: string, extra: Record<string, unknown> = {}) => step({ id, status: "done", ms: Date.now() - phaseAt, ...extra });
       let text = "";
       try {
         for await (const ev of runAi(body.provider, { prompt, system, model: body.model })) {
+          if (ev.type === "phase") {
+            if (ev.phase === "started" && ev.model) step({ id: "connect", target: `${LABEL[body.provider]} · ${ev.model} con tu plan` });
+            if (ev.phase === "thinking") {
+              if (stage === "connect") {
+                finish("connect");
+                phaseAt = Date.now();
+                stage = "think";
+                step({ id: "think", mark: "think", verb: "Pensando", doneVerb: "Pensó", status: "running" });
+              }
+              if (ev.text) {
+                thinking = (thinking + ev.text).slice(-4000);
+                step({ id: "think", text: thinking });
+              }
+            }
+            if (ev.phase === "writing" && stage !== "write") {
+              finish(stage === "connect" ? "connect" : "think");
+              phaseAt = Date.now();
+              stage = "write";
+              step({ id: "write", mark: "edit", verb: "Escribiendo", doneVerb: "Escribió", target: "la respuesta", status: "running" });
+            }
+            continue;
+          }
           if (ev.type === "delta") {
+            if (stage !== "write") {
+              finish(stage === "connect" ? "connect" : "think");
+              phaseAt = Date.now();
+              stage = "write";
+              step({ id: "write", mark: "edit", verb: "Escribiendo", doneVerb: "Escribió", target: "la respuesta", status: "running" });
+            }
             text += ev.text;
             send(ev);
           } else if (ev.type === "done") {
+            const words = (ev.text || text).split(/\s+/).filter(Boolean).length;
+            if (stage !== "write") finish(stage === "connect" ? "connect" : "think");
+            else finish("write", { doneTarget: `${words.toLocaleString("es-DO")} palabras` });
+            step({
+              id: "save",
+              mark: "review",
+              verb: "Guardando",
+              doneVerb: "Guardó",
+              target: "en la conversación",
+              doneTarget: [ev.usage.inputTokens != null && `${ev.usage.inputTokens.toLocaleString("es-DO")} → ${(ev.usage.outputTokens ?? 0).toLocaleString("es-DO")} tokens`, ev.usage.costUsd ? `equivale a US$${ev.usage.costUsd.toFixed(3)}` : null].filter(Boolean).join(" · ") || "en la conversación",
+              status: "done",
+              ms: 0,
+            });
             await d.insert(schema.aiMessages).values({
               id: newId(),
               conversationId: conv.id,
@@ -88,6 +140,7 @@ export async function POST(req: NextRequest) {
             });
             send({ type: "done", usage: ev.usage, model: ev.model });
           } else {
+            step({ id: stage === "connect" ? "connect" : stage === "think" ? "think" : "write", status: "rejected", reason: ev.message.slice(0, 200) });
             await d.insert(schema.aiMessages).values({
               id: newId(),
               conversationId: conv.id,

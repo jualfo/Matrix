@@ -1,7 +1,8 @@
 import { MailSearch } from "./mail-search";
 import type { MailFilters } from "@/lib/mail/search";
 import Link from "next/link";
-import { PenSquare, Clock, Settings } from "lucide-react";
+import { Clock, Settings } from "lucide-react";
+import { InboxSidebar } from "./inbox-sidebar";
 import type { MailAccount } from "@/db/schema";
 import type { UnifiedCounts } from "@/lib/mail";
 import { FOLDER_META, mailHref } from "@/lib/mail/folders";
@@ -46,80 +47,24 @@ export function MailShell({
 
   return (
     <div className="flex h-full min-h-0 min-w-0">
-      <aside className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar/60 py-3 px-2 md:flex">
-        <Link
-          href="/correo/redactar"
-          className="mx-1 mb-4 flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
-        >
-          <PenSquare className="size-5" /> Redactar
-        </Link>
-        <Link href="/correo/programados" className="flex items-center gap-2 rounded-lg px-6 py-2 text-[13px] hover:bg-accent"><Clock className="size-4" /> Programados</Link>
-        {groups.map((g, gi) => (
-          <nav key={gi} className="grid gap-0.5">
-            {g.title && <p className="mt-3 px-6 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{g.title}</p>}
-            {g.items.map((f) => {
-              const meta = FOLDER_META[f];
-              const n = count(f);
-              const active = current === f && !etiqueta;
-              return (
-                <Link
-                  key={f}
-                  href={mailHref({ carpeta: f === "inbox" ? undefined : f, cuenta })}
-                  className={cn(
-                    "flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
-                    active && "bg-accent font-semibold text-foreground hover:bg-accent",
-                    !!n && "font-semibold text-foreground",
-                  )}
-                >
-                  <meta.icon className="size-[18px] shrink-0" />
-                  <span className="flex-1 truncate">{meta.label}</span>
-                  {!!n && <span className="text-xs tabular-nums">{n.toLocaleString("es-DO")}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-        ))}
-        {labels.length > 0 && (
-          <nav className="mt-3 grid gap-0.5">
-            <p className="px-6 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Etiquetas</p>
-            {labels.map((l) => (
-              <Link
-                key={`${l.accountId}-${l.id}`}
-                href={mailHref({ etiqueta: l.id, cuenta: l.accountId })}
-                className={cn(
-                  "flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-accent hover:text-foreground",
-                  etiqueta === l.id && "bg-accent font-semibold text-foreground",
-                )}
-                title={l.email}
-              >
-                <span className="size-3 shrink-0 rotate-45 rounded-[2px]" style={{ background: l.color ?? "var(--muted-foreground)" }} />
-                <span className="flex-1 truncate">{l.name}</span>
-                {l.unread > 0 && <span className="text-xs tabular-nums">{l.unread}</span>}
-              </Link>
-            ))}
-          </nav>
-        )}
-        <nav className="mt-3 grid grid-cols-1 gap-0.5 border-t border-border pt-3">
-          <p className="px-6 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Cuentas</p>
-          <Link href={mailHref({ carpeta: current === "inbox" ? undefined : current })} className={cn("flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-accent", !cuenta && "text-foreground")}>
-            <span className="size-2.5 rounded-lg border border-muted-foreground" /> Todas
-          </Link>
-          {accounts.map((a) => (
-            <Link
-              key={a.id}
-              href={mailHref({ carpeta: current === "inbox" ? undefined : current, cuenta: a.id })}
-              className={cn("flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-accent", cuenta === a.id && "bg-accent text-foreground")}
-            >
-              <span className="size-2.5 shrink-0 rounded-full" style={{ background: a.color }} />
-              <span title={a.email} className="truncate">{a.email}</span>
-              {a.lastError && <span className="ml-auto text-destructive">!</span>}
-            </Link>
-          ))}
-          <Link href="/correo/cuentas" className="flex h-8 items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground hover:bg-accent">
-            <Settings className="size-4" /> Gestionar cuentas
-          </Link>
-        </nav>
-      </aside>
+      <InboxSidebar
+        folders={groups[0].items.map((f) => ({ key: f, folder: f, label: FOLDER_META[f].label, href: mailHref({ carpeta: f === "inbox" ? undefined : f, cuenta }), count: count(f), strong: f === "inbox" || f === "drafts", active: current === f && !etiqueta }))}
+        sections={[
+          { key: "cat", title: "Categorías", icon: "categories", defaultOpen: true, items: groups[2].items.map((f) => ({ key: f, folder: f, label: FOLDER_META[f].label, href: mailHref({ carpeta: f, cuenta }), count: count(f), active: current === f && !etiqueta })) },
+          { key: "labels", title: "Etiquetas", icon: "labels", items: labels.map((l) => ({ key: `${l.accountId}-${l.id}`, label: l.name, href: mailHref({ etiqueta: l.id, cuenta: l.accountId }), color: l.color ?? undefined, count: l.unread, strong: true, active: etiqueta === l.id, title: l.email })) },
+          { key: "more", title: "Más", icon: "more", items: groups[1].items.map((f) => ({ key: f, folder: f, label: FOLDER_META[f].label, href: mailHref({ carpeta: f, cuenta }), count: count(f), active: current === f && !etiqueta })) },
+          {
+            key: "accounts",
+            title: "Cuentas",
+            icon: "accounts",
+            defaultOpen: !!cuenta,
+            items: [
+              { key: "all", label: "Todas", href: mailHref({ carpeta: current === "inbox" ? undefined : current }), color: "transparent", active: !cuenta },
+              ...accounts.map((a) => ({ key: a.id, label: a.email, href: mailHref({ carpeta: current === "inbox" ? undefined : current, cuenta: a.id }), color: a.color, active: cuenta === a.id, title: a.email, error: !!a.lastError })),
+            ],
+          },
+        ]}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <MailSearch composing={composing} key={JSON.stringify([cuenta,q,filters])} cuenta={cuenta} q={q} filters={filters} />
         {/* Móvil: carpetas en una tira deslizable */}

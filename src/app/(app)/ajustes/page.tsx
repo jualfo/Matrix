@@ -71,7 +71,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         actions={
           <Button asChild variant="outline">
             <Link href="/ajustes?bienvenida=1">
-              <Sparkles /> Repetir la bienvenida
+              <Sparkles /> Repetir el recorrido
             </Link>
           </Button>
         }

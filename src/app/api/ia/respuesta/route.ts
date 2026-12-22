@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
             send(ev);
           } else if (ev.type === "error") send(ev);
           // Codex no emite texto parcial: llega entero al final.
-          else if (!text && ev.text) send({ type: "delta", text: ev.text });
+          else if (ev.type === "done" && !text && ev.text) send({ type: "delta", text: ev.text });
         }
       } catch (err) {
         send({ type: "error", message: err instanceof Error ? err.message : "Error" });

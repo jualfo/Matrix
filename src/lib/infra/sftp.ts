@@ -21,9 +21,27 @@ async function serverCreds(serverId: string) {
   return { server, secret: unseal(item.secret) };
 }
 
+/** Conexión SSH directa (p. ej. el SFTP de un hosting que no está en Infra). */
+export type SshDirect = { host: string; port: number; username: string; password: string; fingerprint: string | null; pin: (fp: string) => void };
+/** Un servidor de Infra (por id) o una conexión directa. */
+export type SshSource = string | SshDirect;
+
+async function resolve(src: SshSource) {
+  if (typeof src !== "string") return { host: src.host, port: src.port, username: src.username, auth: { password: src.password }, fingerprint: src.fingerprint, pin: src.pin };
+  const { server, secret } = await serverCreds(src);
+  return {
+    host: server.host,
+    port: server.port,
+    username: server.username,
+    auth: server.authMethod === "key" ? { privateKey: secret } : { password: secret },
+    fingerprint: server.hostFingerprint,
+    pin: (fp: string) => void db().update(schema.servers).set({ hostFingerprint: fp }).where(eq(schema.servers.id, server.id)),
+  };
+}
+
 /** Abre SFTP con las mismas reglas que la terminal (huella del host fijada en la primera conexión). */
-async function withSftp<T>(serverId: string, fn: (sftp: SFTPWrapper) => Promise<T>): Promise<T> {
-  const { server, secret } = await serverCreds(serverId);
+async function withSftp<T>(src: SshSource, fn: (sftp: SFTPWrapper) => Promise<T>): Promise<T> {
+  const server = await resolve(src);
   const ssh = new Client();
   try {
     const sftp = await new Promise<SFTPWrapper>((resolve, reject) => {
@@ -34,15 +52,15 @@ async function withSftp<T>(serverId: string, fn: (sftp: SFTPWrapper) => Promise<
           host: server.host,
           port: server.port,
           username: server.username,
-          ...(server.authMethod === "key" ? { privateKey: secret } : { password: secret }),
+          ...server.auth,
           readyTimeout: 15_000,
           hostHash: "sha256",
           hostVerifier: (fp: string) => {
-            if (!server.hostFingerprint) {
-              void db().update(schema.servers).set({ hostFingerprint: fp }).where(eq(schema.servers.id, server.id));
+            if (!server.fingerprint) {
+              server.pin(fp);
               return true;
             }
-            return server.hostFingerprint === fp;
+            return server.fingerprint === fp;
           },
         });
     });
@@ -69,8 +87,8 @@ async function realInside(sftp: SFTPWrapper, root: string, abs: string) {
   return real;
 }
 
-export async function listDir(serverId: string, root: string, rel: string): Promise<FileEntry[]> {
-  return withSftp(serverId, async (sftp) => {
+export async function listDir(src: SshSource, root: string, rel: string): Promise<FileEntry[]> {
+  return withSftp(src, async (sftp) => {
     const abs = await realInside(sftp, root, inside(root, rel));
     const items = await p<{ filename: string; attrs: { size: number; mtime: number; mode: number; isDirectory(): boolean; isSymbolicLink(): boolean } }[]>((cb) => sftp.readdir(abs, cb as never));
     return items
@@ -87,8 +105,8 @@ export async function listDir(serverId: string, root: string, rel: string): Prom
   });
 }
 
-export async function readFile(serverId: string, root: string, rel: string): Promise<{ content: string | null; size: number; mtime: number; binary: boolean }> {
-  return withSftp(serverId, async (sftp) => {
+export async function readFile(src: SshSource, root: string, rel: string): Promise<{ content: string | null; size: number; mtime: number; binary: boolean }> {
+  return withSftp(src, async (sftp) => {
     const abs = await realInside(sftp, root, inside(root, rel));
     const st = await p<{ size: number; mtime: number; isDirectory(): boolean }>((cb) => sftp.stat(abs, cb as never));
     if (st.isDirectory()) throw new SftpError("Es una carpeta.");
@@ -103,9 +121,9 @@ export async function readFile(serverId: string, root: string, rel: string): Pro
  * Guarda un archivo. Si `expectedMtime` no coincide con el del servidor, alguien lo cambió mientras
  * lo editabas y no se sobrescribe. Antes de escribir deja una copia en .matrix-backups/ del proyecto.
  */
-export async function writeFile(serverId: string, root: string, rel: string, content: string, expectedMtime?: number) {
+export async function writeFile(src: SshSource, root: string, rel: string, content: string, expectedMtime?: number) {
   if (Buffer.byteLength(content) > MAX_READ) throw new SftpError("El archivo es demasiado grande para editarlo aquí.");
-  return withSftp(serverId, async (sftp) => {
+  return withSftp(src, async (sftp) => {
     const abs = inside(root, rel);
     await realInside(sftp, root, path.posix.dirname(abs));
     const st = await p<{ mtime: number; mode: number }>((cb) => sftp.stat(abs, cb as never)).catch(() => null);
@@ -123,17 +141,17 @@ export async function writeFile(serverId: string, root: string, rel: string, con
   });
 }
 
-export async function makeDir(serverId: string, root: string, rel: string) {
-  return withSftp(serverId, async (sftp) => {
+export async function makeDir(src: SshSource, root: string, rel: string) {
+  return withSftp(src, async (sftp) => {
     const abs = inside(root, rel);
     await realInside(sftp, root, path.posix.dirname(abs));
     await p<void>((cb) => sftp.mkdir(abs, cb as never));
   });
 }
 
-export async function removePath(serverId: string, root: string, rel: string) {
+export async function removePath(src: SshSource, root: string, rel: string) {
   if (!rel || rel === "." || rel === "/") throw new SftpError("No se puede borrar la raíz del proyecto.");
-  return withSftp(serverId, async (sftp) => {
+  return withSftp(src, async (sftp) => {
     const abs = await realInside(sftp, root, inside(root, rel));
     const st = await p<{ isDirectory(): boolean }>((cb) => sftp.stat(abs, cb as never));
     if (st.isDirectory()) await p<void>((cb) => sftp.rmdir(abs, cb as never)).catch(() => {
@@ -143,8 +161,8 @@ export async function removePath(serverId: string, root: string, rel: string) {
   });
 }
 
-export async function renamePath(serverId: string, root: string, from: string, to: string) {
-  return withSftp(serverId, async (sftp) => {
+export async function renamePath(src: SshSource, root: string, from: string, to: string) {
+  return withSftp(src, async (sftp) => {
     const a = await realInside(sftp, root, inside(root, from));
     const b = inside(root, to);
     await realInside(sftp, root, path.posix.dirname(b));
@@ -153,8 +171,8 @@ export async function renamePath(serverId: string, root: string, from: string, t
 }
 
 /** Comprueba que la carpeta existe (al configurar el proyecto). */
-export async function checkRoot(serverId: string, root: string) {
-  return withSftp(serverId, async (sftp) => {
+export async function checkRoot(src: SshSource, root: string) {
+  return withSftp(src, async (sftp) => {
     const st = await p<{ isDirectory(): boolean }>((cb) => sftp.stat(root, cb as never));
     if (!st.isDirectory()) throw new SftpError("Esa ruta no es una carpeta.");
     return p<string>((cb) => sftp.realpath(root, cb));
@@ -162,8 +180,8 @@ export async function checkRoot(serverId: string, root: string) {
 }
 
 /** Descarga cruda (imágenes, PDFs) con límite de tamaño. */
-export async function readRaw(serverId: string, root: string, rel: string, max = 15_000_000) {
-  return withSftp(serverId, async (sftp) => {
+export async function readRaw(src: SshSource, root: string, rel: string, max = 15_000_000) {
+  return withSftp(src, async (sftp) => {
     const abs = await realInside(sftp, root, inside(root, rel));
     const st = await p<{ size: number }>((cb) => sftp.stat(abs, cb as never));
     if (st.size > max) throw new SftpError("Archivo demasiado grande para descargarlo aquí.");

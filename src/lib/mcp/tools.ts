@@ -39,7 +39,7 @@ export class ToolError extends Error {}
 async function projectBySlug(slug: string, ctx: ToolCtx) {
   const [p] = await db().select().from(schema.projects).where(eq(schema.projects.slug, slug)).limit(1);
   if (!p || (ctx.projectId && ctx.projectId !== p.id)) return fail(`No encuentro el proyecto «${slug}». Usa projects_list para ver los slugs.`);
-  return p;
+  return { ...p, ftpSecret: null, ftpFingerprint: null };
 }
 
 async function taskByKey(key: string, ctx: ToolCtx) {
@@ -52,7 +52,7 @@ async function taskByKey(key: string, ctx: ToolCtx) {
     .where(and(eq(schema.projects.key, m[1].toUpperCase()), eq(schema.tasks.number, Number(m[2]))))
     .limit(1);
   if (!row || (ctx.projectId && ctx.projectId !== row.p.id)) return fail(`No encuentro la tarea ${key}.`);
-  return row;
+  return { ...row, p: { ...row.p, ftpSecret: null } };
 }
 
 const dt = (d: Date) => d.toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "medium", timeStyle: "short" });

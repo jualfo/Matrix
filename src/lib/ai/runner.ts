@@ -97,7 +97,9 @@ export function providerStatus(p: AiProvider): { installed: boolean; connected: 
 export type RunEvent =
   | { type: "delta"; text: string }
   | { type: "done"; text: string; usage: { inputTokens?: number; outputTokens?: number; costUsd?: number; durationMs: number }; model?: string }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  /** Fases del trabajo, para mostrar el proceso: la CLI arrancó, está razonando (con su texto si lo da) o ya escribe. */
+  | { type: "phase"; phase: "started" | "thinking" | "writing"; text?: string; model?: string };
 
 /** Ejecuta un turno y va emitiendo el texto a medida que llega. */
 /** Imagen o PDF que acompaña a la pregunta (solo Claude: va dentro del mensaje, sin dar herramientas a la CLI). */
@@ -164,6 +166,7 @@ export async function* runAi(provider: AiProvider, opts: { prompt: string; syste
     stdio: ["pipe", "pipe", "pipe"],
   });
   child.stdin.end(stdin);
+  queueMicrotask(() => push({ type: "phase", phase: "started" }));
   const killer = setTimeout(() => child.kill("SIGTERM"), TIMEOUT_MS);
   // Si quien pregunta se va, la CLI no sigue gastando el plan.
   if (opts.signal?.aborted) child.kill("SIGTERM");
@@ -194,8 +197,11 @@ export async function* runAi(provider: AiProvider, opts: { prompt: string; syste
     } catch {
       return;
     }
+    const ph = parsePhase(provider, ev);
+    if (ph) push(ph);
     const delta = parseDelta(provider, ev);
     if (delta) {
+      if (!full) push({ type: "phase", phase: "writing" });
       full += delta;
       push({ type: "delta", text: delta });
     }
@@ -244,6 +250,22 @@ export async function* runAi(provider: AiProvider, opts: { prompt: string; syste
     await new Promise<void>((r) => (wake = r));
     wake = null;
   }
+}
+
+/** Razonamiento y arranque de cada CLI (solo lo que cada una publica en su salida JSON). */
+function parsePhase(p: AiProvider, ev: Record<string, unknown>): RunEvent | null {
+  if (p === "claude" && ev.type === "system" && ev.subtype === "init") return { type: "phase", phase: "started", model: ev.model as string };
+  if (p === "claude" && ev.type === "stream_event") {
+    const e = ev.event as { type?: string; content_block?: { type?: string }; delta?: { type?: string; thinking?: string } };
+    if (e?.type === "content_block_start" && e.content_block?.type === "thinking") return { type: "phase", phase: "thinking" };
+    if (e?.type === "content_block_delta" && e.delta?.type === "thinking_delta" && e.delta.thinking) return { type: "phase", phase: "thinking", text: e.delta.thinking };
+  }
+  if (p === "codex" && (ev.type === "item.completed" || ev.type === "item.started")) {
+    const item = ev.item as { type?: string; text?: string };
+    if (item?.type === "reasoning") return { type: "phase", phase: "thinking", text: ev.type === "item.completed" ? item.text : undefined };
+  }
+  if (p === "gemini" && ev.type === "init") return { type: "phase", phase: "started", model: typeof ev.model === "string" ? ev.model : undefined };
+  return null;
 }
 
 function parseDelta(p: AiProvider, ev: Record<string, unknown>): string | null {

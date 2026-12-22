@@ -9,6 +9,7 @@ export const PROJECT_SECTIONS = [
   { id: "calendario", label: "Calendario", ready: true },
   { id: "infra", label: "Dominios y servidores", ready: true },
   { id: "apis", label: "APIs", ready: true },
+  { id: "variables", label: "Variables de entorno", ready: true },
   { id: "ia", label: "IA", ready: true },
   { id: "equipo", label: "Equipo", ready: true },
   { id: "actividad", label: "Actividad", ready: true },

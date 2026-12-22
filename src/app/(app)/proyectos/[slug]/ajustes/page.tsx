@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ProjectForm } from "@/components/projects/project-form";
+import { FtpForm } from "@/components/projects/ftp-form";
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
 
@@ -26,6 +27,19 @@ export default async function ProjectSettings({ params }: { params: Promise<{ sl
           <ProjectForm project={p} clients={clients} servers={servers} />
         </CardContent>
       </Card>
+      {can(user.role, "infra.manage") && (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>Acceso por FTP</CardTitle>
+              <CardDescription>Para webs que no están en tus servidores de Infra (un hosting compartido, por ejemplo): ver y editar sus archivos desde Archivos.</CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <FtpForm projectId={p.id} onServer={!!(p.serverId && p.serverPath)} current={{ protocol: p.ftpProtocol, host: p.ftpHost, port: p.ftpPort, user: p.ftpUser, path: p.ftpPath, hasSecret: !!p.ftpSecret }} />
+          </CardContent>
+        </Card>
+      )}
       {can(user.role, "projects.delete") && (
         <Card className="border-destructive/40">
           <CardHeader>

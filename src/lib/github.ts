@@ -56,6 +56,8 @@ export type GhRun = {
 export type GhWorkflow = { id: number; name: string; path: string; state: string };
 export type GhRelease = { id: number; tag_name: string; name: string | null; body: string | null; html_url: string; published_at: string; draft: boolean; prerelease: boolean };
 
+export type GhEvent = { id: string; type: string; created_at: string; repo: { name: string }; payload: { size?: number; distinct_size?: number; action?: string; commits?: unknown[] } };
+
 export function github(token: string) {
   async function call<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(path.startsWith("http") ? path : `https://api.github.com${path}`, {
@@ -99,6 +101,8 @@ export function github(token: string) {
     releases: (full: string) => call<GhRelease[]>(`${repoPath(full)}/releases?per_page=10`),
     createIssue: (full: string, title: string, body: string, labels: string[] = []) =>
       call<GhIssue>(`${repoPath(full)}/issues`, { method: "POST", body: JSON.stringify({ title, body, labels }) }),
+    /** Eventos públicos y privados del usuario (GitHub guarda ~90 días, máx. 300). */
+    events: (login: string, page = 1) => call<GhEvent[]>(`/users/${encodeURIComponent(login)}/events?per_page=100&page=${page}`),
     deployments: (full: string) =>
       call<{ id: number; environment: string; created_at: string; sha: string; ref: string; creator: { login: string } }[]>(`${repoPath(full)}/deployments?per_page=10`),
   };

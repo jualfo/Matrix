@@ -10,14 +10,22 @@ import { NewProjectDialog } from "@/components/projects/new-project-dialog";
 import { STATUS_LABELS } from "@/components/projects/project-form";
 import { PROJECT_STATUSES, type ProjectStatus } from "@/db/schema";
 import { formatDate } from "@/lib/utils";
+import { asc } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { can } from "@/lib/auth/permissions";
+import { clientList } from "@/lib/billing/queries";
 
 export const metadata = { title: "Proyectos" };
 
 const TONE = { active: "success", paused: "warning", done: "info", archived: "neutral" } as const;
 
 export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ estado?: string }> }) {
-  await requireUser();
+  const { user } = await requireUser();
   const { estado } = await searchParams;
+  const [clients, servers] = await Promise.all([
+    clientList().then((l) => l.map((c) => ({ id: c.id, name: c.name }))),
+    can(user.role, "infra.manage") ? db().select({ id: schema.servers.id, name: schema.servers.name, host: schema.servers.host }).from(schema.servers).orderBy(asc(schema.servers.name)) : Promise.resolve([]),
+  ]);
   const status = PROJECT_STATUSES.includes(estado as ProjectStatus) ? (estado as ProjectStatus) : undefined;
   const projects = await listProjects(status);
 
@@ -26,7 +34,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title={status ? `Proyectos · ${STATUS_LABELS[status]}` : "Proyectos"}
         description="Todo lo de cada proyecto en un solo sitio."
-        actions={<NewProjectDialog />}
+        actions={<NewProjectDialog clients={clients} servers={servers} />}
       />
       {projects.length === 0 ? (
         <EmptyState

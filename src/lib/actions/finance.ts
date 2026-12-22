@@ -128,6 +128,8 @@ const accountInput = z.object({
   closingDay: z.coerce.number().int().min(1).max(31).optional().transform((v) => v || null),
   dueDay: z.coerce.number().int().min(1).max(31).optional().transform((v) => v || null),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#1e293b"),
+  /** Casilla marcada = se usa en gastos/ingresos; sin marcar = tarjeta solo guardada. */
+  tracksMoney: z.literal("1").optional().transform((v) => v === "1"),
 });
 
 export async function saveAccount(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -143,6 +145,43 @@ export async function saveAccount(_prev: ActionState, form: FormData): Promise<A
   } catch (err) {
     return toActionError(err);
   }
+}
+
+const transferInput = z.object({
+  fromAccountId: z.string().min(1, "Elige la cuenta de origen").max(26),
+  toAccountId: z.string().min(1, "Elige la cuenta destino").max(26),
+  amount: z.coerce.number().positive("El monto debe ser mayor que 0"),
+  amountTo: z.coerce.number().positive().optional().or(z.literal("").transform(() => undefined)),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  note: opt(200),
+});
+
+/** Mueve dinero entre dos cuentas propias (pagar la tarjeta, pasar a ahorros…): no es gasto ni ingreso. */
+export async function saveTransfer(_prev: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { user } = await authorize("billing.manage");
+    const i = transferInput.parse(Object.fromEntries(form));
+    if (i.fromAccountId === i.toAccountId) throw new Error("Elige dos cuentas distintas.");
+    const accs = await db().select().from(schema.financeAccounts);
+    const from = accs.find((a) => a.id === i.fromAccountId);
+    const to = accs.find((a) => a.id === i.toAccountId);
+    if (!from || !to) throw new Error("No encuentro una de las cuentas.");
+    const amountTo = from.currency === to.currency ? null : (i.amountTo ?? null);
+    if (from.currency !== to.currency && !amountTo) throw new Error(`Las monedas son distintas: indica cuánto llegó en ${to.currency}.`);
+    await db().insert(schema.financeTransfers).values({ id: newId(), fromAccountId: from.id, toAccountId: to.id, amount: i.amount, amountTo, date: i.date, note: i.note, createdBy: user.id });
+    await recordActivity({ actorId: user.id, verb: "finance.transfer", entityType: "finance", summary: `Movió ${formatMoney(i.amount, from.currency)} de ${from.name} a ${to.name}` });
+    revalidatePath("/finanzas", "layout");
+    return { ok: true };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function deleteTransfer(id: string) {
+  const { user } = await authorize("billing.manage");
+  await db().delete(schema.financeTransfers).where(eq(schema.financeTransfers.id, z.string().max(26).parse(id)));
+  await recordActivity({ actorId: user.id, verb: "finance.transfer_deleted", entityType: "finance", summary: "Borró un movimiento entre cuentas" });
+  revalidatePath("/finanzas", "layout");
 }
 
 export async function archiveAccount(form: FormData) {

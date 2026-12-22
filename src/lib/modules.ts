@@ -166,6 +166,7 @@ export const MODULES: MatrixModule[] = [
       { label: "Resumen", href: "/infra" },
       { label: "Servidores", href: "/infra/servidores" },
       { label: "Terminal", href: "/infra/terminal" },
+      { label: "Variables de entorno", href: "/infra/variables" },
       { label: "Dominios y DNS", href: "/infra/dominios" },
       { label: "Monitoreo", href: "/infra/monitores" },
       { label: "Alertas", href: "/infra/alertas" },
@@ -199,6 +200,7 @@ export const MODULES: MatrixModule[] = [
     description: "Repos, PRs, deploys y changelog",
     sections: [
       { label: "Repositorios", href: "/github" },
+      { label: "Actividad", href: "/github/actividad" },
       { label: "Pull requests", href: "/github/pulls" },
       { label: "Issues", href: "/github/issues" },
       { label: "Actions y deploys", href: "/github/actions" },
@@ -215,6 +217,7 @@ export const MODULES: MatrixModule[] = [
     description: "Invoice Studio y cobros",
     sections: [
       { label: "Facturas", href: "/facturacion" },
+      { label: "Estudio de facturas", href: "/facturacion/estudio" },
       { label: "Nueva factura", href: "/facturacion/nueva" },
       { label: "Cotizaciones", href: "/facturacion?tipo=quote" },
       { label: "Por cobrar", href: "/facturacion?estado=pendiente" },

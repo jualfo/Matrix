@@ -1,0 +1,81 @@
+.wallet { position: relative; width: min(100%, 660px); min-width: 0; container-type: inline-size; border: 1px solid var(--border); border-radius: var(--radius-surface); background: var(--surface); color: var(--foreground); overflow: hidden; }
+.topRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 24px 28px 0; }
+.topRow > button { border: 0; background: transparent; padding-inline: 12px; font-size: var(--text-sm); }
+.topActions { display: flex; gap: 4px; }
+.iconButton { position: relative; display: grid; width: 36px; height: 36px; flex: none; place-items: center; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-secondary); cursor: pointer; }
+.noticeDot { position: absolute; top: -1px; right: -1px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.notice { display: grid; gap: 8px; width: 270px; max-width: calc(100vw - 24px); font-size: var(--text-sm); line-height: var(--leading-body); }
+.notice strong { font-weight: 500; }.notice span, .notice small { color: var(--text-secondary); }.notice small { font-size: var(--text-xs); }
+.balanceArea { padding: 24px 28px 20px; }
+.balanceLabel { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: var(--text-sm); }
+.balanceLabel button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.balance { display: block; min-height: 64px; margin-top: 8px; font-family: var(--font-display); font-size: clamp(36px, 9cqi, 60px); font-weight: 400; line-height: var(--leading-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+.hiddenBalance { display: inline-block; color: var(--text-secondary); font-size: .78em; font-variant-numeric: tabular-nums; letter-spacing: .11em; white-space: nowrap; }
+.balanceMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.changePill { display: inline-flex; align-items: center; gap: 3px; color: var(--success); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }.changePill > span { margin-left: 4px; color: var(--text-muted); }.currency { color: var(--text-muted); font-size: var(--text-xs); }
+.chart { position: relative; height: 112px; margin: 24px 0 8px; }.chart svg { display: block; width: 100%; height: 100%; overflow: visible; }.chartGuide { fill: none; stroke: var(--border-subtle); stroke-width: 1; stroke-dasharray: 3 5; }
+.chartDot { position: absolute; width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); transform: translate(-50%, -50%); pointer-events: none; }
+.chartScrubber { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: crosshair; }
+.chartFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }.chartFoot > span { font-size: var(--text-xs); color: var(--text-muted); }.chartFoot > div { padding: 2px; }.chartFoot button { min-height: 28px; padding: 3px 10px; font-size: var(--text-xs); }
+.actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 28px 24px; border-bottom: 1px solid var(--border-subtle); }
+.actionButton.actionButton { min-width: 0; min-height: 60px; }
+.actionLabel { display: grid; justify-items: center; gap: 6px; font-size: var(--text-xs); }
+.detail { overflow: hidden; }.detailContent { min-height: 264px; }.activityPanel, .actionPanel { padding: 20px 28px 12px; }.detailHeading { display: flex; align-items: start; justify-content: space-between; gap: 12px; min-height: 30px; }.detailHeading h2 { margin: 0; font-size: var(--text-sm); font-weight: 500; letter-spacing: -.01em; }.detailHeading p { margin: 6px 0 0; color: var(--text-secondary); font-size: var(--text-xs); }
+.textButton { display: inline-flex; align-items: center; gap: 3px; border: 0; padding: 2px 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+.searchReveal { overflow: hidden; }.searchField { display: flex; align-items: center; gap: 8px; height: 40px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; color: var(--text-muted); transition: border-color var(--duration-fast) var(--ease-standard); }.searchField input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-sm); }.searchField:focus-within { border-color: var(--border-strong); }
+.entries { display: grid; list-style: none; margin: 4px 0 0; padding: 0; }.entries li { display: flex; align-items: center; gap: 12px; min-width: 0; overflow: hidden; border-bottom: 1px solid var(--border-subtle); }.entries li:last-child { border-bottom: 0; }.entryIcon { display: grid; place-items: center; width: 28px; flex: none; color: var(--text-secondary); }.entryIcon[data-flow="incoming"] { color: var(--success); }.entryIcon[data-flow="transfer"] { color: var(--accent-strong); }.entryText { display: grid; gap: 4px; flex: 1; min-width: 0; }.entryText strong { font-size: var(--text-xs); font-weight: 500; overflow-wrap: anywhere; }.entryText small { font-size: var(--text-xs); color: var(--text-muted); }.entryAmount { flex: none; font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; }.empty { color: var(--text-secondary); font-size: var(--text-sm); padding-block: 24px; }
+.form { display: grid; gap: 14px; margin-top: 16px; }.form label { display: grid; gap: 6px; font-size: var(--text-xs); }.form input { width: 100%; min-width: 0; height: 40px; border: 1px solid var(--border); border-radius: 12px; padding: 0 12px; background: var(--surface); color: var(--foreground); font: inherit; font-size: var(--text-sm); }.form input:focus { border-color: var(--border-strong); outline: none; }.form input[aria-invalid="true"] { border-color: var(--danger); }.form button { justify-self: start; }.error { margin: 0; color: var(--danger); font-size: var(--text-xs); }
+.foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; padding: 12px 28px 14px; border-top: 1px solid var(--border-subtle); }.foot > span { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: var(--text-xs); line-height: var(--leading-body); }.foot > span svg { flex: none; color: var(--success); }
+@media (hover: hover) and (pointer: fine) { .iconButton:hover, .balanceLabel button:hover { background: var(--surface-muted); }.textButton:hover, .foot button:hover { color: var(--foreground); } }
+@container (max-width: 420px) { .topRow { padding: 18px 18px 0; }.balanceArea { padding: 24px 20px 20px; }.balance { min-height: 48px; }.actions { padding: 0 16px 20px; gap: 6px; }.activityPanel, .actionPanel { padding: 20px 20px 12px; }.entries li { gap: 8px; }.foot { padding: 12px 20px 16px; }.chart { height: 100px; }.chartFoot button { padding-inline: 8px; }.topRow > button { gap: 6px; padding-inline: 9px; font-size: var(--text-xs); }.topActions { gap: 0; }.iconButton { width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .wallet button, .wallet button:active { transform: none; } }
+
+@container (max-width: 280px) { .topRow { padding-inline: 14px; gap: 4px; }.topRow > button > span:first-child { display: none; }.topRow > button { white-space: nowrap; }.iconButton { width: 28px; } .chartFoot > span { white-space: nowrap; }.foot { padding-inline: 16px; gap: 4px; } }
+
+:root .wallet.wallet { max-width: 600px; margin-inline: auto; }
+:root .balance { min-height: 38px; font-size: clamp(22px, 8cqi, var(--v2-text-display)); font-weight: 500; }
+:root .balanceLabel { display: grid; grid-template-columns: 118px auto; justify-content: start; }
+:root .iconButton, :root .balanceLabel button, :root .actionButton { padding: 0; }
+:root .actionLabel svg, :root .actionButton[aria-pressed="true"] .actionLabel { color: var(--link-accent); }
+:root .actionButton[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+:root .detailHeading { align-items: center; }
+:root .entryText { min-width: 0; }
+:root .searchField input, :root .form input { font-size: var(--text-field); }
+:root .foot { grid-template-columns: minmax(0, 1fr) auto; }
+@media (pointer: coarse) {
+  :root .iconButton, :root .balanceLabel button { width: 44px; height: 44px; }
+  :root .textButton, :root .foot button, :root .chartFoot button { min-height: 44px; }
+}
+@container (max-width: 336px) {
+  :root .topRow { padding-inline: 8px; gap: 0; }
+  :root .foot { grid-template-columns: 1fr; }
+  :root .chartFoot { flex-wrap: wrap; }
+}
+@container (max-width: 420px) {
+  :root .wallet .iconButton { width: 44px; height: 44px; }
+  :root .foot { grid-template-columns: minmax(0, 1fr) auto; }
+  :root .topActions { gap: 0; }
+}
+
+/* v2: larger actions and readable rows. Buttons carry a 15px label under a 20px icon; activity text steps up to body size. */
+.chartArea { fill: color-mix(in oklab, var(--accent) 8%, transparent); }
+:root .actions { gap: 10px; }
+:root .actionButton.actionButton { min-height: 76px; border-radius: var(--radius-control); }
+:root .actionLabel { gap: 8px; color: var(--foreground); font-size: var(--text-sm); font-weight: 500; }
+:root .changePill { gap: 4px; font-size: var(--text-sm); }
+:root .currency { display: none; }
+:root .chartFoot > span { font-size: var(--text-sm); }
+:root .chartFoot button { min-height: 32px; padding-inline: 12px; font-size: var(--text-sm); }
+:root .detailHeading h2 { font-size: var(--text-base); }
+:root .detailHeading p, :root .textButton { font-size: var(--text-sm); }
+:root .entries li { gap: 14px; }
+:root .entryText strong, :root .entryAmount { font-size: var(--text-sm); }
+:root .entryText { gap: 2px; }
+:root .form label { font-size: var(--text-sm); }
+:root .form input { height: 44px; }
+:root .foot > span { font-size: var(--text-sm); }
+@container (max-width: 420px) {
+  :root .actions { gap: 6px; }
+  :root .actionButton.actionButton { min-height: 68px; }
+  :root .actionLabel { font-size: var(--text-xs); }
+}

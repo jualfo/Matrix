@@ -14,10 +14,18 @@ export function Wallet({ cards }: { cards: Card[]; holder: string }) {
           label={cur === "DOP" ? "Pesos" : "Dólares"}
           currency={cur}
           locale="es-DO"
-          cards={list.map(({ kind, currency: _c, ...c }) => ({
-            ...c,
-            variant: kind === "credit" ? "black" : kind === "cash" ? "glass" : "color",
-            network: kind === "cash" || kind === "bank" ? null : undefined,
+          cards={list.map((c) => ({
+            id: c.id,
+            issuer: c.issuer,
+            product: c.product,
+            lastFour: c.lastFour,
+            holder: c.holder,
+            tint: c.tint,
+            balance: c.balance,
+            balanceLabel: c.balanceLabel,
+            transactions: c.transactions,
+            variant: c.kind === "credit" ? "black" : c.kind === "cash" ? "glass" : "color",
+            network: c.kind === "cash" || c.kind === "bank" ? null : undefined,
           }))}
         />
       ))}

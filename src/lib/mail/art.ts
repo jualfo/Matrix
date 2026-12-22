@@ -4,8 +4,8 @@
  * desde /marca/… porque los clientes de correo no muestran SVG.
  */
 
-const INK = "#0f2e2f";
-const MINT = "#5eead4";
+const INK = "#163031";
+const MINT = "#6bfdd9";
 const MINT_SOFT = "#ccfbf1";
 const LINE = "#9fb3b3";
 

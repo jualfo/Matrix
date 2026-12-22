@@ -38,7 +38,7 @@ export type BrandedEmail = {
 
 const C = {
   page: "#dde4e6",
-  head: "#0f2e2f",
+  head: "#163031",
   headText: "#e6f2ef",
   card: "#ffffff",
   ink: "#1b2428",
@@ -47,7 +47,7 @@ const C = {
   tint: "#f4f7f7",
   accent: "#0f766e",
   accentText: "#ffffff",
-  mint: "#5eead4",
+  mint: "#6bfdd9",
 };
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -56,18 +56,20 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const rich = (s: string) => esc(s).replace(/\*\*([^*]+)\*\*/g, `<strong style="color:${C.ink};font-weight:600;">$1</strong>`).replace(/\n/g, "<br>");
 const plain = (s: string) => s.replace(/\*\*([^*]+)\*\*/g, "$1");
 
+/** Datos de contacto fijos de la marca (web, teléfono y WhatsApp al mismo número). */
+export const BRAND_CONTACT = { website: "https://juliojimenezdev.com", websiteLabel: "juliojimenezdev.com", phone: "829-452-3486" };
+
 export async function brand() {
   const s = await getBillingSettings();
   const app = env().APP_URL.replace(/\/$/, "");
-  const host = new URL(app).host.replace(/^matrix\./, "");
   return {
     name: s.nombreComercial || s.razonSocial || "Matrix",
     legalName: s.razonSocial,
     taxId: s.rnc ? formatTaxId(s.rnc) : "",
     email: s.correo || "",
-    phone: s.telefono || "",
-    website: `https://${host}`,
-    websiteLabel: host,
+    phone: BRAND_CONTACT.phone,
+    website: BRAND_CONTACT.website,
+    websiteLabel: BRAND_CONTACT.websiteLabel,
     logo: `${app}/marca/logo.png`,
   };
 }
@@ -202,7 +204,7 @@ ${channel("web", b.websiteLabel, b.website)}
 </tr></table></td></tr>
 
 <tr><td align="center" style="padding:22px 20px 0;">
-<img src="${b.logo}?c=0f2e2f" width="30" height="30" alt="" style="display:block;margin:0 auto 8px;border:0;">
+<img src="${b.logo}?v=dark" width="30" height="30" alt="" style="display:block;margin:0 auto 8px;border:0;">
 <div style="font:600 12px/1.5 ${FONT};color:${C.ink};">${esc(b.legalName || b.name)}${b.taxId ? ` &nbsp;·&nbsp; <span style="font-weight:400;color:${C.soft};">RNC/Cédula ${esc(b.taxId)}</span>` : ""}</div>
 <div style="font:400 11px/1.6 ${FONT};color:#7c8b90;">${[b.email, b.phone, b.websiteLabel].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ")}</div>
 <div style="margin-top:10px;font:400 11px/1.5 ${FONT};color:#93a1a5;">Recibes este correo por una gestión con ${esc(b.name)}. Si no lo esperabas, puedes ignorarlo.</div>

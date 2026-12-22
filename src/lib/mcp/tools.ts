@@ -467,6 +467,24 @@ export const TOOLS = [
       return { sentFrom: used.email };
     },
   }),
+  tool({
+    name: "mail_demo",
+    title: "Correos de muestra",
+    description: "Envía un ejemplo de cada correo automático de Matrix (contrato, código OTP, contrato aceptado, factura, cotización, recordatorio, citas, invitación, alerta) con datos ficticios, para revisar el diseño. Confirma el destinatario con el usuario.",
+    write: true,
+    input: z.object({ to: z.string().email() }),
+    run: async (a, ctx) => {
+      const { demoEmails } = await import("@/lib/mail/demos");
+      const mails = await demoEmails(a.to);
+      const sent: string[] = [];
+      for (const m of mails) {
+        await sendMail(ctx.userId, { to: a.to, subject: m.subject, text: m.text, html: m.html });
+        sent.push(m.subject);
+      }
+      await recordActivity({ actorId: ctx.userId, verb: "mail.sent", entityType: "mail", summary: `Envió ${sent.length} correos de muestra a ${a.to} (vía Claude)` });
+      return { sent };
+    },
+  }),
   // ─── Facturación y finanzas ────────────────────────────────
   tool({
     name: "invoices_list",

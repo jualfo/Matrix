@@ -23,7 +23,7 @@ export function UpcomingView({ kit, events, matches, filtered, onOpen, onClear }
   const scroller = useEdgeFade<HTMLDivElement>();
   const days = Array.from({ length: 28 }, (_, index) => addDays(kit.today, index));
   const groups = days.map(day => ({ day, list: events.filter(event => covers(event, day) && matches(event)).sort(byStart) })).filter(group => group.list.length);
-  const label = (day: string) => day === kit.today ? "Today" : day === addDays(kit.today, 1) ? "Tomorrow" : kit.date(day, "short");
+  const label = (day: string) => day === kit.today ? "Hoy" : day === addDays(kit.today, 1) ? "Mañana" : kit.date(day, "short");
   return <div ref={scroller} className={styles.listPage} data-fade="y">
     <div className={styles.listInner}>
       {groups.length ? groups.map(group => <section key={group.day} className={styles.listGroup} aria-label={kit.date(group.day, "long")}>
@@ -31,9 +31,9 @@ export function UpcomingView({ kit, events, matches, filtered, onOpen, onClear }
         <ul className={styles.rows}>{group.list.map(event => <li key={event.id}><EventRow kit={kit} event={event} onOpen={onOpen} /></li>)}</ul>
       </section>) : <div className={styles.notice}>
         <Glyph icon={Calendar03Icon} size={20} className={styles.noticeIcon} />
-        <p className={styles.noticeTitle}>Nothing in the next four weeks</p>
-        <p className={styles.noticeBody}>{filtered ? "Your filters hide every event. Clear them to see the full schedule." : "Events you add show up here, soonest first."}</p>
-        {filtered && <Button variant="secondary" data-ss-action="" size="sm" onClick={onClear}>Clear filters</Button>}
+        <p className={styles.noticeTitle}>Nada en las próximas cuatro semanas</p>
+        <p className={styles.noticeBody}>{filtered ? "Los filtros ocultan todos los eventos. Quítalos para ver la agenda completa." : "Los eventos que añadas salen aquí, los más próximos primero."}</p>
+        {filtered && <Button variant="secondary" data-ss-action="" size="sm" onClick={onClear}>Quitar filtros</Button>}
       </div>}
     </div>
   </div>;
@@ -55,7 +55,7 @@ export function InvitationsView({ kit, invites, onReply, onView, onBack }: {
             <div className={styles.invite}>
               <div className={styles.inviteFrom}>
                 {organizer && <Avatar name={organizer.name} src={organizer.avatar} size="sm" aria-hidden="true" />}
-                <p className={styles.inviteWho}><span className={styles.inviteName}>{organizer?.name ?? "Someone"}</span> invited you</p>
+                <p className={styles.inviteWho}><span className={styles.inviteName}>{organizer?.name ?? "Alguien"}</span> invited you</p>
                 <span className={styles.inviteCal}><CalendarGlyph kit={kit} calendarId={event.calendarId} />{kit.calendar(event.calendarId)?.name}</span>
               </div>
               <div className={styles.inviteBody}>
@@ -64,15 +64,15 @@ export function InvitationsView({ kit, invites, onReply, onView, onBack }: {
                 <div className={styles.inviteMeta}>
                   {event.video && <span className={styles.rowVideo}><VideoMark provider={event.video.provider} size={14} />{videoName[event.video.provider]}</span>}
                   {event.location && <span>{event.location}</span>}
-                  {guests.length > 0 && <span className={styles.inviteGuests}><AvatarGroup size="sm" max={4} label="Guests" members={guests.map(person => ({ name: person.name, src: person.avatar }))} />{guests.length} guests</span>}
+                  {guests.length > 0 && <span className={styles.inviteGuests}><AvatarGroup size="sm" max={4} label="Invitados" members={guests.map(person => ({ name: person.name, src: person.avatar }))} />{guests.length} guests</span>}
                 </div>
                 {event.notes && <p className={styles.inviteNotes}>{event.notes}</p>}
               </div>
               <div className={styles.inviteActions}>
-                <Button data-variant="primary" variant="primary" size="sm" onClick={() => onReply(event, "yes")}>Accept</Button>
-                <Button variant="secondary" data-ss-action="" size="sm" onClick={() => onReply(event, "maybe")}>Maybe</Button>
-                <Button variant="ghost" size="sm" onClick={() => onReply(event, "no")}>Decline</Button>
-                <Button variant="ghost" size="sm" className={styles.linkBtn} onClick={() => onView(event)}>View in calendar</Button>
+                <Button data-variant="primary" variant="primary" size="sm" onClick={() => onReply(event, "yes")}>Aceptar</Button>
+                <Button variant="secondary" data-ss-action="" size="sm" onClick={() => onReply(event, "maybe")}>Quizás</Button>
+                <Button variant="ghost" size="sm" onClick={() => onReply(event, "no")}>Rechazar</Button>
+                <Button variant="ghost" size="sm" className={styles.linkBtn} onClick={() => onView(event)}>Ver en el calendario</Button>
               </div>
             </div>
           </motion.section>;
@@ -80,9 +80,9 @@ export function InvitationsView({ kit, invites, onReply, onView, onBack }: {
       </AnimatePresence>
       {!invites.length && <div className={styles.notice}>
         <Glyph icon={InboxIcon} size={20} className={styles.noticeIcon} />
-        <p className={styles.noticeTitle}>You are all caught up</p>
-        <p className={styles.noticeBody}>New invitations land here until you reply.</p>
-        <Button variant="secondary" data-ss-action="" size="sm" onClick={onBack}>Back to calendar</Button>
+        <p className={styles.noticeTitle}>Estás al día</p>
+        <p className={styles.noticeBody}>Las invitaciones nuevas esperan aquí hasta que respondas.</p>
+        <Button variant="secondary" data-ss-action="" size="sm" onClick={onBack}>Volver al calendario</Button>
       </div>}
     </div>
   </div>;

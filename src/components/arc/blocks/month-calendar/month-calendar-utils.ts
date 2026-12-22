@@ -129,7 +129,7 @@ export function createKit({ locale, today, meId, calendars, people }: { locale: 
   };
 }
 
-export const rsvpLabel: Record<CalendarRsvp, string> = { yes: "Going", maybe: "Maybe", no: "Declined", pending: "Awaiting reply" };
+export const rsvpLabel: Record<CalendarRsvp, string> = { yes: "Voy", maybe: "Quizás", no: "Rechazado", pending: "Sin responder" };
 
 /** Minutes booked on a day by timed events the user has not declined. */
 export function bookedMinutes(events: CalendarEvent[]) {

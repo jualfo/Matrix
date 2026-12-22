@@ -53,7 +53,8 @@ export function InboxSidebar({ folders, sections }: { folders: SidebarItem[]; se
   );
 
   return (
-    <motion.div className={`${styles.sidebar} hidden shrink-0 md:flex`} style={vars}>
+    <div className="hidden h-full shrink-0 md:block">
+    <motion.div className={styles.sidebar} style={vars}>
       <div className={styles.composeSlot}>
         <Button type="button" className={styles.compose} size="sm" onClick={() => router.push("/correo/redactar")}>
           <span className={styles.composeInner}>
@@ -111,5 +112,6 @@ export function InboxSidebar({ folders, sections }: { folders: SidebarItem[]; se
         </span>
       </Link>
     </motion.div>
+    </div>
   );
 }

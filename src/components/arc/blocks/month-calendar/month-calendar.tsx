@@ -247,16 +247,16 @@ export function MonthCalendar({
     if (!days) return;
     const start = addDays(event.start, days);
     const end = event.end ? addDays(event.end, days) : undefined;
-    replace(event.id, { start, end }, `Moved ${event.title} to ${kit.date(start, "short")}`);
+    replace(event.id, { start, end }, `${event.title} movido al ${kit.date(start, "short")}`);
     setFresh(event.id);
     if (pane.mode === "event" && pane.id === event.id) setSelected(start);
   };
   const removeEvent = async (event: CalendarEvent) => {
     const before = events;
-    try { await onEventDelete?.(event); } catch { showToast({ text: `Could not delete ${event.title}` }); return; }
+    try { await onEventDelete?.(event); } catch { showToast({ text: `No se pudo borrar ${event.title}` }); return; }
     setEvents(list => list.filter(item => item.id !== event.id));
     if (pane.mode === "event" && pane.id === event.id) setPane({ mode: "day" });
-    showToast({ text: `Deleted ${event.title}`, undo: () => { setEvents(before); void onEventCreate?.(event); } });
+    showToast({ text: `${event.title} borrado`, undo: () => { setEvents(before); void onEventCreate?.(event); } });
   };
   const createEvent = async (draft: CalendarEvent) => {
     await onEventCreate?.(draft);
@@ -267,10 +267,10 @@ export function MonthCalendar({
     setFocusDate(draft.start);
     if (draft.start.slice(0, 7) !== month) setMonth(draft.start.slice(0, 7), draft.start > first ? 1 : -1);
     setPane({ mode: "event", id: draft.id });
-    showToast({ text: `Added ${draft.title} on ${kit.date(draft.start, "short")}` });
+    showToast({ text: `${draft.title} añadido el ${kit.date(draft.start, "short")}` });
   };
   const saveEdit = (next: CalendarEvent) => {
-    replace(next.id, next, `Updated ${next.title}`);
+    replace(next.id, next, `${next.title} actualizado`);
     setFresh(next.id);
     setHidden(list => list.filter(id => id !== next.calendarId));
     const day = covers(next, selected) ? selected : next.start;
@@ -280,17 +280,17 @@ export function MonthCalendar({
     setPane({ mode: "event", id: next.id });
   };
   const blockFocus = (day: string, from: number, to: number) => {
-    const draft: CalendarEvent = { id: `focus-${++seq.current}`, title: "Focus time", calendarId: calendars[0]?.id ?? "work", start: day, time: clock(from), endTime: clock(to), notes: "Blocked from a free gap. Notifications stay quiet until it ends." };
+    const draft: CalendarEvent = { id: `focus-${++seq.current}`, title: "Tiempo de foco", calendarId: calendars[0]?.id ?? "work", start: day, time: clock(from), endTime: clock(to), notes: "Reservado en un hueco libre." };
     setEvents(list => [...list, draft]);
     setFresh(draft.id);
     void onEventCreate?.(draft);
-    showToast({ text: `Blocked ${kit.time(draft.time!)} to ${kit.time(draft.endTime!)} for focus`, undo: () => setEvents(list => list.filter(event => event.id !== draft.id)) });
+    showToast({ text: `Foco de ${kit.time(draft.time!)} a ${kit.time(draft.endTime!)}`, undo: () => setEvents(list => list.filter(event => event.id !== draft.id)) });
   };
   const reply = (event: CalendarEvent, rsvp: CalendarRsvp) => {
-    const label = rsvp === "yes" ? "Accepted" : rsvp === "maybe" ? "Replied maybe to" : "Declined";
+    const label = rsvp === "yes" ? "Aceptado" : rsvp === "maybe" ? "Respondiste quizás a" : "Rechazado";
     const view = () => { setView("calendar"); selectDay(event.start, false); openEvent(event, event.start); };
     replace(event.id, { rsvp, attendees: event.attendees?.map(attendee => attendee.id === userId ? { ...attendee, status: rsvp } : attendee) });
-    showToast({ text: `${label} ${event.title}`, action: rsvp === "no" ? undefined : { label: "View", run: view } });
+    showToast({ text: `${label} ${event.title}`, action: rsvp === "no" ? undefined : { label: "Ver", run: view } });
   };
   const changeCalendar = (event: CalendarEvent, calendarId: string) => {
     if (event.calendarId === calendarId) return;
@@ -461,7 +461,7 @@ export function MonthCalendar({
             <button type="button" className={styles.dayNumber} data-day-button={day} data-today={day === today || undefined} tabIndex={day === focusDate ? 0 : -1}
               aria-label={`${kit.date(day, "long")}${day === today ? ", today" : ""}, ${count ? `${count} ${count === 1 ? "event" : "events"}` : "no events"}`}
               onKeyDown={event => onDayKey(event, day)} onFocus={() => setFocusDate(day)} onClick={event => { if (event.detail === 0 || dots) selectDay(day, !dots); }}>{+day.slice(8)}</button>
-            {v2 && !dots && <button type="button" className={styles.cellAdd} data-add="" tabIndex={-1} aria-label={`New event on ${kit.date(day, "long")}`} onClick={() => { setFocusDate(day); openCreate(day); }}><Plus /></button>}
+            {v2 && !dots && <button type="button" className={styles.cellAdd} data-add="" tabIndex={-1} aria-label={`Nuevo evento el ${kit.date(day, "long")}`} onClick={() => { setFocusDate(day); openCreate(day); }}><Plus /></button>}
             {/* On phones a day carries a small load meter: one tick per event, up to four. Colour stays on the list below. */}
             {dots && count > 0 && <span className={styles.load} aria-hidden="true">{Array.from({ length: Math.min(count, 4) }, (_, index) => <i key={index} />)}</span>}
           </div>;
@@ -472,8 +472,8 @@ export function MonthCalendar({
             {days.map((day, col) => {
               const more = perDay[col].length - segments.filter(segment => segment.from <= col && segment.to >= col && fits(segment)).length;
               return more > 0 && <motion.button key={`more-${day}`} type="button" data-more="" className={styles.more} style={{ gridColumn: col + 1, gridRow: lanes }}
-                initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: instant }} aria-label={`${more} more ${more === 1 ? "event" : "events"} on ${kit.date(day, "long")}`}
-                onClick={() => selectDay(day, true)}>{more} more</motion.button>;
+                initial={false} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: instant }} aria-label={`${more} ${more === 1 ? "evento más" : "eventos más"} el ${kit.date(day, "long")}`}
+                onClick={() => selectDay(day, true)}>+{more}</motion.button>;
             })}
           </AnimatePresence>
         </div>}
@@ -481,14 +481,14 @@ export function MonthCalendar({
     })}
   </motion.div>;
 
-  const phoneAgenda = dots && <section className={styles.phoneDay} aria-label={`Schedule for ${kit.date(selected, "long")}`}>
+  const phoneAgenda = dots && <section className={styles.phoneDay} aria-label={`Agenda del ${kit.date(selected, "long")}`}>
     <div className={styles.phoneDayHead}>
-      <h3 className={styles.phoneDayTitle}>{selected === today ? "Today" : kit.date(selected, "long")}</h3>
-      <Button variant="secondary" data-ss-action="" size="sm" onClick={() => openCreate(selected)}><Glyph icon={Add01Icon} />Add</Button>
+      <h3 className={styles.phoneDayTitle}>{selected === today ? "Hoy" : kit.date(selected, "long")}</h3>
+      <Button variant="secondary" data-ss-action="" size="sm" onClick={() => openCreate(selected)}><Glyph icon={Add01Icon} />Añadir</Button>
     </div>
     {selectedEvents.length
       ? <ul className={styles.rows}>{selectedEvents.map(event => <li key={event.id}><EventRow kit={kit} event={event} dim={!matches(event)} onOpen={(item) => openEvent(item, selected)} /></li>)}</ul>
-      : <p className={styles.phoneEmpty}>Nothing scheduled. Tap Add to plan something.</p>}
+      : <p className={styles.phoneEmpty}>Nada programado. Toca Añadir para planificar algo.</p>}
   </section>;
 
   const calendarPage = <div ref={setPageNode} className={styles.page} data-dots={dots || undefined}>
@@ -520,7 +520,7 @@ export function MonthCalendar({
   const solo = calendars.length > 1 && hidden.length === calendars.length - 1 ? calendars.find(calendar => !hidden.includes(calendar.id))?.id : undefined;
 
   const sections: ScreenShellSection[] = [{
-    id: "dates", label: "Jump to date", icon: CalendarDays, collapsible: false, items: [],
+    id: "dates", label: "Ir a una fecha", icon: CalendarDays, collapsible: false, items: [],
     content: <div className={styles.dateWrap} data-ss-calendar="">
       <MonthTitle kit={kit} month={month} reduced={reduced} />
       <AnimatePresence mode="popLayout" initial={false}>
@@ -537,28 +537,28 @@ export function MonthCalendar({
       </AnimatePresence>
     </div>,
   }, {
-    id: "mine", label: "My calendars", icon: Layers, items: [],
+    id: "mine", label: "Mis calendarios", icon: Layers, items: [],
     content: <CalendarList kit={kit} hidden={hidden} counts={calendarCounts} solo={solo}
       onToggle={id => setHidden(list => list.includes(id) ? list.filter(item => item !== id) : [...list, id])}
       onSolo={id => setHidden(solo === id ? [] : calendars.filter(calendar => calendar.id !== id).map(calendar => calendar.id))} />,
   }, {
-    id: "team", label: "Team calendars", icon: Users, defaultOpen: false,
+    id: "team", label: "Calendarios del equipo", icon: Users, defaultOpen: false,
     items: team.map(id => ({ id: "person:" + id, label: kit.person(id).name, avatar: kit.person(id).avatar ?? v2Avatar(id) })),
-    action: { label: "Add a teammate", icon: UserPlus, onSelect: () => addTeammate() },
+    action: { label: "Añadir a alguien", icon: UserPlus, onSelect: () => addTeammate() },
   }];
   const addTeammate = () => {
       const next = people.find(item => item.id !== userId && !team.includes(item.id));
-      if (next) { setTeam(list => [...list, next.id]); showToast({ text: `Added ${next.name}'s calendar`, action: { label: "Open", run: () => setView(`person:${next.id}`) } }); }
-      else showToast({ text: "Everyone on the team is already here" });
+      if (next) { setTeam(list => [...list, next.id]); showToast({ text: `Calendario de ${next.name} añadido`, action: { label: "Open", run: () => setView(`person:${next.id}`) } }); }
+      else showToast({ text: "Ya están todos" });
   };
 
   const title = notice ? (harbor ? "Copperline Labs" : WORKSPACE)
-    : view === "upcoming" ? "Upcoming" : view === "invites" ? "Invitations"
+    : view === "upcoming" ? "Próximos" : view === "invites" ? "Invitaciones"
     : <MonthTitle kit={kit} month={month} reduced={reduced} />;
   const personName = person ? kit.person(person).name : null;
   const meta = notice ? undefined
-    : view === "upcoming" ? "Next four weeks"
-    : view === "invites" ? (invites.length ? `${invites.length} waiting for a reply` : "All caught up")
+    : view === "upcoming" ? "Próximas cuatro semanas"
+    : view === "invites" ? (invites.length ? `${invites.length} waiting for a reply` : "Al día")
     : needle ? `${monthMatches} of ${inMonth.length} match` : `${inMonth.length} events`;
 
   const panelContent = <div className={styles.paneStack}>
@@ -581,28 +581,28 @@ export function MonthCalendar({
       <ScreenShell
         aria-label={`${WORKSPACE} calendar`}
         account={{ name: kit.person(userId).name, detail: kit.person(userId).email, avatar: kit.person(userId).avatar ?? v2Avatar(userId),
-          menu: [{ id: "signout", label: "Sign out", icon: LogOut, onSelect: () => { setSignedOut(true); setPane({ mode: "day" }); } }] }}
+          menu: [{ id: "signout", label: "Salir", icon: LogOut, onSelect: () => { setSignedOut(true); setPane({ mode: "day" }); } }] }}
         workspace={{
-          name: harbor ? "Copperline Labs" : WORKSPACE, detail: "Team calendar",
+          name: harbor ? "Copperline Labs" : WORKSPACE, detail: "Calendario",
           mark: <ScreenShellMark name={WORKSPACE} variant="pocket" size={24} />,
           actions: [
-            { id: "monday", label: "Monday start", icon: CalendarClock, checked: weekStart === 1, onSelect: () => setWeekStart(value => value === 1 ? 0 : 1) },
-            { id: "weekends", label: "Show weekends", icon: CalendarDays, checked: weekends, onSelect: () => setWeekends(value => !value) },
-            { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, shortcut: "?", separatorBefore: true, onSelect: () => setShortcuts(true) },
+            { id: "monday", label: "Empezar en lunes", icon: CalendarClock, checked: weekStart === 1, onSelect: () => setWeekStart(value => value === 1 ? 0 : 1) },
+            { id: "weekends", label: "Mostrar fines de semana", icon: CalendarDays, checked: weekends, onSelect: () => setWeekends(value => !value) },
+            { id: "shortcuts", label: "Atajos de teclado", icon: Keyboard, shortcut: "?", separatorBefore: true, onSelect: () => setShortcuts(true) },
             { id: "switch", icon: Layers, label: harbor ? WORKSPACE : "Copperline Labs", onSelect: () => { setWorkspaceId(harbor ? "copperline" : "harbor"); setPane({ mode: "day" }); } },
           ],
         }}
         search={false}
         nav={[
-          { id: "calendar", label: "Calendar", icon: CalendarDays },
-          { id: "upcoming", label: "Upcoming", icon: CalendarClock },
-          { id: "invites", label: "Invitations", icon: Inbox, count: invites.length },
+          { id: "calendar", label: "Calendario", icon: CalendarDays },
+          { id: "upcoming", label: "Próximos", icon: CalendarClock },
+          { id: "invites", label: "Invitaciones", icon: Inbox, count: invites.length },
         ]}
         sections={sections}
         activeId={view}
         onNavigate={id => navigate(id)}
         header={{
-          breadcrumbs: notice ? undefined : person ? [{ id: "team", label: "Team calendars" }, { id: "person", label: personName!, onSelect: () => setView("calendar") }] : undefined,
+          breadcrumbs: notice ? undefined : person ? [{ id: "team", label: "Calendarios del equipo" }, { id: "person", label: personName!, onSelect: () => setView("calendar") }] : undefined,
           title,
           meta,
           actions: notice ? undefined : <HeaderActions view={view} onToday={goToday} onPrev={() => setMonth(shiftMonth(month, -1), -1)} onNext={() => setMonth(shiftMonth(month, 1), 1)} onNew={() => openCreate(selected)}
@@ -611,7 +611,7 @@ export function MonthCalendar({
           // data-ss-toolbar gives the field under the bar the same outlined control as the one in the actions.
           below: searchable ? <div data-ss-toolbar=""><FilterSearch ref={searchBelowRef} className={styles.searchBelow} query={query} onQuery={setQuery} /></div> : undefined,
         }}
-        rightPanel={notice ? undefined : { label: "Day", defaultOpen: false, content: panelContent, defaultWidth: 340, minWidth: 300, maxWidth: 460 }}
+        rightPanel={notice ? undefined : { label: "Día", defaultOpen: false, content: panelContent, defaultWidth: 340, minWidth: 300, maxWidth: 460 }}
         scroll={false}
         padding="none"
       >
@@ -633,9 +633,9 @@ export function MonthCalendar({
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : 4, transition: reduced ? instant : { duration: motionTokens.duration.exit } }}
           transition={reduced ? instant : { duration: motionTokens.duration.standard, ease: easeEnter }}>
           <span className={styles.toastText}>{toast.text}</span>
-          {toast.undo && <Button size="sm" variant="ghost" type="button" className={styles.toastAction} onClick={() => { toast.undo?.(); setToast(null); setAnnounce("Undone"); }}>Undo</Button>}
+          {toast.undo && <Button size="sm" variant="ghost" type="button" className={styles.toastAction} onClick={() => { toast.undo?.(); setToast(null); setAnnounce("Deshecho"); }}>Deshacer</Button>}
           {toast.action && <Button size="sm" variant="ghost" type="button" className={styles.toastAction} onClick={() => { toast.action?.run(); setToast(null); }}>{toast.action.label}</Button>}
-          <Button size="sm" variant="ghost" type="button" className={styles.toastClose} aria-label="Dismiss" onClick={() => setToast(null)}><Glyph icon={Cancel01Icon} /></Button>
+          <Button size="sm" variant="ghost" type="button" className={styles.toastClose} aria-label="Cerrar" onClick={() => setToast(null)}><Glyph icon={Cancel01Icon} /></Button>
         </motion.div>}
       </AnimatePresence>
 
@@ -667,12 +667,12 @@ function HeaderActions({ view, search, onToday, onPrev, onNext, onNew }: { view:
   const month = view === "calendar" || view.startsWith("person:");
   return <>
     {search}
-    {month && !phone && <Button size="sm" variant="secondary" data-ss-action="" onClick={onToday} aria-keyshortcuts="T">Today</Button>}
+    {month && !phone && <Button size="sm" variant="secondary" data-ss-action="" onClick={onToday} aria-keyshortcuts="T">Hoy</Button>}
     {month && <span className={styles.arrows}>
-      <Button size="sm" variant="ghost" data-icon-only="" aria-label="Previous month" onClick={onPrev}><ChevronLeft /></Button>
-      <Button size="sm" variant="ghost" data-icon-only="" aria-label="Next month" onClick={onNext}><ChevronRight /></Button>
+      <Button size="sm" variant="ghost" data-icon-only="" aria-label="Mes anterior" onClick={onPrev}><ChevronLeft /></Button>
+      <Button size="sm" variant="ghost" data-icon-only="" aria-label="Mes siguiente" onClick={onNext}><ChevronRight /></Button>
     </span>}
-    <Button size="sm" variant="primary" data-variant="primary" data-icon-only={phone || undefined} aria-label={phone ? "New event" : undefined} aria-keyshortcuts="N" onClick={onNew}><Plus />{phone ? null : "New event"}</Button>
+    <Button size="sm" variant="primary" data-variant="primary" data-icon-only={phone || undefined} aria-label="Nuevo evento" aria-keyshortcuts="N" onClick={onNew}><Plus />{phone ? null : <span className="hidden sm:inline">Nuevo evento</span>}</Button>
   </>;
 }
 
@@ -680,14 +680,14 @@ function HeaderActions({ view, search, onToday, onPrev, onNext, onNew }: { view:
 function FilterSearch({ ref, className, query, onQuery }: { ref: { current: HTMLInputElement | null }; className: string; query: string; onQuery: (value: string) => void }) {
   return <div className={cx(styles.search, className)}>
     <Glyph icon={Search01Icon} className={styles.searchGlyph} />
-    <Input type="search" ref={ref} label="Filter events" placeholder="Filter events" value={query} onChange={event => onQuery(event.target.value)} aria-keyshortcuts="/" autoComplete="off" spellCheck={false}
+    <Input type="search" ref={ref} label="Filtrar eventos" placeholder="Filtrar eventos" value={query} onChange={event => onQuery(event.target.value)} aria-keyshortcuts="/" autoComplete="off" spellCheck={false}
       onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); if (query) onQuery(""); else event.currentTarget.blur(); } }} />
   </div>;
 }
 
 /**
  * The sidebar's own section: each calendar with its icon in its colour, how many events it has this month, and a
- * toggle to show or hide it. Hovering a row offers "Only" to show that calendar alone, and "All" to undo it.
+ * toggle to show or hide it. Hovering a row offers "Solo" to show that calendar alone, and "Todos" to undo it.
  */
 function CalendarList({ kit, hidden, counts, solo, onToggle, onSolo }: {
   kit: CalendarKit; hidden: string[]; counts: Map<string, number>; solo?: string; onToggle: (id: string) => void; onSolo: (id: string) => void;
@@ -703,7 +703,7 @@ function CalendarList({ kit, hidden, counts, solo, onToggle, onSolo }: {
           <span className={styles.calName}>{calendar.name}</span>
           <span className={styles.calCount} aria-hidden="true">{on ? count : <Glyph icon={ViewOffIcon} />}</span>
         </button>
-        <Button size="sm" variant="ghost" type="button" className={styles.calOnly} aria-label={solo === calendar.id ? "Show all calendars" : `Show only ${calendar.name}`} onClick={() => onSolo(calendar.id)}>{solo === calendar.id ? "All" : "Only"}</Button>
+        <Button size="sm" variant="ghost" type="button" className={styles.calOnly} aria-label={solo === calendar.id ? "Mostrar todos los calendarios" : `Mostrar solo ${calendar.name}`} onClick={() => onSolo(calendar.id)}>{solo === calendar.id ? "Todos" : "Solo"}</Button>
       </li>;
     })}
   </ul>;
@@ -716,8 +716,8 @@ function PhoneScroll({ enabled, children }: { enabled: boolean; children: ReactN
 }
 
 const shortcutList: [string, string][] = [
-  ["Arrow keys", "Move between days"], ["Enter", "Open the focused day"], ["Page up, Page down", "Previous or next month"], ["T", "Jump to today"], ["N", "New event on the selected day"],
-  ["/", "Filter events"], ["E", "Edit the open event"], ["Alt and arrows", "Move the focused event"], ["Delete", "Delete the focused event"], ["Escape", "Back to the day"], ["⌘K", "Search the sidebar"],
+  ["Arrow keys", "Moverte entre días"], ["Enter", "Abrir el día"], ["Page up, Page down", "Mes anterior o siguiente"], ["T", "Ir a hoy"], ["N", "Nuevo evento en el día elegido"],
+  ["/", "Filtrar eventos"], ["E", "Editar el evento abierto"], ["Alt y flechas", "Mover el evento"], ["Delete", "Borrar el evento"], ["Escape", "Volver al día"], ["⌘K", "Buscar en la barra"],
 ];
 
 function Shortcuts({ id, onClose }: { id: string; onClose: () => void }) {
@@ -734,8 +734,8 @@ function Shortcuts({ id, onClose }: { id: string; onClose: () => void }) {
     <motion.div role="dialog" aria-modal="true" aria-labelledby={`${id}-keys`} className={styles.dialog} initial={reduced ? false : { y: 6 }} animate={{ y: 0 }} transition={reduced ? instant : { duration: motionTokens.duration.standard, ease: easeEnter }}
       onKeyDown={event => { if (event.key === "Escape" || event.key === "Tab") { event.preventDefault(); event.stopPropagation(); if (event.key === "Escape") onClose(); } }}>
       <div className={styles.dialogHead}>
-        <h3 id={`${id}-keys`} className={styles.paneTitle}>Keyboard shortcuts</h3>
-        <Button ref={close} variant="ghost" size="sm" className={styles.iconAction} aria-label="Close" onClick={onClose}><Glyph icon={Cancel01Icon} /></Button>
+        <h3 id={`${id}-keys`} className={styles.paneTitle}>Atajos de teclado</h3>
+        <Button ref={close} variant="ghost" size="sm" className={styles.iconAction} aria-label="Cerrar" onClick={onClose}><Glyph icon={Cancel01Icon} /></Button>
       </div>
       <dl className={styles.keys}>{shortcutList.filter(([keys]) => v2 || keys !== "E").map(([keys, label]) => <div key={keys} className={styles.keyRow}><dt>{label}</dt><dd><Kbd size="sm">{keys}</Kbd></dd></div>)}</dl>
     </motion.div>

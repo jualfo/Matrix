@@ -164,9 +164,9 @@ export function ServerFiles({ projectId, root, serverName }: { projectId: string
         <span className="min-w-0 truncate font-mono">
           {serverName}:{root}
         </span>
-        <div className="ml-auto flex items-center gap-1">
-          <label className="mr-2 flex items-center gap-1.5">
-            <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="size-3.5" /> Mostrar node_modules, .git…
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+          <label className="mr-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+            <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} className="size-3.5" /> Ocultos
           </label>
           <Button size="sm" variant="outline" onClick={() => newEntry("file")}>
             <FilePlus /> Archivo

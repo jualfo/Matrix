@@ -534,3 +534,15 @@
 .confirmAmount { color: var(--foreground); font-size: var(--text-2xl, 22px); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1.2; }
 .confirmMeta { color: var(--text-secondary); font-size: var(--v2-text-body, 13px); }
 .confirmBody p { margin: 0; color: var(--text-secondary); font-size: var(--v2-text-body, 13px); line-height: 1.45; }
+
+/* Matrix: teléfonos. La barra de la factura baja a dos filas y el papel usa una sola columna. */
+@container screen-main (max-width: 479px) {
+  .docBar { height: auto; flex-wrap: wrap; row-gap: 6px; padding: 8px; }
+  .docActions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .docScroll { padding: 12px 8px 88px; }
+  .paperBottom { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .paperMeta { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+  .paper { padding: 18px 16px 16px; }
+}
+/* Matrix: «color: inherit» de arriba empata en especificidad con el botón primario de Arc y lo dejaba sin texto. */
+.root button[class*="primary"] { color: var(--background); }

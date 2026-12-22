@@ -25,6 +25,8 @@ import { portfolio, watchlist } from "@/lib/market/portfolio";
 import { MARKET_KINDS } from "@/db/schema";
 import { sp, type SpPlayback } from "@/lib/spotify";
 import { buildPlan } from "@/lib/plan-data";
+import { BridgeError, catalog, runAction } from "./actions-bridge";
+import { RECORD_TABLES, readRecords } from "./records";
 
 export type ToolCtx = ApiCaller & { userName: string };
 type Tool<S extends z.ZodType> = { name: string; title: string; description: string; write?: boolean; input: S; run: (args: z.infer<S>, ctx: ToolCtx) => Promise<unknown> };
@@ -781,6 +783,47 @@ export const TOOLS = [
       await recordActivity({ actorId: ctx.userId, verb: "ha.alexa", entityType: "settings", summary: `Alexa (vía Claude): ${a.message.slice(0, 120)}` });
       return { ok: true };
     },
+  }),
+  // ─── Todo el sistema ───────────────────────────────────────
+  tool({
+    name: "actions_catalog",
+    title: "Catálogo de acciones",
+    description:
+      "Lista todas las acciones de Matrix que se pueden correr con action_run (las mismas que usan los botones y formularios de la web): proyectos, tareas, hitos, facturas y cotizaciones (crear, emitir a la DGII, anular, cobrar, enviar por correo), clientes, finanzas (movimientos, cuentas, transferencias, metas, presupuesto), calendario, correo (enviar, mover, marcar), DNS y dominios, servidores y monitores, Home Assistant (servicios, automatizaciones, escenas, scripts), mercado, música, reservas, equipo, webhooks, archivos de proyectos, planificación y ajustes. Filtra por módulo (billing, finance, projects…) o por palabra. Devuelve id, si es de solo lectura, qué hace y qué argumentos lleva.",
+    input: z.object({ filter: z.string().max(60).optional().describe("módulo o palabra, p. ej. «billing», «tarea», «dns»") }),
+    run: async (a) => {
+      const list = catalog(a.filter);
+      return { count: list.length, actions: list, notes: "Corre una con action_run. Los formularios reciben un objeto de campos; las demás, sus argumentos en orden (lista) u objeto por nombre. Para los ids de cosas usa records_list." };
+    },
+  }),
+  tool({
+    name: "action_run",
+    title: "Correr una acción de Matrix",
+    description:
+      "Ejecuta cualquier acción del catálogo (actions_catalog) como Julio, con sus mismos permisos y validaciones. Antes de borrar, anular, emitir a la DGII, enviar correos, cambiar DNS, invitar o quitar personas, o tocar la casa, confirma con el usuario. La bóveda, las tarjetas, el 2FA y las contraseñas no están disponibles por aquí.",
+    write: true,
+    input: z.object({ action: z.string().describe("id del catálogo, p. ej. «billing.issueInvoice»"), args: z.unknown().optional().describe("campos del formulario (objeto) o argumentos (lista u objeto por nombre)") }),
+    run: async (a, ctx) => {
+      try {
+        return await runAction(a.action, a.args, ctx);
+      } catch (e) {
+        if (e instanceof BridgeError) return fail(e.message);
+        throw e;
+      }
+    },
+  }),
+  tool({
+    name: "records_list",
+    title: "Leer registros",
+    description:
+      "Lee filas de cualquier tabla de Matrix para encontrar ids y datos: projects, tasks, milestones, clients, invoices, invoiceLines, payments, ecfSequences, financeEntries, financeAccounts, financeTransfers, goals, events, servers, domains, monitors, monitorChecks, alerts, bookingTypes, bookings, files, marketWatchlist, marketHoldings, marketAlerts, activityLog, aiConversations, aiPrompts, webhooks, webhookDeliveries, hookBins, apiLibrary, envVariables, projectMembers, invitations, mailAccounts, terminalCommands, users. Los secretos (contraseñas, tokens, valores de variables, certificados) salen ocultos.",
+    input: z.object({
+      table: z.enum(RECORD_TABLES),
+      where: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional().describe("igualdades por columna, p. ej. { status: 'sent' }"),
+      search: z.string().max(80).optional().describe("texto a buscar en las columnas de texto"),
+      limit: z.number().int().min(1).max(200).default(50),
+    }),
+    run: async (a, ctx) => readRecords(a, ctx),
   }),
 ] as const;
 

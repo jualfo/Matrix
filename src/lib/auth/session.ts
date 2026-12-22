@@ -4,6 +4,7 @@ import { and, eq, lt, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { newToken, sha256Hex } from "@/lib/crypto";
 import { isProduction } from "@/lib/env";
+import { borrowedSession } from "./as-user";
 
 export const SESSION_COOKIE = "matrix_session";
 const DAY = 24 * 60 * 60 * 1000;
@@ -50,6 +51,8 @@ export async function clearSessionCookie() {
 
 /** Valida la cookie contra la BD. Renueva la sesión si le quedan menos de 15 días. */
 export async function validateSession(): Promise<SessionWithUser | null> {
+  const borrowed = borrowedSession.getStore();
+  if (borrowed) return borrowed;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const id = sha256Hex(token);

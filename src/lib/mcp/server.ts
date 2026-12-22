@@ -14,7 +14,7 @@ export const toolList = () =>
     title: t.title,
     description: t.description + ("write" in t && t.write ? " (Modifica datos en Matrix.)" : ""),
     inputSchema: z.toJSONSchema(t.input, { target: "draft-7", io: "input" }),
-    annotations: { title: t.title, readOnlyHint: !("write" in t && t.write), destructiveHint: false, openWorldHint: true },
+    annotations: { title: t.title, readOnlyHint: !("write" in t && t.write), destructiveHint: t.name === "action_run", openWorldHint: true },
   }));
 
 const result = (id: Rpc["id"], r: unknown) => ({ jsonrpc: "2.0" as const, id: id ?? null, result: r });
@@ -27,9 +27,9 @@ async function handle(msg: Rpc, ctx: ToolCtx) {
       return result(msg.id, {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "matrix", title: "Matrix", version: "1.0.0" },
+        serverInfo: { name: "matrix", title: "Matrix", version: "2.0.0" },
         instructions:
-          "Matrix es el sistema de control de Julio: proyectos y tareas, correo, calendario, facturación e-CF, finanzas, DNS y servidores. Empieza con matrix_summary. Fechas en hora de Santo Domingo (UTC-4). Antes de enviar correos o cambiar DNS confirma con el usuario.",
+          "Matrix es el sistema de control de Julio: proyectos y tareas, correo, calendario, facturación e-CF, finanzas, DNS y servidores, casa (Home Assistant), mercado y música. Empieza con matrix_summary. Las herramientas con nombre cubren lo más usado; para todo lo demás: actions_catalog lista cada acción de la web, action_run la ejecuta y records_list lee cualquier tabla (para ids). Fechas en hora de Santo Domingo (UTC-4). Antes de borrar, anular, emitir a la DGII, enviar correos, cambiar DNS, tocar la casa o el equipo, confirma con el usuario. Alexa se oye en casa: nada personal por ahí.",
       });
     }
     case "ping":

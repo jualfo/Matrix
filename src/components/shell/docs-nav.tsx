@@ -96,12 +96,12 @@ export function DocsNav({ groups, rail, onRail, footer }: { groups: NavGroup[]; 
 
   return (
     <motion.div className={styles.sidebar} style={{ ...vars, height: "100%", background: "var(--sidebar, transparent)" }} initial={false} animate={{ width: rail ? RAIL : FULL }} transition={reduce ? { duration: 0 } : motionTokens.spring.smooth} data-rail={rail || undefined}>
-      <div className="relative flex h-[52px] shrink-0 items-center px-4">
-        <Link href="/" aria-label="Matrix" className="grid h-8 min-w-8 place-items-center rounded-lg bg-brand/15 px-2 font-mono text-sm font-bold text-brand">
+      <div className={`group/head relative flex h-[52px] shrink-0 items-center ${rail ? "justify-center px-0" : "px-4"}`}>
+        <Link href="/" aria-label="Matrix" className={`grid h-8 min-w-8 place-items-center rounded-lg bg-brand/15 px-2 font-mono text-sm font-bold text-brand transition-opacity ${rail ? "group-hover/head:opacity-0 group-focus-within/head:opacity-0" : ""}`}>
           {rail ? "M" : "MATRIX"}
         </Link>
         <RailTip enabled label={rail ? "Mostrar menú  [" : "Solo iconos  ["}>
-          <Button variant="ghost" size="sm" type="button" className={styles.railToggle} style={{ right: rail ? 14 : 12, top: 10 }} aria-label={rail ? "Ampliar menú principal" : "Contraer menú principal"} aria-expanded={!rail} aria-keyshortcuts="[" onClick={() => onRail(!rail)}>
+          <Button variant="ghost" size="sm" type="button" className={`${styles.railToggle} ${rail ? "opacity-0 transition-opacity group-hover/head:opacity-100 focus-visible:opacity-100" : ""}`} style={rail ? { left: "50%", right: "auto", top: 10, transform: "translateX(-50%)" } : { right: 12, top: 10 }} aria-label={rail ? "Ampliar menú principal" : "Contraer menú principal"} aria-expanded={!rail} aria-keyshortcuts="[" onClick={() => onRail(!rail)}>
             <Icon icon={SidebarLeft01Icon} size={18} />
           </Button>
         </RailTip>

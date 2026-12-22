@@ -45,6 +45,8 @@ export interface ComposerProps {
   contexts: ContextItem[];
   /** Un interruptor en la barra, como «Contexto de Matrix». */
   toggle?: { label: string; tip: string; on: boolean; onToggle: () => void };
+  /** Botones extra en la barra inferior, junto al conmutador (p. ej. emojis). */
+  extra?: ReactNode;
   busy: boolean;
   progress: number | null;
   progressSeconds: number;
@@ -143,7 +145,7 @@ let uid = 0;
 const nextId = () => `att-${Date.now().toString(36)}-${(uid += 1)}`;
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(props, ref) {
-  const { models, model, effort, onModel, onEffort, commands, contexts, toggle, busy, progress, progressSeconds, run, placeholder, maxLength, reduced, disabled, onSubmit, onStop, announce } = props;
+  const { models, model, effort, onModel, onEffort, commands, contexts, toggle, extra, busy, progress, progressSeconds, run, placeholder, maxLength, reduced, disabled, onSubmit, onStop, announce } = props;
   const knownTokens = useMemo(() => contexts.map(c => `@${c.label}`), [contexts]);
   const [text, setText] = useState("");
   const [tokens, setTokens] = useState<string[]>([]);
@@ -527,6 +529,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <div className={styles.toolGroup}>
           <AttachMenu {...actions} mentionLabel={contexts.length ? "Mencionar un proyecto" : "Mencionar (@)"} />
           {toggle && <ToolChip label={toggle.label} tip={toggle.tip} on={toggle.on} onToggle={toggle.onToggle} />}
+          {extra}
         </div>
         <div className={styles.toolGroup}>
           <AnimatePresence initial={false}>

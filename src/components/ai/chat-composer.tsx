@@ -97,15 +97,17 @@ export function ChatComposer({
   const info = providers.find((p) => p.id === provider);
   return (
     <div className="relative" ref={wrap}>
-      <div className="absolute -top-9 right-1 z-10 hidden md:block">
-        <EmojiButton
-          onPick={(e) => {
-            const ta = wrap.current?.querySelector("textarea");
-            if (ta) insertAtCursor(ta, e);
-          }}
-        />
-      </div>
       <Composer
+        extra={
+          <span className="hidden md:inline-flex">
+            <EmojiButton
+              onPick={(e) => {
+                const ta = wrap.current?.querySelector("textarea");
+                if (ta) insertAtCursor(ta, e);
+              }}
+            />
+          </span>
+        }
         models={models}
         model={current}
         effort="medium"

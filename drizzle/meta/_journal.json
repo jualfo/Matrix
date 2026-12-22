@@ -99,6 +99,13 @@
       "when": 1797937917029,
       "tag": "0013_ai_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1797945293616,
+      "tag": "0014_fx_rates",
+      "breakpoints": true
     }
   ]
 }

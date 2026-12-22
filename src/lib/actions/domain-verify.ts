@@ -30,7 +30,7 @@ async function query(resolverIp: string, rec: Rec, domain: string): Promise<stri
       const c = await r.resolveCname(h).catch(() => [] as string[]);
       if (c.length) return c.map(strip);
       // Sin CNAME: sirve si el nombre resuelve a lo mismo que el destino.
-      const [mine, theirs] = await Promise.all([r.resolve4(h).catch(() => []), r.resolve4(rec.value).catch(() => [])]);
+      const [mine, theirs] = await Promise.all([r.resolve4(h).catch(() => [] as string[]), r.resolve4(rec.value).catch(() => [] as string[])]);
       return mine.length && mine.every((ip) => theirs.includes(ip)) ? [strip(rec.value)] : mine;
     }
     if (rec.type === "TXT") return (await r.resolveTxt(h)).map((t) => t.join(""));

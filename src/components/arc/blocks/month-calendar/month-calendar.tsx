@@ -503,9 +503,7 @@ export function MonthCalendar({
     </PhoneScroll>
   </div>;
 
-  const notice = signedOut
-    ? <div className={styles.notice}><p className={styles.noticeTitle}>You signed out of {WORKSPACE}</p><p className={styles.noticeBody}>This is a local preview, so nothing left this page.</p><Button variant="secondary" data-ss-action="" size="sm" onClick={() => setSignedOut(false)}>Sign back in</Button></div>
-    : harbor ? <div className={styles.notice}><p className={styles.noticeTitle}>Copperline Labs has no shared calendars yet</p><p className={styles.noticeBody}>Calendars your team shares here show up in the sidebar.</p><Button variant="secondary" data-ss-action="" size="sm" onClick={() => setWorkspaceId("copperline")}>Back to {WORKSPACE}</Button></div> : null;
+  const notice: ReactNode = null;
 
   const page = notice ?? (view === "upcoming"
     ? <UpcomingView kit={kit} events={scoped} matches={matches} filtered={hidden.length > 0 || !!needle} onOpen={event => openEvent(event, covers(event, today) ? today : event.start)} onClear={() => { setHidden([]); setQuery(""); }} />

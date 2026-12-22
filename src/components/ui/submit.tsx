@@ -8,6 +8,7 @@ export function SubmitButton({ children, ...props }: React.ComponentProps<typeof
   return (
     <Button type="submit" {...props} loading={pending || props.loading} disabled={props.disabled}>
       {children}
+      {pending && <span className="sr-only"> · Procesando</span>}
     </Button>
   );
 }

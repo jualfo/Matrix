@@ -16,6 +16,7 @@ it.each([
 ])("pending=%s disabled=%s bloquea=%s", (pending, disabled, blocked) => {
   status.pending = pending;
   const html = renderToStaticMarkup(createElement(SubmitButton, { disabled }, "Enviar"));
-  expect(html.includes('disabled=""')).toBe(blocked);
+  // Arc bloquea el envío en curso con aria-disabled (y su spinner); deshabilitado a mano usa disabled.
+  expect(html.includes('disabled=""') || html.includes('aria-disabled="true"')).toBe(blocked);
   expect(html.includes("Procesando")).toBe(pending);
 });

@@ -118,8 +118,8 @@ function fingerprint(value: string) {
 
 function keyError(key: string) {
   if (!key) return "";
-  if (/^[0-9]/.test(key)) return "Keys can't start with a number";
-  if (!KEY_PATTERN.test(key)) return "Use letters, numbers and underscores only";
+  if (/^[0-9]/.test(key)) return "No puede empezar por un número";
+  if (!KEY_PATTERN.test(key)) return "Solo letras, números y guiones bajos";
   return "";
 }
 
@@ -142,11 +142,11 @@ function parseDotenv(text: string, rows: EnvVariable[], targets: EnvName[]): Par
     if (!trimmed || trimmed.startsWith("#")) return;
     const body = trimmed.replace(/^export\s+/, "");
     const equals = body.indexOf("=");
-    if (equals < 0) { lines.push({ line: index + 1, key: body.slice(0, 40), value: "", status: "invalid", detail: "Missing an equals sign, skipped" }); return; }
+    if (equals < 0) { lines.push({ line: index + 1, key: body.slice(0, 40), value: "", status: "invalid", detail: "Falta el signo =, se omite" }); return; }
     const key = body.slice(0, equals).trim();
     const value = unquote(body.slice(equals + 1));
-    const error = key ? keyError(key) : "Missing a key";
-    lines.push(error ? { line: index + 1, key: key || "(empty)", value, status: "invalid", detail: `${error}, skipped` } : { line: index + 1, key, value, status: "new", detail: "New" });
+    const error = key ? keyError(key) : "Falta el nombre";
+    lines.push(error ? { line: index + 1, key: key || "(empty)", value, status: "invalid", detail: `${error}, se omite` } : { line: index + 1, key, value, status: "new", detail: "New" });
   });
   return lines.map((entry, index) => {
     if (entry.status === "invalid") return entry;
@@ -180,7 +180,7 @@ export function EnvVariables({
   variables = VARIABLES,
   project = PROJECT.name,
   sampleDotenv = SAMPLE_DOTENV,
-  title = "Environment variables",
+  title = "Variables de entorno",
   onChange,
   onRedeploy,
   className,
@@ -216,7 +216,8 @@ export function EnvVariables({
     return () => window.clearTimeout(timer);
   }, [deploy.state]);
 
-  const nextId = (prefix: string) => `${prefix}-${++idCounter.current}`;
+  // Ids únicos de verdad (se guardan en la base de datos): prefijo + 18 caracteres aleatorios.
+  const nextId = (prefix: string) => `${prefix.slice(0, 5)}-${++idCounter.current}${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
   function commit(next: EnvVariable[], touched: string[], envs: EnvName[], message: string) {
     setRows(next);
@@ -242,7 +243,7 @@ export function EnvVariables({
     }
     const environments = on ? row.environments.filter(item => item !== env) : ENV_ORDER.filter(item => item === env || row.environments.includes(item));
     setNote(current => current?.id === id ? null : current);
-    commit(sortVariables(rows.map(item => item.id === id ? { ...item, environments, updated: "Just now", updatedBy: "You" } : item)), [id], [env], `${envLabel(env)} turned ${on ? "off" : "on"} for ${row.key}`);
+    commit(sortVariables(rows.map(item => item.id === id ? { ...item, environments, updated: "Ahora", updatedBy: "Tú" } : item)), [id], [env], `${envLabel(env)} turned ${on ? "off" : "on"} for ${row.key}`);
   }
 
   function toggleReveal(id: string) {
@@ -262,7 +263,7 @@ export function EnvVariables({
   function saveEdit(id: string, value: string, sensitive: boolean) {
     const row = rows.find(item => item.id === id);
     if (!row) return;
-    const next = rows.map(item => item.id === id ? { ...item, value: value || item.value, sensitive, updated: "Just now", updatedBy: "You" } : item);
+    const next = rows.map(item => item.id === id ? { ...item, value: value || item.value, sensitive, updated: "Ahora", updatedBy: "Tú" } : item);
     commit(next, [id], row.environments, `${row.key} saved`);
     setFresh(new Set([id]));
     closeEditor(id);
@@ -282,7 +283,7 @@ export function EnvVariables({
     for (const entry of entries) {
       const id = nextId("added");
       ids.push(id);
-      next = upsert(next, { id, key: entry.key, value: entry.value, environments, sensitive: entry.sensitive, updated: "Just now", updatedBy: "You" });
+      next = upsert(next, { id, key: entry.key, value: entry.value, environments, sensitive: entry.sensitive, updated: "Ahora", updatedBy: "Tú" });
     }
     commit(next, ids, environments, entries.length === 1 ? `${entries[0].key} added to ${joinEnvs(environments)}` : `${entries.length} variables imported into ${joinEnvs(environments)}`);
     setFresh(new Set(ids));
@@ -292,7 +293,7 @@ export function EnvVariables({
   }
 
   function copyToEnv(row: EnvVariable, env: EnvName) {
-    commit(sortVariables(rows.map(item => item.id === row.id ? { ...item, environments: ENV_ORDER.filter(e => e === env || item.environments.includes(e)), updated: "Just now", updatedBy: "You" } : item)), [row.id], [env], `${row.key} copied to ${envLabel(env)}`);
+    commit(sortVariables(rows.map(item => item.id === row.id ? { ...item, environments: ENV_ORDER.filter(e => e === env || item.environments.includes(e)), updated: "Ahora", updatedBy: "Tú" } : item)), [row.id], [env], `${row.key} copied to ${envLabel(env)}`);
   }
 
   async function redeploy() {
@@ -304,10 +305,10 @@ export function EnvVariables({
       setDeploy({ state: "done", envs });
       setPending({ count: 0, envs: [] });
       setChanged(new Set());
-      setAnnouncement(`Redeployed ${joinEnvs(envs)}`);
+      setAnnouncement("Cambios guardados");
     } catch {
       setDeploy({ state: "failed", envs });
-      setAnnouncement("Redeploy failed. Your changes are still queued.");
+      setAnnouncement("No se pudo guardar. Tus cambios siguen pendientes.");
     }
   }
 
@@ -335,8 +336,8 @@ export function EnvVariables({
             <p className={styles.meta}><span className={styles.mono}>{project}</span><span className={styles.sep} aria-hidden="true" /><span><span className={styles.num}>{keyCount}</span> {keyCount === 1 ? "key" : "keys"} across {ENVIRONMENTS.length} environments</span></p>
           </div>
           <div className={styles.headActions}>
-            <Button variant="secondary" data-add-trigger="paste" aria-expanded={addMode === "paste"} onClick={() => openAdd("paste")}><Icon icon={FileUploadIcon} />Import .env</Button>
-            <Button variant="primary" data-add-trigger="single" aria-expanded={addMode === "single"} onClick={() => openAdd("single")}><Icon icon={Add01Icon} />Add variable</Button>
+            <Button variant="secondary" data-add-trigger="paste" aria-expanded={addMode === "paste"} onClick={() => openAdd("paste")}><Icon icon={FileUploadIcon} />Importar .env</Button>
+            <Button variant="primary" data-add-trigger="single" aria-expanded={addMode === "single"} onClick={() => openAdd("single")}><Icon icon={Add01Icon} />Añadir variable</Button>
           </div>
         </header>
 
@@ -365,8 +366,8 @@ export function EnvVariables({
         </AnimatePresence>
 
         <div className={styles.toolbar}>
-          <div className={styles.search}><SearchField label="Search variables" placeholder="Search keys" value={query} onValueChange={setQuery} /></div>
-          <SegmentedControl label="View" value={view} onValueChange={value => { setView(value as View); setEditing(null); }} options={[{ value: "list", label: "Variables" }, { value: "compare", label: "Compare" }]} />
+          <div className={styles.search}><SearchField label="Buscar variables" placeholder="Buscar por nombre" value={query} onValueChange={setQuery} /></div>
+          <SegmentedControl label="Vista" value={view} onValueChange={value => { setView(value as View); setEditing(null); }} options={[{ value: "list", label: "Variables" }, { value: "compare", label: "Comparar" }]} />
         </div>
 
         <div ref={viewOuterRef} className={styles.viewFrame}>
@@ -431,12 +432,12 @@ export function EnvVariables({
 function RedeployBanner({ pending, deploy, onRedeploy, reduce }: { pending: { count: number; envs: EnvName[] }; deploy: { state: DeployState; envs: EnvName[] }; onRedeploy: () => void; reduce: boolean }) {
   const done = deploy.state === "done";
   const failed = deploy.state === "failed";
-  const heading = done ? `Redeployed ${joinEnvs(deploy.envs)}` : failed ? "Redeploy failed" : `Redeploy to apply ${pending.count} ${pending.count === 1 ? "change" : "changes"}`;
+  const heading = done ? "Guardado y cifrado" : failed ? "No se pudo guardar" : `${pending.count} ${pending.count === 1 ? "cambio sin guardar" : "cambios sin guardar"}`;
   const detail = done
-    ? "New deployments picked up the changes. This demo only simulates the deploy."
+    ? "Los valores quedaron cifrados en Matrix. Para que una web los use, cópialos a su .env y vuelve a desplegarla."
     : failed
-      ? "Nothing was deployed and your changes are still queued. Try again."
-      : `${joinEnvs(pending.envs)} ${pending.envs.length === 1 ? "keeps" : "keep"} the old values until the next deployment.`;
+      ? "Tus cambios siguen pendientes. Inténtalo de nuevo."
+      : `Afecta a ${joinEnvs(pending.envs)}. Guarda para que no se pierdan.`;
   // Each state swaps the copy in place: the box springs to the new height, the icon and text crossfade, and the button fades out once done.
   const { outer: outerRef, inner: innerRef, arm } = useFollowHeight(reduce);
   const seen = useRef(deploy.state);
@@ -470,7 +471,7 @@ function RedeployBanner({ pending, deploy, onRedeploy, reduce }: { pending: { co
             {done ? null : (
               <motion.span key="action" className={styles.bannerAction} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: reduce ? instant : { duration: motionTokens.duration.exit, ease: easeExit } }} transition={swapTransition}>
                 <Button variant="secondary" className={styles.bannerButton} loading={deploy.state === "running"} onClick={onRedeploy}>
-                  <Icon icon={RotateCwIcon} />{deploy.state === "running" ? "Redeploying" : failed ? "Try again" : "Redeploy"}
+                  <Icon icon={RotateCwIcon} />{deploy.state === "running" ? "Guardando" : failed ? "Reintentar" : "Guardar"}
                 </Button>
               </motion.span>
             )}
@@ -526,17 +527,17 @@ function VariableList({ rows, total, query, envCounts, revealed, editing, change
   if (!rows.length) {
     return (
       <div className={styles.empty}>
-        <p className={styles.emptyTitle}>{total ? `No keys match "${query.trim()}"` : "No variables yet"}</p>
-        <p className={styles.emptyText}>{total ? "Search looks at key names only. Values stay hidden." : "Add one, or paste a .env file to import many at once."}</p>
-        {total ? <Button variant="secondary" onClick={onClearSearch}>Clear search</Button> : <Button variant="secondary" onClick={onAdd}><Icon icon={Add01Icon} />Add variable</Button>}
+        <p className={styles.emptyTitle}>{total ? `Ninguna variable coincide con «${query.trim()}»` : "Aún no hay variables"}</p>
+        <p className={styles.emptyText}>{total ? "La búsqueda mira solo los nombres; los valores siguen ocultos." : "Añade una o pega un .env para importar varias a la vez."}</p>
+        {total ? <Button variant="secondary" onClick={onClearSearch}>Borrar búsqueda</Button> : <Button variant="secondary" onClick={onAdd}><Icon icon={Add01Icon} />Añadir variable</Button>}
       </div>
     );
   }
   return (
     <div className={styles.table}>
       <div className={styles.columns} aria-hidden="true">
-        <span>Key</span>
-        <span>Value</span>
+        <span>Nombre</span>
+        <span>Valor</span>
         {ENVIRONMENTS.map((env, index) => <span key={env.id} className={styles.envHead}>{env.label}<span className={styles.envCount}>{envCounts[index]} set</span></span>)}
         <span />
       </div>
@@ -605,7 +606,7 @@ function VariableRow({ row, revealed, editing, changed, fresh, note, reduce, onT
             <span className={styles.key} title={row.key}>{row.key}</span>
             {changed ? <span className={styles.changedDot} aria-hidden="true" /> : null}
           </span>
-          <span className={styles.updated} data-changed={changed || undefined}>{changed ? "Changed, waiting for redeploy" : `Updated ${row.updated} by ${row.updatedBy}`}</span>
+          <span className={styles.updated} data-changed={changed || undefined}>{changed ? "Cambiado, falta guardar" : `${row.updated} · ${row.updatedBy}`}</span>
         </div>
 
         <div className={styles.valueCell}>
@@ -689,26 +690,26 @@ function RowEditor({ row, onCancel, onSave, onRemove }: { row: EnvVariable; onCa
         label={`Value for ${joinEnvs(row.environments)}`}
         className={styles.monoInput}
         value={value}
-        placeholder={row.sensitive ? "Enter a new value to replace it" : undefined}
+        placeholder={row.sensitive ? "Escribe un valor nuevo para reemplazarlo" : undefined}
         autoComplete="off"
         spellCheck={false}
         error={empty ? "A value can't be empty. Remove the variable instead." : undefined}
         onChange={event => setValue(event.target.value)}
       />
       <Checkbox
-        label="Sensitive"
+        label="Sensible"
         checked={sensitive}
         disabled={row.sensitive}
-        description={row.sensitive ? "This value is write-only. To make it readable again, remove it and add it back." : "Write-only after saving. It can be replaced, but nobody can reveal it again."}
+        description={row.sensitive ? "Este valor no se puede volver a leer. Para verlo de nuevo, bórralo y añádelo otra vez." : "Tras guardar ya no se puede leer; solo reemplazar. but nobody can reveal it again."}
         onCheckedChange={next => setSensitive(next === true)}
       />
       <div className={styles.editorActions}>
         <Button type="button" variant={confirmRemove ? "danger" : "ghost"} className={styles.removeButton} onClick={() => { if (confirmRemove) onRemove(); else setConfirmRemove(true); }} onBlur={() => setConfirmRemove(false)}>
-          {confirmRemove ? "Confirm remove" : "Remove variable"}
+          {confirmRemove ? "Confirmar" : "Quitar variable"}
         </Button>
         <span className={styles.editorEnd}>
-          <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={!dirty || empty}>Save value</Button>
+          <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+          <Button type="submit" variant="primary" disabled={!dirty || empty}>Guardar valor</Button>
         </span>
       </div>
     </form>
@@ -747,9 +748,9 @@ function AddPanel({ mode, rows, sampleDotenv, reduce, onModeChange, onCancel, on
 
   const trimmedKey = key.trim();
   const conflict = trimmedKey ? envs.filter(env => rows.some(row => row.key === trimmedKey && row.environments.includes(env))) : [];
-  const keyProblem = keyError(trimmedKey) || (tried && !trimmedKey ? "Enter a key" : "") || (conflict.length ? `Already set in ${joinEnvs(conflict)}. Edit that row, or turn those environments off here.` : "");
-  const valueProblem = tried && !value ? "Enter a value" : "";
-  const envProblem = envs.length ? "" : "Choose at least one environment";
+  const keyProblem = keyError(trimmedKey) || (tried && !trimmedKey ? "Escribe el nombre" : "") || (conflict.length ? `Ya existe en ${joinEnvs(conflict)}. Edita esa fila o desmarca esos entornos.` : "");
+  const valueProblem = tried && !value ? "Escribe el valor" : "";
+  const envProblem = envs.length ? "" : "Elige al menos un entorno";
 
   function toggle(env: EnvName) { setEnvs(current => current.includes(env) ? current.filter(item => item !== env) : ENV_ORDER.filter(item => item === env || current.includes(item))); }
 
@@ -784,31 +785,31 @@ function AddPanel({ mode, rows, sampleDotenv, reduce, onModeChange, onCancel, on
   return (
     <div className={styles.add} onKeyDown={onKeyDown} role="group" aria-label={mode === "single" ? "Add a variable" : "Import a .env file"}>
       <div className={styles.addHead}>
-        <SegmentedControl label="How to add" value={mode} onValueChange={next => onModeChange(next as AddMode)} options={[{ value: "single", label: "One variable" }, { value: "paste", label: "Paste .env" }]} />
+        <SegmentedControl label="Cómo añadir" value={mode} onValueChange={next => onModeChange(next as AddMode)} options={[{ value: "single", label: "Una variable" }, { value: "paste", label: "Pegar .env" }]} />
       </div>
 
       {mode === "single" ? (
         <form className={styles.addForm} onSubmit={event => { event.preventDefault(); submitSingle(); }}>
           <div className={styles.pair}>
-            <Input ref={keyRef} label="Key" className={styles.monoInput} placeholder="e.g. CLIENT_ID" value={key} autoComplete="off" spellCheck={false} description={keyProblem ? undefined : "Paste a whole .env here to import many at once"} error={keyProblem || undefined} onPaste={onKeyPaste} onChange={event => setKey(event.target.value)} />
-            <Input label="Value" className={styles.monoInput} value={value} autoComplete="off" spellCheck={false} error={valueProblem || undefined} onChange={event => setValue(event.target.value)} />
+            <Input ref={keyRef} label="Nombre" className={styles.monoInput} placeholder="p. ej. CLIENT_ID" value={key} autoComplete="off" spellCheck={false} description={keyProblem ? undefined : "Pega aquí un .env completo para importar varias a la vez"} error={keyProblem || undefined} onPaste={onKeyPaste} onChange={event => setKey(event.target.value)} />
+            <Input label="Valor" className={styles.monoInput} value={value} autoComplete="off" spellCheck={false} error={valueProblem || undefined} onChange={event => setValue(event.target.value)} />
           </div>
           <div className={styles.addOptions}>
             {scopePicker}
-            <Checkbox label="Sensitive" description="Write-only after saving" checked={sensitive} onCheckedChange={next => setSensitive(next === true)} />
+            <Checkbox label="Sensible" description="Tras guardar ya no se puede leer" checked={sensitive} onCheckedChange={next => setSensitive(next === true)} />
           </div>
           <div className={styles.addActions}>
-            <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-            <Button type="submit" variant="primary">Save variable</Button>
+            <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+            <Button type="submit" variant="primary">Guardar variable</Button>
           </div>
         </form>
       ) : (
         <form className={styles.addForm} onSubmit={event => { event.preventDefault(); if (importable.length && envs.length) onAdd(importable.map(line => ({ key: line.key, value: line.value, sensitive: false })), envs); }}>
-          <Textarea ref={areaRef} label=".env contents" className={styles.monoArea} rows={7} value={text} spellCheck={false} autoComplete="off" onChange={event => setText(event.target.value)} />
+          <Textarea ref={areaRef} label="Contenido del .env" className={styles.monoArea} rows={7} value={text} spellCheck={false} autoComplete="off" onChange={event => setText(event.target.value)} />
           {scopePicker}
           <div className={styles.parsed}>
             <p className={styles.parsedSummary} aria-live="polite">
-              {parsed.length ? <><span className={styles.num}>{importable.length}</span> to import{skipped ? <>, <span className={styles.num}>{skipped}</span> skipped</> : null}</> : "Paste lines like KEY=value. Comments and blank lines are ignored."}
+              {parsed.length ? <><span className={styles.num}>{importable.length}</span> por importar{skipped ? <>, <span className={styles.num}>{skipped}</span> omitidas</> : null}</> : "Pega líneas NOMBRE=valor. Se ignoran comentarios y líneas vacías."}
             </p>
             {parsed.length ? (
               <ul className={styles.parsedList}>
@@ -827,8 +828,8 @@ function AddPanel({ mode, rows, sampleDotenv, reduce, onModeChange, onCancel, on
             ) : null}
           </div>
           <div className={styles.addActions}>
-            <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-            <Button type="submit" variant="primary" disabled={!importable.length || !envs.length}>{importable.length === 1 ? "Import 1 variable" : `Import ${importable.length} variables`}</Button>
+            <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+            <Button type="submit" variant="primary" disabled={!importable.length || !envs.length}>{importable.length === 1 ? "Importar 1 variable" : `Importar ${importable.length} variables`}</Button>
           </div>
         </form>
       )}
@@ -839,7 +840,7 @@ function AddPanel({ mode, rows, sampleDotenv, reduce, onModeChange, onCancel, on
 /* ---------- Compare ---------- */
 
 const statusCopy = (status: DiffStatus, base: EnvName, target: EnvName) =>
-  status === "missing-target" ? `Missing in ${envLabel(target)}` : status === "missing-base" ? `Missing in ${envLabel(base)}` : status === "different" ? "Different values" : "Same value";
+  status === "missing-target" ? `Falta en ${envLabel(target)}` : status === "missing-base" ? `Falta en ${envLabel(base)}` : status === "different" ? "Valores distintos" : "Mismo valor";
 
 function CompareView({ rows, needle, base, target, showMatching, reduce, onBase, onTarget, onSwap, onShowMatching, onCopy, onClearSearch }: {
   rows: EnvVariable[];
@@ -867,9 +868,9 @@ function CompareView({ rows, needle, base, target, showMatching, reduce, onBase,
     <div className={styles.compare}>
       <div className={styles.compareControls}>
         <div className={styles.pickers}>
-          <Select label="Environment" value={base} options={options.map(option => ({ ...option, disabled: option.value === target }))} onValueChange={value => onBase(value as EnvName)} />
+          <Select label="Entorno" value={base} options={options.map(option => ({ ...option, disabled: option.value === target }))} onValueChange={value => onBase(value as EnvName)} />
           <Button variant="ghost" size="sm" type="button" className={styles.swap} aria-label="Swap environments" onClick={onSwap}><Icon icon={ArrowLeftRightIcon} /></Button>
-          <Select label="Compared with" value={target} options={options.map(option => ({ ...option, disabled: option.value === base }))} onValueChange={value => onTarget(value as EnvName)} />
+          <Select label="Comparado con" value={target} options={options.map(option => ({ ...option, disabled: option.value === base }))} onValueChange={value => onTarget(value as EnvName)} />
         </div>
         <div className={styles.summary}>
           <p className={styles.counts} aria-live="polite">
@@ -877,17 +878,17 @@ function CompareView({ rows, needle, base, target, showMatching, reduce, onBase,
             <span data-tone="info"><span><span className={styles.num}>{different}</span> different</span></span>
             <span><span><span className={styles.num}>{same}</span> matching</span></span>
           </p>
-          <Switch label="Show matching" checked={showMatching} onCheckedChange={onShowMatching} />
+          <Switch label="Mostrar iguales" checked={showMatching} onCheckedChange={onShowMatching} />
         </div>
       </div>
 
       {shown.length ? (
         <div className={styles.table}>
           <div className={styles.diffColumns} aria-hidden="true">
-            <span>Key</span>
+            <span>Nombre</span>
             <span>{envLabel(base)}</span>
             <span>{envLabel(target)}</span>
-            <span>Result</span>
+            <span>Resultado</span>
           </div>
           <ul className={styles.list} aria-label={`${envLabel(base)} compared with ${envLabel(target)}`}>
             <AnimatePresence initial={false}>
@@ -918,7 +919,7 @@ function CompareView({ rows, needle, base, target, showMatching, reduce, onBase,
         <div className={styles.empty}>
           <p className={styles.emptyTitle}>{all.length ? `${envLabel(base)} and ${envLabel(target)} match` : "No keys match your search"}</p>
           <p className={styles.emptyText}>{all.length ? `Every key has the same value in both. Turn on Show matching to list all ${all.length}.` : "Search looks at key names only."}</p>
-          {all.length ? <Button variant="secondary" onClick={() => onShowMatching(true)}>Show matching keys</Button> : <Button variant="secondary" onClick={onClearSearch}>Clear search</Button>}
+          {all.length ? <Button variant="secondary" onClick={() => onShowMatching(true)}>Mostrar las iguales</Button> : <Button variant="secondary" onClick={onClearSearch}>Borrar búsqueda</Button>}
         </div>
       )}
     </div>
@@ -932,7 +933,7 @@ function DiffCell({ env, row }: { env: EnvName; row?: EnvVariable }) {
     <span className={styles.diffCell}>
       <span className={styles.cellEnv}>{envLabel(env)}</span>
       <span className={styles.print}><span aria-hidden="true">••••</span><span className={styles.srOnly}>Fingerprint</span> {print}</span>
-      {row.sensitive ? <span role="img" aria-label="Sensitive"><Icon icon={LockIcon} size={14} /></span> : null}
+      {row.sensitive ? <span role="img" aria-label="Sensible"><Icon icon={LockIcon} size={14} /></span> : null}
     </span>
   );
 }

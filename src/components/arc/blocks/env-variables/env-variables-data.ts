@@ -16,9 +16,9 @@ export type EnvVariable = {
 };
 
 export const ENVIRONMENTS: { id: EnvName; label: string }[] = [
-  { id: "development", label: "Development" },
+  { id: "development", label: "Desarrollo" },
   { id: "preview", label: "Preview" },
-  { id: "production", label: "Production" },
+  { id: "production", label: "Producción" },
 ];
 
 export const PROJECT = { name: "northwind-storefront", branch: "main" };

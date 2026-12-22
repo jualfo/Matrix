@@ -8,7 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import SegmentedControl from "../../segmented-control/segmented-control";
 import { AnimatedCounter } from "../../animated-counter/animated-counter";
 import { motionTokensV2 as motionTokens } from "../../lib/motion-tokens";
-import { COLS, DAYS, DAY_NAMES, METRICS, METRIC_OPTIONS, ROWS, WEEK, count, hourLabel, hourRange, indexOf, signedPct, type Cell, type Metric, type MetricKey } from "./terrain-data";
+import { COLS, DAYS, DAY_NAMES, METRICS, ROWS, WEEK, count, hourLabel, hourRange, indexOf, signedPct, type Cell, type Metric, type MetricKey } from "./terrain-data";
 import { createTerrain, type Terrain } from "./terrain-engine";
 import styles from "./activity-terrain.module.css";
 
@@ -16,7 +16,7 @@ type View = "perspective" | "top";
 
 const { spring, duration, ease } = motionTokens;
 const enterEase = [...ease.enter] as [number, number, number, number];
-const VIEWS = [{ value: "perspective", label: "Perspective" }, { value: "top", label: "Top view" }];
+const VIEWS = [{ value: "perspective", label: "Perspectiva" }, { value: "top", label: "Desde arriba" }];
 const HOURS = Array.from({ length: COLS }, (_, h) => h);
 const DAY_INDEX = Array.from({ length: ROWS }, (_, d) => d);
 const DEG = Math.PI / 180;
@@ -25,7 +25,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 function describe(m: Metric, c: Cell) {
   const i = indexOf(c), value = m.values[i], last = m.last[i];
-  const change = last ? `, ${signedPct(value / last - 1)} on last week` : "";
+  const change = last ? `, ${signedPct(value / last - 1)} frente al periodo anterior` : "";
   return `${DAY_NAMES[c.d]} ${hourRange(c.h)}: ${count(value)} ${value === 1 ? m.one : m.unit}${change}.`;
 }
 
@@ -47,7 +47,7 @@ function Delta({ change, upIsGood }: { change: number; upIsGood: boolean }) {
   return <span className={`${styles.delta} v2-badge`} data-tone={good ? "green" : "red"}>
     <motion.span className={styles.deltaIcon} initial={false} animate={{ rotate: change >= 0 ? 0 : 90 }} transition={reduce ? { duration: 0 } : spring.snappy}><StrokeIcon icon={ArrowUpRight01Icon} size={14} /></motion.span>
     <Rise text={signedPct(change)} className={styles.deltaValue} />
-    <span className={styles.deltaContext}>vs last week</span>
+    <span className={styles.deltaContext}>vs. periodo anterior</span>
   </span>;
 }
 
@@ -60,9 +60,9 @@ function Readout({ metric, cell }: { metric: Metric; cell: Cell }) {
     <p className={styles.panelHead}><span>{DAY_NAMES[cell.d]}</span><span>{hourRange(cell.h)}</span></p>
     <p className={styles.panelValue}>{count(value)} <span>{value === 1 ? metric.one : metric.unit}</span></p>
     <dl className={styles.panelRows}>
-      <div><dt>Last week</dt><dd>{count(last)}</dd></div>
-      <div><dt>Change</dt><dd data-tone={!last || Math.abs(change) < .0005 ? undefined : good ? "good" : "bad"}>{last ? signedPct(change) : "New"}</dd></div>
-      <div><dt>Share of {DAYS[cell.d]}</dt><dd>{(metric.days[cell.d] ? (value / metric.days[cell.d]) * 100 : 0).toFixed(1)}%</dd></div>
+      <div><dt>Periodo anterior</dt><dd>{count(last)}</dd></div>
+      <div><dt>Cambio</dt><dd data-tone={!last || Math.abs(change) < .0005 ? undefined : good ? "good" : "bad"}>{last ? signedPct(change) : "Nuevo"}</dd></div>
+      <div><dt>Del total del {DAYS[cell.d]}</dt><dd>{(metric.days[cell.d] ? (value / metric.days[cell.d]) * 100 : 0).toFixed(1)}%</dd></div>
     </dl>
     <span className={styles.spark} aria-hidden="true">
       {day.map((v, h) => <span key={h} data-on={h === cell.h || undefined} style={{ "--v": Math.max(.06, v / peak) } as CSSProperties} />)}
@@ -73,16 +73,26 @@ function Readout({ metric, cell }: { metric: Metric; cell: Cell }) {
 /** Every value, for screen readers. Memoized so hovering never re-renders 168 cells. */
 const DataTable = memo(function DataTable({ metric }: { metric: Metric }) {
   return <div className={styles.srOnly}><table>
-    <caption>{metric.label} per hour, {WEEK}, workspace time</caption>
-    <thead><tr><th scope="col">Day</th>{HOURS.map(h => <th key={h} scope="col">{hourLabel(h)}</th>)}</tr></thead>
+    <caption>{metric.label} por hora</caption>
+    <thead><tr><th scope="col">Día</th>{HOURS.map(h => <th key={h} scope="col">{hourLabel(h)}</th>)}</tr></thead>
     <tbody>{DAY_INDEX.map(d => <tr key={d}><th scope="row">{DAY_NAMES[d]}</th>{HOURS.map(h => <td key={h}>{count(metric.values[d * COLS + h])}</td>)}</tr>)}</tbody>
   </table></div>;
 });
 
-export function ActivityTerrain() {
+export interface ActivityTerrainProps {
+  /** Métricas a mostrar (168 valores cada una, lunes primero). Sin ellas, el ejemplo de Arc. */
+  metrics?: Metric[];
+  title?: string;
+  /** Periodo y zona horaria, bajo el título. */
+  period?: string;
+}
+
+export function ActivityTerrain({ metrics: given, title = "Actividad semanal", period = `${WEEK}` }: ActivityTerrainProps = {}) {
+  const all: Record<string, Metric> = given?.length ? Object.fromEntries(given.map(m => [m.key, m])) : METRICS;
+  const options = Object.values(all).map(m => ({ value: m.key, label: m.label }));
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const titleId = `${uid}-title`, hintId = `${uid}-hint`;
-  const [metricKey, setMetricKey] = useState<MetricKey>("sessions");
+  const [metricKey, setMetricKey] = useState<MetricKey>(() => options[0].value);
   const [view, setView] = useState<View>("perspective");
   const [active, setActive] = useState<Cell | null>(null);
   const [focus, setFocus] = useState<Cell | null>(null);
@@ -90,7 +100,7 @@ export function ActivityTerrain() {
   const [shown, setShown] = useState<Cell | null>(null);
   const [moved, setMoved] = useState(false);
   const [live, setLive] = useState("");
-  const metric = METRICS[metricKey];
+  const metric = all[metricKey] ?? Object.values(all)[0];
 
   const rootRef = useRef<HTMLElement>(null), plotRef = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null), panelRef = useRef<HTMLDivElement>(null);
   const engine = useRef<Terrain | null>(null);
@@ -99,8 +109,8 @@ export function ActivityTerrain() {
     const next = cell && same(cell, focus) ? null : cell;
     setFocus(next);
     engine.current?.setFocus(next);
-    if (next) { setShown(next); setLive(`Focused on ${describe(metric, next)}`); }
-    else if (focus) setLive("Returned to the whole week.");
+    if (next) { setShown(next); setLive(`Enfocado en ${describe(metric, next)}`); }
+    else if (focus) setLive("De vuelta a toda la semana.");
   }
 
   const onPick = useEffectEvent((cell: Cell | null) => pick(cell));
@@ -108,7 +118,7 @@ export function ActivityTerrain() {
   useEffect(() => {
     const root = rootRef.current, plot = plotRef.current, canvas = canvasRef.current, panel = panelRef.current;
     if (!root || !plot || !canvas || !panel) return;
-    const m = METRICS.sessions;
+    const m = Object.values(all)[0];
     const terrain = createTerrain({ root, plot, canvas, panel }, {
       onHover(cell) { setActive(cell); if (cell) setShown(cell); },
       onPick: cell => onPick(cell),
@@ -121,11 +131,11 @@ export function ActivityTerrain() {
   function changeMetric(value: string) {
     const next = value as MetricKey;
     if (next === metricKey) return;
-    const m = METRICS[next];
+    const m = all[next];
     setMetricKey(next);
     engine.current?.setValues(m.norm, m.tone, active ?? focus);
     const peak = m.top[0];
-    setLive(`Showing ${m.unit}. ${count(m.total)} this week, ${signedPct(m.change)} on last week. Peak ${DAY_NAMES[peak.d]} at ${hourLabel(peak.h)} with ${count(peak.value)}.`);
+    setLive(`Mostrando ${m.unit}. ${count(m.total)} en el periodo, ${signedPct(m.change)} frente al anterior. Pico el ${DAY_NAMES[peak.d]} a las ${hourLabel(peak.h)} con ${count(peak.value)}.`);
   }
 
   function changeView(value: string) {
@@ -133,7 +143,7 @@ export function ActivityTerrain() {
     if (next === view) return;
     setView(next);
     engine.current?.setView(next === "top");
-    setLive(next === "top" ? "Top view: a flat heatmap of the week." : "Perspective: bar heights show activity.");
+    setLive(next === "top" ? "Vista desde arriba: mapa de calor de la semana." : "Perspectiva: la altura de las barras es la actividad.");
   }
 
   function resetView() {
@@ -192,18 +202,18 @@ export function ActivityTerrain() {
 
   const display = active ?? focus;
   const peak = metric.top[0];
-  const summary = `3D bar chart of ${metric.unit} by day and hour for ${WEEK}. ${count(metric.total)} ${metric.unit} in total, ${signedPct(metric.change)} on last week. Peak on ${DAY_NAMES[peak.d]} at ${hourLabel(peak.h)} with ${count(peak.value)}. ${DAY_NAMES[metric.busiest]} is the busiest day. Every value is listed in the table that follows.`;
+  const summary = `Gráfico 3D de ${metric.unit} por día y hora (${period}). ${count(metric.total)} ${metric.unit} en total, ${signedPct(metric.change)} frente al anterior. Pico el ${DAY_NAMES[peak.d]} a las ${hourLabel(peak.h)} con ${count(peak.value)}. ${DAY_NAMES[metric.busiest]} es el día con más actividad. Todos los valores están en la tabla siguiente.`;
 
   return <section ref={rootRef} className={styles.root} aria-labelledby={titleId} data-metric={metricKey}>
     <div className={styles.inner}>
       <header className={styles.header}>
-        <h2 id={titleId}>Weekly activity</h2>
-        <p>{WEEK} · Workspace time</p>
+        <h2 id={titleId}>{title}</h2>
+        <p>{period}</p>
       </header>
 
       <div className={styles.toolbar}>
-        <SegmentedControl label="Metric" options={METRIC_OPTIONS} value={metricKey} onValueChange={changeMetric} />
-        <SegmentedControl label="Camera" options={VIEWS} value={view} onValueChange={changeView} />
+        <SegmentedControl label="Métrica" options={options} value={metricKey} onValueChange={changeMetric} />
+        <SegmentedControl label="Cámara" options={VIEWS} value={view} onValueChange={changeView} />
       </div>
 
       <div className={styles.body}>
@@ -214,7 +224,7 @@ export function ActivityTerrain() {
             className={styles.plot}
             tabIndex={0}
             role="group"
-            aria-label={`${metric.label} terrain`}
+            aria-label={`Terreno de ${metric.label}`}
             aria-describedby={hintId}
             onKeyDown={onKeyDown}
             onFocus={onFocus}
@@ -226,32 +236,32 @@ export function ActivityTerrain() {
             </div>
           </div>
           <Button size="sm" variant="secondary" type="button" className={styles.reset} onClick={resetView} data-hidden={moved || focus ? undefined : ""} aria-hidden={moved || focus ? undefined : true} tabIndex={moved || focus ? undefined : -1}>
-            <StrokeIcon icon={RotateCcwIcon} size={16} />Reset view
+            <StrokeIcon icon={RotateCcwIcon} size={16} />Restablecer vista
           </Button>
           </div>
           <div className={styles.legend}>
-            <span className={styles.scale} aria-hidden="true">Fewer<span className={styles.ramp}>{[0, 1, 2, 3, 4, 5].map(k => <span key={k} style={{ "--k": k / 5 } as CSSProperties} />)}</span>More</span>
+            <span className={styles.scale} aria-hidden="true">Menos<span className={styles.ramp}>{[0, 1, 2, 3, 4, 5].map(k => <span key={k} style={{ "--k": k / 5 } as CSSProperties} />)}</span>Más</span>
             <p id={hintId} className={styles.hint}>
-              <span className={styles.hintFine}>Drag to rotate or select a bar.</span>
-              <span className={styles.hintTouch}>Swipe sideways to orbit, tap a bar to fly in.</span>
-              <span className={styles.srOnly}> Arrow keys move between hours and days, Enter focuses a bar, Shift with arrow keys orbits, plus and minus zoom, Escape clears.</span>
+              <span className={styles.hintFine}>Arrastra para girar o elige una barra.</span>
+              <span className={styles.hintTouch}>Desliza para girar; toca una barra para acercarte.</span>
+              <span className={styles.srOnly}> Flechas para moverte entre horas y días, Intro enfoca una barra, Mayús con flechas gira, más y menos acercan, Escape limpia.</span>
             </p>
           </div>
         </div>
 
-        <aside className={styles.stats} aria-label="Week summary">
+        <aside className={styles.stats} aria-label="Resumen">
           <div className={styles.stat}>
-            <p className={styles.label}><Rise text={`${metric.label} this week`} /></p>
+            <p className={styles.label}><Rise text={`${metric.label} en el periodo`} /></p>
             <p className={styles.big}><span className={styles.num}><AnimatedCounter value={metric.total} animateOnView /></span></p>
             <Delta change={metric.change} upIsGood={metric.upIsGood} />
           </div>
           <div className={styles.stat}>
-            <p className={styles.label}>Peak hours</p>
+            <p className={styles.label}>Horas pico</p>
             <ul className={styles.peaks}>
               {metric.top.map((p, rank) => {
                 const on = same(p, focus);
                 return <li key={rank}>
-                  <button type="button" className={styles.peak} aria-pressed={on} onClick={() => pick({ d: p.d, h: p.h })} aria-label={`${DAY_NAMES[p.d]} ${hourLabel(p.h)}, ${count(p.value)} ${metric.unit}. ${on ? "Return to the whole week" : "Fly to this hour"}`}>
+                  <button type="button" className={styles.peak} aria-pressed={on} onClick={() => pick({ d: p.d, h: p.h })} aria-label={`${DAY_NAMES[p.d]} ${hourLabel(p.h)}, ${count(p.value)} ${metric.unit}. ${on ? "Volver a toda la semana" : "Ir a esta hora"}`}>
                     <Rise text={`${DAYS[p.d]} ${hourLabel(p.h)}`} className={styles.peakWhen} />
                     <span className={`${styles.peakValue} ${styles.num}`}><AnimatedCounter value={p.value} /></span>
                   </button>
@@ -260,9 +270,9 @@ export function ActivityTerrain() {
             </ul>
           </div>
           <div className={styles.stat}>
-            <p className={styles.label}>Busiest day</p>
+            <p className={styles.label}>Día con más actividad</p>
             <p className={styles.mid}><Rise text={DAY_NAMES[metric.busiest]} /></p>
-            <p className={styles.sub}><span className={styles.num}><AnimatedCounter value={metric.days[metric.busiest]} /></span> {metric.unit}, <span className={styles.num}><AnimatedCounter value={Math.round(metric.working * 1000) / 10} decimals={1} suffix="%" /></span> in working hours</p>
+            <p className={styles.sub}><span className={styles.num}><AnimatedCounter value={metric.days[metric.busiest]} /></span> {metric.unit}, <span className={styles.num}><AnimatedCounter value={Math.round(metric.working * 1000) / 10} decimals={1} suffix="%" /></span> en horario laboral</p>
           </div>
         </aside>
       </div>

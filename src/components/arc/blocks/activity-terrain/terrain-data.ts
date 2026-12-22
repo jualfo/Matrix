@@ -1,10 +1,10 @@
 /** Seeded hourly activity for one workspace week. Monday first, hours in workspace time. */
-export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
-export const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+export const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] as const;
+export const DAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;
 export const WEEK = "Sep 14 to 20, 2026";
 export const ROWS = 7, COLS = 24, COUNT = ROWS * COLS;
 
-export type MetricKey = "sessions" | "deploys" | "errors";
+export type MetricKey = string;
 export type Cell = { d: number; h: number };
 export type Peak = Cell & { i: number; value: number };
 export type Metric = {
@@ -20,8 +20,8 @@ export type Metric = {
 export const indexOf = ({ d, h }: Cell) => d * COLS + h;
 export const cellOf = (i: number): Cell => ({ d: Math.floor(i / COLS), h: i % COLS });
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
-export const hourRange = (h: number) => `${hourLabel(h)} to ${hourLabel((h + 1) % 24)}`;
-export const count = (n: number) => Math.round(n).toLocaleString("en-US");
+export const hourRange = (h: number) => `${hourLabel(h)} a ${hourLabel((h + 1) % 24)}`;
+export const count = (n: number) => Math.round(n).toLocaleString("es-DO");
 export const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 
 function seeded(seed: number) {
@@ -74,20 +74,25 @@ function week(seed: number, scale: { sessions: number; deploys: number; errors: 
 const THIS = week(20260914, { sessions: 1, deploys: 1, errors: 1 }, true);
 const LAST = week(20260907, { sessions: .928, deploys: .9, errors: 1.04 }, false);
 
-const META: Record<MetricKey, Pick<Metric, "label" | "unit" | "one" | "tone" | "upIsGood">> = {
+export type MetricMeta = Pick<Metric, "label" | "unit" | "one" | "tone" | "upIsGood">;
+const META: Record<"sessions" | "deploys" | "errors", MetricMeta> = {
   sessions: { label: "Sessions", unit: "sessions", one: "session", tone: 0, upIsGood: true },
   deploys: { label: "Deploys", unit: "deploys", one: "deploy", tone: 0, upIsGood: true },
   errors: { label: "Errors", unit: "errors", one: "error", tone: 1, upIsGood: false },
 };
 
-function build(key: MetricKey): Metric {
-  const values = THIS[key], last = LAST[key];
-  const max = Math.max(...values), total = values.reduce((a, b) => a + b, 0), lastTotal = last.reduce((a, b) => a + b, 0);
-  const days = DAYS.map((_, d) => values.slice(d * COLS, d * COLS + COLS).reduce((a, b) => a + b, 0));
-  const working = values.reduce((sum, v, i) => { const { d, h } = cellOf(i); return sum + (d < 5 && h >= 9 && h < 18 ? v : 0); }, 0) / total;
-  const top = values.map((value, i) => ({ ...cellOf(i), i, value })).sort((a, b) => b.value - a.value || a.i - b.i).slice(0, 3);
-  return { key, ...META[key], values, last, norm: values.map(v => v / max), max, total, change: total / lastTotal - 1, days, busiest: days.indexOf(Math.max(...days)), working, top };
+function build(key: "sessions" | "deploys" | "errors"): Metric {
+  return buildMetric(key, META[key], THIS[key], LAST[key]);
 }
 
-export const METRICS: Record<MetricKey, Metric> = { sessions: build("sessions"), deploys: build("deploys"), errors: build("errors") };
-export const METRIC_OPTIONS = (Object.keys(METRICS) as MetricKey[]).map(value => ({ value, label: METRICS[value].label }));
+/** Arma una métrica a partir de 168 valores (7 días × 24 horas, lunes primero) y los del periodo anterior. */
+export function buildMetric(key: MetricKey, meta: MetricMeta, values: number[], last: number[]): Metric {
+  const max = Math.max(...values), total = values.reduce((a, b) => a + b, 0), lastTotal = last.reduce((a, b) => a + b, 0);
+  const days = DAYS.map((_, d) => values.slice(d * COLS, d * COLS + COLS).reduce((a, b) => a + b, 0));
+  const working = values.reduce((sum, v, i) => { const { d, h } = cellOf(i); return sum + (d < 5 && h >= 9 && h < 18 ? v : 0); }, 0) / (total || 1);
+  const top = values.map((value, i) => ({ ...cellOf(i), i, value })).sort((a, b) => b.value - a.value || a.i - b.i).slice(0, 3);
+  return { key, ...meta, values, last, norm: values.map(v => (max ? v / max : 0)), max, total, change: lastTotal ? total / lastTotal - 1 : 0, days, busiest: days.indexOf(Math.max(...days)), working: total ? working : 0, top };
+}
+
+export const METRICS: Record<string, Metric> = { sessions: build("sessions"), deploys: build("deploys"), errors: build("errors") };
+export const METRIC_OPTIONS = Object.keys(METRICS).map(value => ({ value, label: METRICS[value].label }));

@@ -318,3 +318,58 @@ export async function toggleMilestone(form: FormData) {
   const [project] = await d.select().from(schema.projects).where(eq(schema.projects.id, m.projectId)).limit(1);
   revalidatePath(`/proyectos/${project?.slug}`);
 }
+
+// ─── Asistente de proyecto nuevo ────────────────────────────────────
+
+/** Tareas iniciales según el tipo de proyecto (opcionales). */
+const STARTER_TASKS: Record<string, string[]> = {
+  web: ["Reunión de arranque y contenido", "Mapa del sitio y estructura", "Diseño de la portada", "Maquetar páginas internas", "Formulario de contacto y SEO básico", "Publicar y conectar el dominio"],
+  tienda: ["Catálogo y categorías", "Pasarela de pago", "Envíos e impuestos", "Diseño de tienda y ficha de producto", "Pruebas de compra", "Publicar y conectar el dominio"],
+  sistema: ["Requisitos y alcance", "Modelo de datos", "Autenticación y roles", "Módulos principales", "Pruebas y documentación", "Despliegue"],
+  soporte: ["Inventario de accesos", "Copias de seguridad", "Actualizaciones pendientes", "Monitoreo"],
+};
+
+const wizardInput = projectInput.extend({
+  kind: z.enum(["web", "tienda", "sistema", "soporte", "otro"]).default("otro"),
+  starterTasks: z.literal("1").optional(),
+  ftpProtocol: z.enum(["", "ftp", "ftps", "sftp"]).optional().transform((v) => v || null),
+  ftpHost: optional(255),
+  ftpPort: z.coerce.number().int().min(1).max(65535).optional().or(z.literal("").transform(() => undefined)),
+  ftpUser: optional(120),
+  ftpPassword: z.string().max(500).optional(),
+  ftpPath: optional(500),
+});
+
+/** Crea el proyecto con todo lo que se preguntó en el asistente y devuelve su slug. */
+export async function createProjectWizard(form: FormData): Promise<{ ok: true; slug: string } | { ok: false; error: string }> {
+  try {
+    const { user } = await authorize("projects.edit");
+    const raw = wizardInput.parse(Object.fromEntries(form));
+    const { kind, starterTasks, ftpProtocol, ftpHost, ftpPort, ftpUser, ftpPassword, ftpPath, ...base } = raw;
+    const input = await withClientName(base);
+    const ids = await uniqueSlugAndKey(input.name);
+    const id = newId();
+    const ftp =
+      ftpProtocol && ftpHost && ftpUser && ftpPassword
+        ? { ftpProtocol, ftpHost, ftpPort: ftpPort ?? (ftpProtocol === "sftp" ? 22 : 21), ftpUser, ftpSecret: (await import("@/lib/vault")).seal(ftpPassword), ftpPath: ftpPath ?? "/public_html" }
+        : {};
+    const d = db();
+    await d.insert(schema.projects).values({ id, ...input, ...ids, ...ftp, createdBy: user.id });
+    const tasks = starterTasks ? (STARTER_TASKS[kind] ?? []) : [];
+    if (tasks.length) {
+      let pos: number | null = null;
+      for (const [i, title] of tasks.entries()) {
+        pos = positionBetween(pos, null);
+        await d.insert(schema.tasks).values({ id: newId(), projectId: id, title, status: "todo", priority: "medium", number: i + 1, position: pos, labels: [], createdBy: user.id });
+      }
+      await d.update(schema.projects).set({ taskCounter: tasks.length }).where(eq(schema.projects.id, id));
+    }
+    await recordActivity({ actorId: user.id, verb: "project.created", entityType: "project", entityId: id, projectId: id, summary: `Creó el proyecto ${input.name}${tasks.length ? ` con ${tasks.length} tareas iniciales` : ""}` });
+    revalidatePath("/", "layout");
+    return { ok: true, slug: ids.slug };
+  } catch (err) {
+    const r = toActionError(err);
+    const field = r && "fieldErrors" in r && r.fieldErrors ? Object.values(r.fieldErrors)[0] : undefined;
+    return { ok: false, error: r?.error ?? field ?? "No se pudo crear el proyecto." };
+  }
+}

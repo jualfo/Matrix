@@ -194,7 +194,7 @@ export function InvoiceStudio({
                   <Input
                     type="number"
                     step="0.0001"
-                    value={f.exchangeRate ?? ""}
+                    value={f.exchangeRate == null ? "" : String(f.exchangeRate)}
                     onChange={(e) => setF((x) => ({ ...x, exchangeRate: Number(e.target.value), exchangeRateManual: true }))}
                   />
                   <span className="text-[11px] text-muted-foreground">

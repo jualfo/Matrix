@@ -14,6 +14,7 @@ import { createGoogleEvent, deleteGoogleEvent } from "@/lib/calendar";
 import { sendMail } from "@/lib/mail";
 import { isFree } from "@/lib/booking/slots";
 import { toActionError, type ActionState } from "./result";
+import { brandedEmail } from "@/lib/mail/branded";
 
 const hhmm = z.string().regex(/^\d{2}:\d{2}$/);
 const typeInput = z.object({
@@ -116,7 +117,18 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
     await sendMail(type.ownerId, {
       to: input.email,
       subject: `Cita confirmada: ${type.name}`,
-      text: `Hola ${input.name},\n\nTu cita «${type.name}» quedó confirmada para el ${when} (hora de Santo Domingo), ${type.durationMin} minutos.${type.location ? `\nLugar: ${type.location}` : ""}\n\nSi necesitas cancelarla: ${cancelUrl}\n\nGracias.`,
+      ...(await brandedEmail({
+        preheader: `${type.name} · ${when}`,
+        eyebrow: "Cita confirmada",
+        title: type.name,
+        blocks: [
+          { kind: "p", text: `Hola ${input.name.split(" ")[0]}, tu cita quedó confirmada. Te esperamos.` },
+          { kind: "details", rows: [["Fecha y hora", `${when} (hora de Santo Domingo)`], ["Duración", `${type.durationMin} minutos`], ...(type.location ? ([["Lugar", type.location]] as [string, string][]) : [])] },
+          { kind: "note", text: "¿No puedes asistir? Cancélala para liberar el espacio:" },
+          { kind: "button", label: "Cancelar la cita", href: cancelUrl },
+        ],
+        signoff: "Gracias por reservar.",
+      })),
     }).catch(() => null);
     await raiseAlert({ severity: "info", title: `Nueva cita: ${input.name}`, body: `${type.name} · ${when}`, href: "/reservas", event: "booking.new" });
     await recordActivity({ actorId: type.ownerId, verb: "booking.created", entityType: "booking", entityId: id, summary: `${input.name} reservó «${type.name}» para el ${when}` });
@@ -151,6 +163,18 @@ export async function cancelBookingAdmin(form: FormData) {
   if (!b || b.status === "cancelled") return;
   const type = await cancel(b, "Tú");
   if (type)
-    await sendMail(type.ownerId, { to: b.email, subject: `Cita cancelada: ${type.name}`, text: `Hola ${b.name},\n\nTu cita del ${fmt(b.startsAt)} fue cancelada. Puedes reservar otra en ${env().APP_URL}/r/${type.slug}\n\nDisculpa las molestias.` }).catch(() => null);
+    await sendMail(type.ownerId, {
+      to: b.email,
+      subject: `Cita cancelada: ${type.name}`,
+      ...(await brandedEmail({
+        preheader: `Tu cita del ${fmt(b.startsAt)} fue cancelada.`,
+        eyebrow: "Cita cancelada",
+        title: type.name,
+        blocks: [
+          { kind: "p", text: `Hola ${b.name.split(" ")[0]}, tu cita del **${fmt(b.startsAt)}** fue cancelada. Disculpa las molestias.` },
+          { kind: "button", label: "Reservar otra fecha", href: `${env().APP_URL}/r/${type.slug}` },
+        ],
+      })),
+    }).catch(() => null);
   revalidatePath("/reservas");
 }

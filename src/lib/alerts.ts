@@ -5,6 +5,7 @@ import { db, schema } from "@/db";
 import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { deliveryFor, normalizeRouting, type AlertEvent, type AlertRouting } from "@/lib/alert-routing";
+import { brandedEmail } from "@/lib/mail/branded";
 
 const ROUTING_KEY = { scope: "workspace" as const, ownerId: "workspace", key: "alerts.routing" };
 
@@ -83,7 +84,12 @@ async function notify(a: AlertInput, to: { email: boolean; webhook: boolean }) {
   await sendMail(owner.id, {
     to: e.ALERT_EMAIL ?? owner.email,
     subject: `${icon} Matrix: ${a.title}`,
-    text: `${a.title}\n\n${a.body ?? ""}\n\n${link}`,
+    ...(await brandedEmail({
+      preheader: a.body ?? a.title,
+      eyebrow: a.severity === "critical" ? "Alerta crítica" : a.severity === "warning" ? "Aviso" : "Matrix",
+      title: a.title,
+      blocks: [...(a.body ? [{ kind: "p" as const, text: a.body }] : []), { kind: "button" as const, label: "Abrir en Matrix", href: link }],
+    })),
   }).catch(() => {});
 }
 

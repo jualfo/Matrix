@@ -7,6 +7,7 @@ import { todayLocal } from "@/lib/dates";
 import { refreshEcfStatus } from "./ecf";
 import { formatMoney, round2 } from "./money";
 import { getBillingSettings } from "./settings";
+import { brandedEmail } from "@/lib/mail/branded";
 
 /**
  * Tareas de facturación del cron:
@@ -58,11 +59,18 @@ export async function dailyReminders() {
         to: client.email,
         cc: client.ccEmails ?? undefined,
         subject: `Recordatorio de pago: ${label}`,
-        text:
-          `Hola${client.contactName ? ` ${client.contactName}` : ""},\n\n` +
-          `Le recordamos que la ${label} por ${formatMoney(pending, inv.currency)} venció el ${inv.dueDate}.\n` +
-          (s.paymentInfo ? `\nDatos de pago:\n${s.paymentInfo}\n` : "") +
-          `\nSi ya realizó el pago, por favor ignore este mensaje.\n\nGracias,\n${s.nombreComercial || s.razonSocial}`,
+        ...(await brandedEmail({
+          preheader: `${label} por ${formatMoney(pending, inv.currency)} venció hace ${days} días.`,
+          eyebrow: "Recordatorio de pago",
+          title: `${label[0].toUpperCase()}${label.slice(1)} pendiente`,
+          blocks: [
+            { kind: "p", text: `Hola${client.contactName ? ` ${client.contactName}` : ""}, le recordamos que la **${label}** está pendiente de pago.` },
+            { kind: "details", rows: [["Monto pendiente", `**${formatMoney(pending, inv.currency)}**`], ["Venció el", new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${inv.dueDate}T12:00:00Z`))], ["Días de atraso", String(days)]] },
+            ...(s.paymentInfo ? [{ kind: "pre" as const, title: "Datos de pago", text: s.paymentInfo }] : []),
+            { kind: "note", text: "Si ya realizó el pago, por favor ignore este mensaje." },
+          ],
+          signoff: "Gracias,",
+        })),
       })
         .then(async () => {
           sent++;

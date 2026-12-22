@@ -14,6 +14,7 @@ import { sendMail } from "@/lib/mail";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { EVENT_TEXT, acceptanceText, eventsOf, finalPdf, logLegal } from "@/lib/legal/documents";
 import { legalNumber } from "@/lib/legal/pdf";
+import { brandedEmail } from "@/lib/mail/branded";
 
 /**
  * Acciones públicas de la página /f/[token] (sin sesión de Matrix): el cliente pide un código a su correo,
@@ -60,11 +61,17 @@ export async function requestAcceptCode(token: string): Promise<AcceptState> {
   const s = await getBillingSettings();
   const who = s.nombreComercial || s.razonSocial || "Matrix";
   try {
-    await sendMail(doc.createdBy, {
-      to: sig.email,
-      subject: `Tu código para aceptar el contrato: ${code}`,
-      text: `Tu código para aceptar «${doc.title}» (${legalNumber(doc.number)}) es:\n\n${code}\n\nVence en ${OTP_MINUTES} minutos. Si no lo pediste, ignora este correo.\n\n${who}`,
+    const mail = await brandedEmail({
+      preheader: `Tu código es ${code}. Vence en ${OTP_MINUTES} minutos.`,
+      eyebrow: "Código de verificación",
+      title: "Confirma que eres tú",
+      blocks: [
+        { kind: "p", text: `Usa este código para aceptar el contrato **${doc.title}** (${legalNumber(doc.number)}):` },
+        { kind: "code", code, caption: `Vence en ${OTP_MINUTES} minutos · solo sirve una vez` },
+        { kind: "note", text: `Si no pediste este código, ignora este correo: nadie puede aceptar el contrato sin él. ${who} nunca te pedirá este código por teléfono.` },
+      ],
     });
+    await sendMail(doc.createdBy, { to: sig.email, subject: `${code} es tu código para aceptar el contrato`, ...mail });
   } catch {
     return { error: "No se pudo enviar el código. Inténtalo en un momento." };
   }
@@ -130,14 +137,31 @@ export async function acceptContract(payload: z.input<typeof acceptInput>): Prom
 
   // Copias a ambas partes.
   const s = await getBillingSettings();
-  const who = s.nombreComercial || s.razonSocial || "Matrix";
   const attachment = { filename: `${legalNumber(doc.number)} ${doc.title}.pdf`.replace(/[\\/:*?"<>|]/g, "-"), content: pdf, contentType: "application/pdf" };
   try {
     await sendMail(doc.createdBy, {
       to: sig.email,
       cc: s.correo || undefined,
       subject: `Contrato aceptado: ${doc.title} (${legalNumber(doc.number)})`,
-      text: `Hola ${input.name.split(" ")[0]},\n\nGracias. Adjuntamos tu copia del contrato «${doc.title}» aceptado el ${new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santo_Domingo" }).format(now)}, con la constancia de aceptación al final.\n\nHuella SHA-256 del contrato aceptado: ${doc.pdfHash}\nHuella SHA-256 de esta copia final: ${hash}\n\n${who}`,
+      ...(await brandedEmail({
+        preheader: `Tu copia de «${doc.title}» con la constancia de aceptación.`,
+        eyebrow: "Contrato aceptado",
+        title: "¡Gracias! El contrato quedó aceptado",
+        blocks: [
+          { kind: "p", text: `Hola ${input.name.split(" ")[0]}, adjuntamos tu copia de **${doc.title}** con la constancia de aceptación al final. Guárdala para tus registros.` },
+          {
+            kind: "details",
+            rows: [
+              ["Documento", legalNumber(doc.number)],
+              ["Aceptado por", input.name],
+              ["Fecha", new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santo_Domingo" }).format(now)],
+              ["Firma del proveedor", sealed ? "Firma digital con certificado" : "Sin firma digital"],
+            ],
+          },
+          { kind: "note", text: `Huella SHA-256 del contrato aceptado: ${doc.pdfHash}\nHuella SHA-256 de esta copia: ${hash}` },
+        ],
+        signoff: "Es un gusto trabajar contigo.",
+      })),
       attachments: [attachment],
     });
     await logLegal(doc.id, "copies_sent", `${sig.email}${s.correo ? ` y ${s.correo}` : ""}`);

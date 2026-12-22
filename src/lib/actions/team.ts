@@ -10,6 +10,7 @@ import { env } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { ROLES, type Role } from "@/db/schema";
 import { toActionError, type ActionState } from "./result";
+import { brandedEmail } from "@/lib/mail/branded";
 
 const assignable = z.enum(ROLES).refine((r) => r !== "owner", "Solo puede haber un Owner");
 
@@ -25,11 +26,7 @@ export async function inviteMember(_prev: ActionState, form: FormData): Promise<
       .values({ id: newId(), email: input.email, role: input.role, invitedBy: user.id })
       .onDuplicateKeyUpdate({ set: { role: input.role, acceptedAt: null } });
     if (input.notify === "on") {
-      await sendMail(user.id, {
-        to: input.email,
-        subject: `${user.name} te invitó a Matrix`,
-        text: `Hola,\n\n${user.name} te dio acceso a Matrix.\nEntra con tu cuenta de Google o GitHub de este correo (${input.email}):\n${env().APP_URL}/login\n\nLa primera vez tendrás que activar la verificación en dos pasos.`,
-      }).catch(() => {});
+      await sendMail(user.id, { to: input.email, subject: `${user.name} te invitó a Matrix`, ...(await inviteMail(user.name, input.email)) });
     }
     await recordActivity({ actorId: user.id, verb: "team.invited", entityType: "security", summary: `Invitó a ${input.email} como ${input.role}` });
     revalidatePath("/equipo", "layout");
@@ -43,8 +40,17 @@ export async function inviteMember(_prev: ActionState, form: FormData): Promise<
 type TeamResult = { error?: string };
 const fail = (err: unknown): TeamResult => ({ error: toActionError(err)?.error ?? "No se pudo completar" });
 
-function inviteText(inviter: string, email: string) {
-  return `Hola,\n\n${inviter} te dio acceso a Matrix.\nEntra con tu cuenta de Google o GitHub de este correo (${email}):\n${env().APP_URL}/login\n\nLa primera vez tendrás que activar la verificación en dos pasos.`;
+function inviteMail(inviter: string, email: string) {
+  return brandedEmail({
+    preheader: `${inviter} te dio acceso a Matrix.`,
+    eyebrow: "Invitación",
+    title: `${inviter} te invitó a Matrix`,
+    blocks: [
+      { kind: "p", text: `Hola, **${inviter}** te dio acceso a Matrix. Entra con la cuenta de Google o GitHub de este correo (**${email}**).` },
+      { kind: "button", label: "Entrar a Matrix", href: `${env().APP_URL}/login` },
+      { kind: "note", text: "La primera vez tendrás que activar la verificación en dos pasos." },
+    ],
+  });
 }
 
 /** Invita a varios correos a la vez y les envía el enlace. Devuelve las invitaciones tal como las pinta el bloque. */
@@ -60,7 +66,7 @@ export async function inviteMembers(emails: string[], role: string): Promise<Tea
       const [prev] = await d.select({ id: schema.invitations.id }).from(schema.invitations).where(eq(schema.invitations.email, email)).limit(1);
       const id = prev?.id ?? newId();
       await d.insert(schema.invitations).values({ id, email, role: input.role, invitedBy: user.id }).onDuplicateKeyUpdate({ set: { role: input.role, acceptedAt: null } });
-      await sendMail(user.id, { to: email, subject: `${user.name} te invitó a Matrix`, text: inviteText(user.name, email) }).catch(() => {});
+      await sendMail(user.id, { to: email, subject: `${user.name} te invitó a Matrix`, ...(await inviteMail(user.name, email)) }).catch(() => {});
       out.push({ id, email, role: input.role, sent: "Invitada ahora" });
     }
     await recordActivity({ actorId: user.id, verb: "team.invited", entityType: "security", summary: `Invitó a ${input.emails.join(", ")} como ${input.role}` });
@@ -76,7 +82,7 @@ export async function resendInvitation(id: string): Promise<TeamResult> {
     const { user } = await authorize("users.manage");
     const [inv] = await db().select().from(schema.invitations).where(and(eq(schema.invitations.id, z.string().parse(id)), isNull(schema.invitations.acceptedAt))).limit(1);
     if (!inv) return { error: "Esa invitación ya no está pendiente" };
-    await sendMail(user.id, { to: inv.email, subject: `${user.name} te invitó a Matrix`, text: inviteText(user.name, inv.email) });
+    await sendMail(user.id, { to: inv.email, subject: `${user.name} te invitó a Matrix`, ...(await inviteMail(user.name, inv.email)) });
     await recordActivity({ actorId: user.id, verb: "team.invite_resent", entityType: "security", summary: `Reenvió la invitación a ${inv.email}` });
     return {};
   } catch (err) {

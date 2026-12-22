@@ -18,6 +18,7 @@ import { ECF_TYPES } from "@/db/schema";
 import { todayLocal, addDays } from "@/lib/dates";
 import { toActionError, type ActionState } from "./result";
 import { invoiceRate } from "@/lib/billing/fx";
+import { brandedEmail } from "@/lib/mail/branded";
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 
@@ -389,7 +390,29 @@ export async function emailInvoice(_prev: ActionState, form: FormData): Promise<
     const name = data.inv.encf ?? `${data.inv.kind === "quote" ? "Cotizacion" : "Factura"}-${data.inv.number}`;
     const attachments = [{ filename: `${name}.pdf`, content: pdf, contentType: "application/pdf" }];
     if (data.inv.signedXml) attachments.push({ filename: `${s.rnc}${data.inv.encf}.xml`, content: Buffer.from(data.inv.signedXml), contentType: "application/xml" });
-    await sendMail(user.id, { to: input.to, cc: input.cc || undefined, subject: input.subject, text: input.body, attachments }, input.accountId || undefined);
+    const inv = data.inv;
+    const isQuote = inv.kind === "quote";
+    const pending = round2(inv.total - inv.itbisWithheld - inv.isrWithheld - inv.amountPaid);
+    const day = (d: string | null) => (d ? new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)) : "");
+    const rows: [string, string][] = [
+      [isQuote ? "Cotización" : "Factura", inv.encf ?? `#${inv.number}`],
+      ["Fecha", day(inv.issueDate)],
+      ...(inv.dueDate && !isQuote ? ([["Vence", day(inv.dueDate)]] as [string, string][]) : []),
+      ["Total", `**${formatMoney(inv.total, inv.currency)}**`],
+      ...(!isQuote && inv.amountPaid > 0 ? ([["Pendiente", formatMoney(pending, inv.currency)]] as [string, string][]) : []),
+    ];
+    const mail = await brandedEmail({
+      preheader: `${isQuote ? "Cotización" : "Factura"} ${inv.encf ?? `#${inv.number}`} por ${formatMoney(inv.total, inv.currency)}`,
+      eyebrow: isQuote ? "Cotización" : "Factura",
+      title: `${isQuote ? "Cotización" : "Factura"} para ${data.client.name}`,
+      blocks: [
+        { kind: "p", text: input.body.trim() },
+        { kind: "details", rows },
+        ...(s.paymentInfo && !isQuote ? [{ kind: "pre" as const, title: "Datos de pago", text: s.paymentInfo }] : []),
+        { kind: "note", text: `Adjuntamos el PDF${inv.signedXml ? " y el XML del comprobante electrónico" : ""}.` },
+      ],
+    });
+    await sendMail(user.id, { to: input.to, cc: input.cc || undefined, subject: input.subject, ...mail, attachments }, input.accountId || undefined);
     await db().update(schema.invoices).set({ sentAt: new Date() }).where(eq(schema.invoices.id, input.id));
     await recordActivity({ actorId: user.id, verb: "invoice.sent", entityType: "project", entityId: input.id, projectId: data.inv.projectId, summary: `Envió ${name} a ${input.to}` });
     revalidatePath(`/facturacion/${input.id}`);

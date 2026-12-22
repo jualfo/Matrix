@@ -15,6 +15,7 @@ import { sendMail } from "@/lib/mail";
 import { loadContext, logLegal, nextLegalNumber, renderBody } from "@/lib/legal/documents";
 import { contractPdf, legalNumber } from "@/lib/legal/pdf";
 import { missingFields, placeholders } from "@/lib/legal/template";
+import { brandedEmail } from "@/lib/mail/branded";
 
 export type LegalState = { error?: string; ok?: boolean; id?: string; link?: string } | undefined;
 
@@ -109,23 +110,21 @@ export async function sendLegalDocument(payload: z.input<typeof sendInput>): Pro
   if (input.sendEmail) {
     const who = s.nombreComercial || s.razonSocial || "Matrix";
     try {
-      await sendMail(user.id, {
-        to: input.signerEmail,
-        subject: `${who}: contrato para aceptar · ${doc.title}`,
-        text: [
-          `Hola ${input.signerName.split(" ")[0]},`,
-          "",
-          `Te enviamos el contrato «${doc.title}» (${legalNumber(doc.number)}) para que lo revises y lo aceptes.`,
-          "",
-          `Ábrelo aquí: ${link}`,
-          "",
-          `Al aceptarlo te pediremos un código que llegará a este mismo correo. El enlace vence el ${new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeZone: "America/Santo_Domingo" }).format(expiresAt)}.`,
-          "",
-          `Huella SHA-256 del documento: ${pdfHash}`,
-          "",
-          who,
-        ].join("\n"),
+      const until = new Intl.DateTimeFormat("es-DO", { dateStyle: "long", timeZone: "America/Santo_Domingo" }).format(expiresAt);
+      const mail = await brandedEmail({
+        preheader: `${who} te envió «${doc.title}» para revisarlo y aceptarlo.`,
+        eyebrow: "Contrato para aceptar",
+        title: doc.title,
+        blocks: [
+          { kind: "p", text: `Hola ${input.signerName.split(" ")[0]},` },
+          { kind: "p", text: `Te enviamos el contrato **${doc.title}** para que lo revises y, si estás de acuerdo, lo aceptes en línea. No necesitas imprimir ni firmar a mano.` },
+          { kind: "button", label: "Revisar y aceptar el contrato", href: link },
+          { kind: "details", rows: [["Documento", legalNumber(doc.number)], ["Enviado a", input.signerEmail], ["Disponible hasta", until]] },
+          { kind: "note", text: `Al aceptar te pediremos un código de 6 dígitos que llegará a este mismo correo. Huella SHA-256 del documento: ${pdfHash}` },
+        ],
+        signoff: "Quedamos atentos a cualquier pregunta.",
       });
+      await sendMail(user.id, { to: input.signerEmail, subject: `Contrato para aceptar: ${doc.title}`, ...mail });
       await logLegal(doc.id, "sent", `Correo a ${input.signerEmail}`);
     } catch (e) {
       return { ok: true, id: doc.id, link, error: `Enlace creado, pero el correo no salió: ${e instanceof Error ? e.message : "error"}. Compártelo tú.` };

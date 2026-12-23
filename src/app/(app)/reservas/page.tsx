@@ -57,6 +57,11 @@ export default async function BookingsPage() {
                         {b.phone && ` · ${b.phone}`}
                       </p>
                       {b.notes && <p className="mt-0.5 text-xs text-muted-foreground">{b.notes}</p>}
+                      {b.meetUrl && b.status !== "cancelled" && (
+                        <a href={b.meetUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-block text-xs text-primary underline">
+                          Google Meet
+                        </a>
+                      )}
                     </div>
                     {b.status === "cancelled" ? (
                       <Badge tone="danger">Cancelada</Badge>

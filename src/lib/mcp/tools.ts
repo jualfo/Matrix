@@ -478,7 +478,7 @@ export const TOOLS = [
       const mails = await demoEmails(a.to);
       const sent: string[] = [];
       for (const m of mails) {
-        await sendMail(ctx.userId, { to: a.to, subject: m.subject, text: m.text, html: m.html });
+        await sendMail(ctx.userId, { to: a.to, subject: m.subject, text: m.text, html: m.html, attachments: m.attachments });
         sent.push(m.subject);
       }
       await recordActivity({ actorId: ctx.userId, verb: "mail.sent", entityType: "mail", summary: `Envió ${sent.length} correos de muestra a ${a.to} (vía Claude)` });

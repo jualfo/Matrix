@@ -10,9 +10,10 @@ import { raiseAlert } from "@/lib/alerts";
 import { newId } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { slugify } from "@/lib/utils";
-import { createGoogleEvent, deleteGoogleEvent } from "@/lib/calendar";
+import { createGoogleEventDetailed, deleteGoogleEvent } from "@/lib/calendar";
 import { sendMail } from "@/lib/mail";
 import { isFree } from "@/lib/booking/slots";
+import { bookingConfirmationMail } from "@/lib/booking/mail";
 import { toActionError, type ActionState } from "./result";
 import { brandedEmail } from "@/lib/mail/branded";
 
@@ -28,6 +29,7 @@ const typeInput = z.object({
   location: z.string().trim().max(255).optional().transform((v) => v || null),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).default("#22c55e"),
   integrationId: z.string().max(26).optional().transform((v) => v || null),
+  meet: z.string().optional().transform((v) => v === "on" || v === "true"),
   availability: z
     .string()
     .transform((v) => JSON.parse(v) as unknown)
@@ -98,40 +100,47 @@ export async function bookSlot(_prev: BookState, form: FormData): Promise<BookSt
     const cancelToken = randomBytes(18).toString("base64url");
     const cancelUrl = `${env().APP_URL}/r/cancelar/${cancelToken}`;
     let googleEventId: string | null = null;
+    let meetUrl: string | null = null;
+    let googleError: string | null = null;
+    const wantsMeet = type.meet && !!type.integrationId;
     if (type.integrationId) {
-      googleEventId = await createGoogleEvent(type.integrationId, {
-        title: `${type.name} · ${input.name}`,
-        start: start.toISOString(),
-        end: end.toISOString(),
-        allDay: false,
-        location: type.location ?? undefined,
-        description: [`Reservado desde Matrix por ${input.name} <${input.email}>`, input.phone && `Tel: ${input.phone}`, input.notes && `\n${input.notes}`, `\nCancelar: ${cancelUrl}`].filter(Boolean).join("\n"),
-        attendees: [input.email],
-      }).catch(() => null);
+      // Se guarda en tu Google Calendar (con Meet si el tipo lo pide). Google no manda su invitación en inglés:
+      // el cliente recibe nuestro correo con todo y el archivo de calendario.
+      try {
+        const ev = await createGoogleEventDetailed(type.integrationId, {
+          title: `${type.name} · ${input.name}`,
+          start: start.toISOString(),
+          end: end.toISOString(),
+          allDay: false,
+          location: type.location ?? undefined,
+          description: [`Reservado desde Matrix por ${input.name} <${input.email}>`, input.phone && `Tel: ${input.phone}`, input.notes && `\n${input.notes}`, `\nCancelar: ${cancelUrl}`].filter(Boolean).join("\n"),
+          attendees: [input.email],
+          meet: type.meet,
+          notify: false,
+        });
+        googleEventId = ev.id;
+        meetUrl = ev.meetUrl;
+      } catch (e) {
+        googleError = e instanceof Error ? e.message : "error";
+        console.error("[reservas] Google Calendar", e);
+      }
     }
     if (!googleEventId) {
+      // Sin Google (o si falló): queda en el calendario de Matrix.
       await d.insert(schema.events).values({ id: newId(), ownerId: type.ownerId, title: `${type.name} · ${input.name}`, startsAt: start, endsAt: end, location: type.location, notes: `${input.email}${input.phone ? ` · ${input.phone}` : ""}\n${input.notes ?? ""}` });
     }
-    await d.insert(schema.bookings).values({ id, typeId: type.id, name: input.name, email: input.email, phone: input.phone, notes: input.notes, startsAt: start, endsAt: end, cancelToken, googleEventId });
+    await d.insert(schema.bookings).values({ id, typeId: type.id, name: input.name, email: input.email, phone: input.phone, notes: input.notes, startsAt: start, endsAt: end, cancelToken, googleEventId, meetUrl });
     const when = fmt(start);
-    await sendMail(type.ownerId, {
-      to: input.email,
-      subject: `Cita confirmada: ${type.name}`,
-      ...(await brandedEmail({
-        preheader: `${type.name} · ${when}`,
-        eyebrow: "Cita confirmada",
-        illustration: "cita",
-        meta: ["Duración", `${type.durationMin} min`],
-        title: type.name,
-        blocks: [
-          { kind: "p", text: `Hola ${input.name.split(" ")[0]}, tu cita quedó confirmada. Te esperamos.` },
-          { kind: "details", rows: [["Fecha y hora", `${when} (hora de Santo Domingo)`], ["Duración", `${type.durationMin} minutos`], ...(type.location ? ([["Lugar", type.location]] as [string, string][]) : [])] },
-          { kind: "note", text: "¿No puedes asistir? Cancélala para liberar el espacio:" },
-          { kind: "button", label: "Cancelar la cita", href: cancelUrl },
-        ],
-        signoff: "Gracias por reservar.",
-      })),
-    }).catch(() => null);
+    const mail = await bookingConfirmationMail({ id, typeName: type.name, start, end, durationMin: type.durationMin, location: type.location, meetUrl, meetPending: wantsMeet && !meetUrl, name: input.name, email: input.email, phone: input.phone, notes: input.notes, cancelUrl });
+    const mailed = await sendMail(type.ownerId, { to: input.email, subject: `Cita confirmada: ${type.name} · ${when}`, ...mail })
+      .then(() => true)
+      .catch((e) => {
+        console.error("[reservas] correo", e);
+        return false;
+      });
+    if (wantsMeet && !meetUrl)
+      await raiseAlert({ severity: "warning", title: `Cita sin Google Meet: ${input.name}`, body: `${type.name} · ${when}. ${googleError ? "No se pudo guardar en Google Calendar" : "Google no devolvió el enlace de Meet"}: créalo y envíaselo a ${input.email}.`, href: "/reservas", event: "booking.new" });
+    if (!mailed) await raiseAlert({ severity: "warning", title: `No salió el correo de la cita de ${input.name}`, body: `${type.name} · ${when}. Escríbele a ${input.email}${meetUrl ? ` con el enlace ${meetUrl}` : ""}.`, href: "/reservas", event: "booking.new" });
     await raiseAlert({ severity: "info", title: `Nueva cita: ${input.name}`, body: `${type.name} · ${when}`, href: "/reservas", event: "booking.new" });
     await recordActivity({ actorId: type.ownerId, verb: "booking.created", entityType: "booking", entityId: id, summary: `${input.name} reservó «${type.name}» para el ${when}` });
     revalidatePath("/reservas");

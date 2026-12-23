@@ -31,7 +31,7 @@ export default async function PublicBooking({ params }: { params: Promise<{ slug
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="w-full max-w-4xl rounded-2xl border border-border bg-card p-6 shadow-xl">
-        {error ? <p className="text-sm text-destructive">{error}</p> : <BookingPicker slug={type.slug} name={type.name} description={type.description} duration={type.durationMin} location={type.location} color={type.color} slots={slots} today={todayLocal()} />}
+        {error ? <p className="text-sm text-destructive">{error}</p> : <BookingPicker slug={type.slug} name={type.name} description={type.description} duration={type.durationMin} location={type.location} meet={type.meet && !!type.integrationId} color={type.color} slots={slots} today={todayLocal()} />}
       </div>
     </main>
   );

@@ -2,7 +2,7 @@
 import { FormError } from "@/components/ui/form-error";
 import { PhoneInput } from "@/components/arc/phone-input/phone-input";
 import { useActionState, useMemo, useState } from "react";
-import { CalendarCheck, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
+import { CalendarCheck, ChevronLeft, ChevronRight, Clock, MapPin, Video } from "lucide-react";
 import { bookSlot, type BookState } from "@/lib/actions/booking";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { SubmitButton } from "@/components/ui/submit";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 const TZ = "America/Santo_Domingo";
 const DOW = ["L", "M", "X", "J", "V", "S", "D"];
 
-export function BookingPicker({ slug, name, description, duration, location, color, slots, today }: { slug: string; name: string; description: string | null; duration: number; location: string | null; color: string; slots: Record<string, string[]>; today: string }) {
+export function BookingPicker({ slug, name, description, duration, location, meet = false, color, slots, today }: { slug: string; name: string; description: string | null; duration: number; location: string | null; meet?: boolean; color: string; slots: Record<string, string[]>; today: string }) {
   const days = Object.keys(slots).sort();
   const [month, setMonth] = useState((days[0] ?? today).slice(0, 7));
   const [day, setDay] = useState<string | null>(days[0] ?? null);
@@ -52,6 +52,11 @@ export function BookingPicker({ slug, name, description, duration, location, col
         {location && (
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MapPin className="size-4" /> {location}
+          </p>
+        )}
+        {meet && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Video className="size-4" /> Google Meet (el enlace llega por correo)
           </p>
         )}
         {description && <p className="whitespace-pre-line text-sm text-muted-foreground">{description}</p>}

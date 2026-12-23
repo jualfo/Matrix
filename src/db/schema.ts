@@ -905,6 +905,8 @@ export const bookingTypes = mysqlTable(
     color: varchar("color", { length: 16 }).notNull().default("#22c55e"),
     /** Calendario de Google donde se crea la cita y del que se leen los huecos ocupados. */
     integrationId: varchar("integration_id", { length: 26 }),
+    /** Crear una videollamada de Google Meet para cada cita (necesita un calendario de Google). */
+    meet: boolean("meet").notNull().default(true),
     ownerId: id("owner_id").notNull(),
     active: boolean("active").notNull().default(true),
     createdAt: createdAt(),
@@ -927,6 +929,8 @@ export const bookings = mysqlTable(
     /** Token para que el invitado cancele desde su correo. */
     cancelToken: varchar("cancel_token", { length: 40 }).notNull(),
     googleEventId: varchar("google_event_id", { length: 200 }),
+    /** Enlace de Google Meet de la cita (si se creó). */
+    meetUrl: varchar("meet_url", { length: 300 }),
     createdAt: createdAt(),
   },
   (t) => [index("bookings_time_idx").on(t.startsAt), uniqueIndex("bookings_cancel_uq").on(t.cancelToken)],

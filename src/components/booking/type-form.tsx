@@ -1,4 +1,5 @@
 "use client";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FormError } from "@/components/ui/form-error";
 import { ColorField } from "@/components/ui/color";
 import { useActionState, useState } from "react";
@@ -11,7 +12,7 @@ import { Button } from "@/components/ui/button";
 
 const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
 type Win = { day: number; start: string; end: string };
-type T = { id: string; name: string; slug: string; description: string | null; durationMin: number; bufferMin: number; minNoticeHours: number; maxDaysAhead: number; location: string | null; color: string; integrationId: string | null; availability: Win[] };
+type T = { id: string; name: string; slug: string; description: string | null; durationMin: number; bufferMin: number; minNoticeHours: number; maxDaysAhead: number; location: string | null; color: string; integrationId: string | null; meet: boolean; availability: Win[] };
 
 const DEFAULT: Win[] = [0, 1, 2, 3, 4].map((day) => ({ day, start: "09:00", end: "17:00" }));
 
@@ -52,7 +53,7 @@ export function BookingTypeForm({ type, calendars, onDone }: { type?: T; calenda
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Lugar o enlace">
-          <Input name="location" defaultValue={type?.location ?? ""} placeholder="Google Meet / Zoom / dirección" />
+          <Input name="location" defaultValue={type?.location ?? ""} placeholder="Dirección u otro enlace (opcional si usas Meet)" />
         </Field>
         <Field label="Calendario de Google" hint="Lee tus huecos ocupados y crea la cita con invitación">
           <Select name="integrationId" defaultValue={type?.integrationId ?? calendars[0]?.id ?? ""}>
@@ -65,6 +66,9 @@ export function BookingTypeForm({ type, calendars, onDone }: { type?: T; calenda
           </Select>
         </Field>
       </div>
+      <Checkbox name="meet" defaultChecked={type?.meet ?? true}>
+        Crear un enlace de Google Meet para cada cita (se envía al cliente y queda en tu Google Calendar)
+      </Checkbox>
       <Field label="Descripción">
         <Textarea name="description" defaultValue={type?.description ?? ""} rows={2} />
       </Field>

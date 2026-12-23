@@ -3,6 +3,7 @@ import { env } from "@/lib/env";
 import { getBillingSettings } from "@/lib/billing/settings";
 import { formatMoney } from "@/lib/billing/money";
 import { brandedEmail } from "./branded";
+import { bookingConfirmationMail } from "@/lib/booking/mail";
 
 /**
  * Un ejemplo de cada correo automático de Matrix, con datos ficticios, para revisar el diseño.
@@ -19,7 +20,7 @@ export async function demoEmails(to: string) {
   const hash = "3f1c9a0d2b7e4c58a6f90e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d5e4f3";
   const pay = s.paymentInfo ? [{ kind: "pre" as const, title: "Datos de pago", text: s.paymentInfo }] : [];
 
-  const list: { subject: string; mail: Promise<{ html: string; text: string }> }[] = [
+  const list: { subject: string; mail: Promise<{ html: string; text: string; attachments?: { filename: string; content: Buffer; contentType?: string }[] }> }[] = [
     {
       subject: `Contrato para revisar y aceptar: ${doc.title} (${doc.number})`,
       mail: brandedEmail({
@@ -120,21 +121,8 @@ export async function demoEmails(to: string) {
       }),
     },
     {
-      subject: "Cita confirmada: Reunión de proyecto",
-      mail: brandedEmail({
-        preheader: `Reunión de proyecto · ${long(inDays(2), true)}`,
-        eyebrow: "Cita confirmada",
-        illustration: "cita",
-        meta: ["Duración", "30 min"],
-        title: "Reunión de proyecto",
-        blocks: [
-          { kind: "p", text: "Hola Cliente, tu cita quedó confirmada. Te esperamos." },
-          { kind: "details", rows: [["Fecha y hora", `${long(inDays(2), true)} (hora de Santo Domingo)`], ["Duración", "30 minutos"], ["Lugar", "Google Meet"]] },
-          { kind: "note", text: "¿No puedes asistir? Cancélala para liberar el espacio:" },
-          { kind: "button", label: "Cancelar la cita", href: app },
-        ],
-        signoff: "Gracias por reservar.",
-      }),
+      subject: `Cita confirmada: Reunión de proyecto · ${long(inDays(2), true)}`,
+      mail: bookingConfirmationMail({ id: "demo", typeName: "Reunión de proyecto", start: inDays(2), end: new Date(inDays(2).getTime() + 30 * 60000), durationMin: 30, location: null, meetUrl: "https://meet.google.com/abc-defg-hij", meetPending: false, name: "Cliente Demo", email: to, phone: "809-555-0100", notes: "Quiero hablar de la nueva web.", cancelUrl: app }),
     },
     {
       subject: "Cita cancelada: Reunión de proyecto",

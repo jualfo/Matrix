@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { and, eq, gte, isNotNull, lt, lte, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { googleAccessToken, listIntegrations } from "@/lib/integrations";
@@ -165,14 +166,23 @@ async function googleItems(userId: string, from: Date, to: Date, errors: string[
   return out.flat();
 }
 
-export async function createGoogleEvent(
+export type GoogleEventCreate = { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; attendees?: string[] };
+
+/**
+ * Crea un evento en el calendario principal. Con `meet` le añade una videollamada de Google Meet y devuelve su enlace.
+ * `notify` decide si Google envía su propia invitación a los asistentes (por defecto, sí cuando hay asistentes).
+ */
+export async function createGoogleEventDetailed(
   integrationId: string,
-  ev: { title: string; start: string; end: string; allDay: boolean; location?: string; description?: string; attendees?: string[] },
-): Promise<string> {
+  ev: GoogleEventCreate & { meet?: boolean; notify?: boolean },
+): Promise<{ id: string; meetUrl: string | null; htmlLink: string | null }> {
   const token = await googleAccessToken(integrationId);
   const when = (v: string) => (ev.allDay ? { date: v.slice(0, 10) } : { dateTime: v, timeZone: TZ });
-  const q = ev.attendees?.length ? "?sendUpdates=all" : "";
-  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events${q}`, {
+  const q = new URLSearchParams();
+  if (ev.notify ?? !!ev.attendees?.length) q.set("sendUpdates", "all");
+  else q.set("sendUpdates", "none");
+  if (ev.meet) q.set("conferenceDataVersion", "1");
+  const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${q}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -182,10 +192,24 @@ export async function createGoogleEvent(
       start: when(ev.start),
       end: when(ev.end),
       attendees: ev.attendees?.map((email) => ({ email })),
+      ...(ev.meet ? { conferenceData: { createRequest: { requestId: randomUUID(), conferenceSolutionKey: { type: "hangoutsMeet" } } } } : {}),
     }),
   });
   if (!res.ok) throw new Error(`Google Calendar ${res.status}: ${(await res.text()).slice(0, 160)}`);
-  return ((await res.json()) as { id: string }).id;
+  type Ev = { id: string; htmlLink?: string; hangoutLink?: string; conferenceData?: { createRequest?: { status?: { statusCode?: string } }; entryPoints?: { entryPointType: string; uri: string }[] } };
+  let data = (await res.json()) as Ev;
+  const link = (e: Ev) => e.hangoutLink ?? e.conferenceData?.entryPoints?.find((p) => p.entryPointType === "video")?.uri ?? null;
+  // A veces Google crea la videollamada un instante después: se pregunta de nuevo un par de veces.
+  for (let i = 0; ev.meet && !link(data) && i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 1200));
+    const again = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(data.id)}?conferenceDataVersion=1`, { headers: { Authorization: `Bearer ${token}` } });
+    if (again.ok) data = (await again.json()) as Ev;
+  }
+  return { id: data.id, meetUrl: link(data), htmlLink: data.htmlLink ?? null };
+}
+
+export async function createGoogleEvent(integrationId: string, ev: GoogleEventCreate): Promise<string> {
+  return (await createGoogleEventDetailed(integrationId, ev)).id;
 }
 
 /** Huecos ocupados del calendario principal (freeBusy). */

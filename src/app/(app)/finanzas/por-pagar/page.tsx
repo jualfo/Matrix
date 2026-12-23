@@ -10,6 +10,7 @@ import { todayLocal } from "@/lib/dates";
 import { formatMoney } from "@/lib/billing/money";
 import { entryFormOptions } from "@/lib/finance/data";
 import { payablesView } from "@/lib/finance/payables";
+import { bcrdRate } from "@/lib/billing/fx";
 import { daysUntil, dueLabel, FREQUENCY_LABEL, type Frequency } from "@/lib/finance/recurring";
 import { PayableDialog, PendingActions, RecurringActions, RecurringDialog, SourceBadge, UndoPaid, type PayableRow, type PayOpts, type RecurringRow } from "@/components/finance/payables";
 
@@ -21,8 +22,8 @@ const both = (t: { DOP: number; USD: number }) => [t.DOP || !t.USD ? formatMoney
 export default async function PayablesPage() {
   if (!(await requirePermission("billing.view"))) return <Forbidden what="Finanzas" />;
   const today = todayLocal();
-  const [opts, v] = await Promise.all([entryFormOptions(), payablesView(today)]);
-  const o: PayOpts = { expenseCats: opts.expenseCats, homeExpenseCats: opts.homeExpenseCats, types: opts.types, methods: opts.methods, projects: opts.projects, accounts: opts.accounts, today };
+  const [opts, v, fx] = await Promise.all([entryFormOptions(), payablesView(today), bcrdRate(today)]);
+  const o: PayOpts = { expenseCats: opts.expenseCats, homeExpenseCats: opts.homeExpenseCats, types: opts.types, methods: opts.methods, projects: opts.projects, accounts: opts.accounts, today, usdRate: fx?.sell ?? null };
   const row = (p: (typeof v.pending)[number]): PayableRow => {
     const n = daysUntil(p.dueDate, today);
     return {

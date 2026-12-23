@@ -14,7 +14,7 @@ import type { ActionState } from "@/lib/actions/result";
 import { deletePayable, deleteRecurring, markPayablePaid, markPayableUnpaid, savePayable, saveRecurring, setRecurringActive, skipPayable } from "@/lib/actions/payables";
 import type { AccountOpt } from "./forms";
 
-export type PayOpts = { expenseCats: string[]; homeExpenseCats: string[]; types: Record<string, string>; methods: Record<string, string>; projects: { id: string; name: string }[]; accounts: AccountOpt[]; today: string };
+export type PayOpts = { expenseCats: string[]; homeExpenseCats: string[]; types: Record<string, string>; methods: Record<string, string>; projects: { id: string; name: string }[]; accounts: AccountOpt[]; today: string; usdRate: number | null };
 
 export type PayableRow = {
   id: string;
@@ -344,8 +344,8 @@ export function PayDialog({ o, row }: { o: PayOpts; row: PayableRow }) {
               </Select>
             </Field>
             {row.currency === "USD" && (
-              <Field label="Tasa (RD$ por US$)">
-                <Input name="exchangeRate" type="number" step="0.0001" min="0" defaultValue="60" />
+              <Field label="Tasa (RD$ por US$)" hint={o.usdRate ? "Venta del Banco Central de hoy" : undefined}>
+                <Input name="exchangeRate" type="number" step="0.0001" min="0" defaultValue={o.usdRate ?? 60} />
               </Field>
             )}
             {row.scope === "business" && !row.ncf && (

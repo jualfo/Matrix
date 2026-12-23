@@ -255,6 +255,7 @@ export const MODULES: MatrixModule[] = [
     sections: [
       { label: "Resumen", href: "/finanzas" },
       { label: "Ingresos y gastos", href: "/finanzas/movimientos" },
+      { label: "Por pagar", href: "/finanzas/por-pagar" },
       { label: "Escanear factura o recibo", href: "/finanzas/escanear" },
       { label: "Cuentas y tarjetas", href: "/finanzas/cuentas" },
       { label: "Reporte", href: "/finanzas/reporte" },

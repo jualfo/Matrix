@@ -7,6 +7,7 @@ import { DocumentExtract } from "@/components/arc/blocks/document-extract/docume
 import type { ExtractEvent, ExtractSchema, SourceDocument } from "@/components/arc/blocks/document-extract/document-extract-data";
 import { scanReceipt, type ScanResult } from "@/lib/actions/receipts";
 import { saveEntry } from "@/lib/actions/finance";
+import { savePayable } from "@/lib/actions/payables";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import type { AccountOpt } from "./forms";
@@ -51,12 +52,13 @@ const SCHEMA: ExtractSchema = {
 
 const METHOD: Record<string, string> = { efectivo: "01", transferencia: "02", cheque: "02", tarjeta: "03", "tarjeta de crédito": "03", "tarjeta de débito": "03", crédito: "04" };
 
-export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
+export function ReceiptScanner({ opts, today, pendingDefault = false }: { opts: Opts; today: string; pendingDefault?: boolean }) {
   const router = useRouter();
   const [file, setFile] = useState<{ id: string; name: string; mimeType: string } | null>(null);
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [scope, setScope] = useState<"business" | "personal">("business");
+  const [paid, setPaid] = useState(!pendingDefault);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -150,15 +152,18 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
           className="@container grid gap-3 rounded-xl border border-border p-4"
           action={(fd) =>
             start(async () => {
-              const r = await saveEntry(undefined, fd);
+              const r = paid ? await saveEntry(undefined, fd) : await savePayable(undefined, fd);
               if (r?.error) return setMsg({ ok: false, text: r.error });
-              setMsg({ ok: true, text: "Gasto guardado." });
+              setMsg({ ok: true, text: paid ? "Gasto guardado." : "Guardada en «Por pagar»." });
               router.refresh();
               setTimeout(reset, 1200);
             })
           }
         >
-          <p className="text-sm font-semibold">Guardar como gasto</p>
+          <p className="text-sm font-semibold">{paid ? "Guardar como gasto" : "Guardar como factura por pagar"}</p>
+          <div className="min-w-0">
+            <SegmentedControl label="¿Ya está pagada?" fullWidth value={paid ? "paid" : "pending"} onValueChange={(v) => setPaid(v === "paid")} options={[{ value: "paid", label: "Ya la pagué" }, { value: "pending", label: "Pendiente de pago" }]} />
+          </div>
           <input type="hidden" name="kind" value="expense" />
           <input type="hidden" name="receiptFileId" value={file?.id ?? ""} />
           <input type="hidden" name="supplierName" value={s("supplierName")} />
@@ -175,6 +180,11 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
             <Field label="Fecha">
               <Input name="date" type="date" required defaultValue={s("date") || today} />
             </Field>
+            {!paid && (
+              <Field label="Vence el">
+                <Input name="dueDate" type="date" required defaultValue={today} />
+              </Field>
+            )}
             <Field label="Total">
               <Input name="amount" type="number" step="0.01" min="0" required defaultValue={total ? total.toFixed(2) : ""} />
             </Field>
@@ -190,7 +200,7 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
                 ))}
               </Select>
             </Field>
-            <Field label="Pagado con">
+            <Field label={paid ? "Pagado con" : "Se pagará con"}>
               <Select name="accountId" defaultValue="">
                 <option value="">—</option>
                 {opts.accounts
@@ -240,7 +250,7 @@ export function ReceiptScanner({ opts, today }: { opts: Opts; today: string }) {
           {msg && <p className={`text-xs ${msg.ok ? "text-success" : "text-destructive"}`}>{msg.text}</p>}
           <div className="flex justify-end">
             <Button type="submit" disabled={pending}>
-              {pending && <Loader2 className="animate-spin" />} Guardar gasto
+              {pending && <Loader2 className="animate-spin" />} {paid ? "Guardar gasto" : "Guardar por pagar"}
             </Button>
           </div>
         </form>

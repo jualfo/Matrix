@@ -5,6 +5,7 @@ import { safeEqual } from "@/lib/crypto";
 import { checkStaleDomains, pruneChecks, runDueMonitors } from "@/lib/infra/runner";
 import { billingTick } from "@/lib/billing/tick";
 import { fxTick } from "@/lib/billing/fx";
+import { payablesTick } from "@/lib/finance/payables";
 import { retryWebhooks } from "@/lib/dev/webhooks";
 import { rncSyncInfo, syncRnc } from "@/lib/dgii/rnc";
 import { checkMarketAlerts } from "@/lib/market/alerts";
@@ -41,6 +42,8 @@ async function run(req: NextRequest) {
   await step("billing", () => billingTick(minute));
   // Tasa del dólar del Banco Central: una vez por hora en horario laborable hasta tener la de hoy.
   if (minute === 41) await step("fx", () => fxTick());
+  // 7:13 a. m. en Santo Domingo: cuotas de gastos recurrentes y aviso de pagos vencidos o por vencer.
+  if (minute === 13 && new Date().getUTCHours() === 11) await step("payables", () => payablesTick());
   await step("webhooks", () => retryWebhooks());
   if (minute === 7) await step("prune", () => pruneChecks());
   if (minute % 5 === 2) await step("market_alerts", () => checkMarketAlerts());

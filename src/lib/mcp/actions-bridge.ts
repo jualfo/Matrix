@@ -14,6 +14,7 @@ import * as dns from "@/lib/actions/dns";
 import * as domainVerify from "@/lib/actions/domain-verify";
 import * as envVars from "@/lib/actions/env-vars";
 import * as fileRequests from "@/lib/actions/file-requests";
+import * as payables from "@/lib/actions/payables";
 import * as files from "@/lib/actions/files";
 import * as finance from "@/lib/actions/finance";
 import * as github from "@/lib/actions/github";
@@ -33,7 +34,7 @@ import type { ToolCtx } from "./tools";
 
 type Fn = (...a: unknown[]) => Promise<unknown>;
 export const MODULES: Record<string, Record<string, unknown>> = {
-  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, "file-requests": fileRequests, files, finance, github, ha, infra, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
+  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, "file-requests": fileRequests, payables, files, finance, github, ha, infra, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
 };
 
 /** Forma de los argumentos que el catálogo no puede leer solo del código. */
@@ -43,6 +44,9 @@ const HINTS: Record<string, string> = {
   "billing.fxRateFor": "day: YYYY-MM-DD. Devuelve la tasa del Banco Central (compra y venta) de ese día o del último día hábil antes.",
   "legal.saveLegalDocument": "payload: { id? (borrador), templateId, clientId?, projectId?, title, data: { clave del cuestionario: valor } }. Lee las plantillas con records_list table legalTemplates (fields = el cuestionario). Crea o edita un borrador.",
   "file-requests.createFileRequest": "raw: { projectId, title, items: 'un documento por línea', message?, recipientName?, recipientEmail?, days? (1-90, 14), folder?, sendEmail? (true) }. Crea el enlace para que el cliente suba documentos a Archivos del proyecto; confirma con Julio antes de enviar el correo.",
+  "payables.savePayable": "formulario: description, category, amount, currency (DOP|USD), scope (business|personal), dueDate YYYY-MM-DD, issueDate?, supplierName?, supplierRnc?, ncf?, itbis?, expenseType? (606), projectId?, accountId?, notes?. Factura por pagar.",
+  "payables.markPayablePaid": "formulario: id, date YYYY-MM-DD, amount, accountId?, paymentMethod (01-07, 02 transferencia), exchangeRate? (USD), ncf?. Crea el gasto en Ingresos y gastos.",
+  "payables.saveRecurring": "formulario: description, category, amount, currency, scope, frequency (weekly|biweekly|monthly|quarterly|yearly), startDate YYYY-MM-DD, endDate?, leadDays? (5), accountId?, supplierName?, expenseType?, notes?.",
   "legal.sendLegalDocument": "payload: { id, signerName, signerEmail, signerPhone?, days?, sendEmail? }. Congela el PDF y envía el enlace de aceptación; confirma con Julio antes.",
   "calendar.saveBoardEvent": "raw: { itemId? ('m:<id>' o 'g:<integración>:<evento>' al editar), calendarId: 'matrix' | 'google:<integración>', title, allDay, start, end (días YYYY-MM-DD con fin exclusivo si allDay; si no, ISO), location?, description? }",
   "planning.planPreview": "input: { days?: 1-10, workStart?: 5-12, workEnd?: 13-23, projectId? }",

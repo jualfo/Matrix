@@ -49,6 +49,8 @@ const TABLES = {
   legalDocuments: schema.legalDocuments,
   legalEvents: schema.legalEvents,
   fileRequests: schema.fileRequests,
+  payables: schema.payables,
+  recurringExpenses: schema.recurringExpenses,
 } as const satisfies Record<string, MySqlTable>;
 
 export const RECORD_TABLES = Object.keys(TABLES) as [keyof typeof TABLES, ...(keyof typeof TABLES)[]];

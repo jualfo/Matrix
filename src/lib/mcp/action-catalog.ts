@@ -353,6 +353,7 @@ export const ACTION_CATALOG: CatalogEntry[] = [
    "integrationId",
    "location",
    "maxDaysAhead",
+   "meet",
    "minNoticeHours",
    "name",
    "slug"
@@ -1759,6 +1760,147 @@ export const ACTION_CATALOG: CatalogEntry[] = [
   "doc": ""
  },
  {
+  "id": "payables.savePayable",
+  "mod": "payables",
+  "fn": "savePayable",
+  "kind": "prevForm",
+  "fields": [
+   "accountId",
+   "amount",
+   "category",
+   "currency",
+   "description",
+   "dueDate",
+   "expenseType",
+   "id",
+   "issueDate",
+   "itbis",
+   "notes",
+   "projectId",
+   "receiptFileId",
+   "scope",
+   "supplierName",
+   "supplierRnc"
+  ],
+  "read": false,
+  "doc": "Carga una factura por pagar (o la edita si viene «id»)."
+ },
+ {
+  "id": "payables.markPayablePaid",
+  "mod": "payables",
+  "fn": "markPayablePaid",
+  "kind": "prevForm",
+  "fields": [
+   "accountId",
+   "amount",
+   "date",
+   "exchangeRate",
+   "id",
+   "itbis",
+   "paymentMethod"
+  ],
+  "read": false,
+  "doc": "Marca como pagada: crea el gasto en «Ingresos y gastos» (sale de la cuenta elegida) y lo enlaza."
+ },
+ {
+  "id": "payables.markPayableUnpaid",
+  "mod": "payables",
+  "fn": "markPayableUnpaid",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Deshace el pago: borra el gasto que se creó y la deja pendiente otra vez. También reactiva una cuota saltada."
+ },
+ {
+  "id": "payables.skipPayable",
+  "mod": "payables",
+  "fn": "skipPayable",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Salta una cuota (este mes no se paga) sin borrar el gasto recurrente."
+ },
+ {
+  "id": "payables.deletePayable",
+  "mod": "payables",
+  "fn": "deletePayable",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Borra una factura por pagar pendiente (la factura escaneada sigue en Archivos)."
+ },
+ {
+  "id": "payables.saveRecurring",
+  "mod": "payables",
+  "fn": "saveRecurring",
+  "kind": "prevForm",
+  "fields": [
+   "accountId",
+   "amount",
+   "category",
+   "currency",
+   "description",
+   "endDate",
+   "expenseType",
+   "frequency",
+   "id",
+   "leadDays",
+   "notes",
+   "projectId",
+   "scope",
+   "startDate",
+   "supplierName",
+   "supplierRnc"
+  ],
+  "read": false,
+  "doc": ""
+ },
+ {
+  "id": "payables.setRecurringActive",
+  "mod": "payables",
+  "fn": "setRecurringActive",
+  "kind": "args",
+  "params": [
+   "id",
+   "active"
+  ],
+  "types": [
+   "string",
+   "boolean"
+  ],
+  "read": false,
+  "doc": "Pausa o reanuda un gasto recurrente. Al pausarlo se quitan sus cuotas pendientes que aún no vencen."
+ },
+ {
+  "id": "payables.deleteRecurring",
+  "mod": "payables",
+  "fn": "deleteRecurring",
+  "kind": "args",
+  "params": [
+   "id"
+  ],
+  "types": [
+   "string"
+  ],
+  "read": false,
+  "doc": "Borra el gasto recurrente y sus cuotas pendientes; lo ya pagado se queda en Ingresos y gastos."
+ },
+ {
   "id": "planning.rescheduleTask",
   "mod": "planning",
   "fn": "rescheduleTask",
@@ -2239,7 +2381,7 @@ export const ACTION_CATALOG: CatalogEntry[] = [
    "id"
   ],
   "read": false,
-  "doc": "Quita el acceso: borra sesiones, cuentas vinculadas e invitación. Su historial se conserva."
+  "doc": "Quita el acceso: borra sesiones, revoca sus llaves de API y borra cuentas vinculadas e invitación. Su historial se conserva."
  },
  {
   "id": "team.addProjectMember",

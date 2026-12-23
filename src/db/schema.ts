@@ -838,6 +838,69 @@ export const financeAccounts = mysqlTable("finance_accounts", {
   createdAt: createdAt(),
 });
 
+/** Gastos que se repiten (alquiler, hosting, internet…). Cada vez que toca, generan un «por pagar». */
+export const recurringExpenses = mysqlTable("recurring_expenses", {
+  id: id().primaryKey(),
+  description: varchar("description", { length: 300 }).notNull(),
+  category: varchar("category", { length: 60 }).notNull(),
+  amount: money("amount"),
+  currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+  scope: mysqlEnum("scope", ["business", "personal"]).notNull().default("business"),
+  supplierName: varchar("supplier_name", { length: 150 }),
+  supplierRnc: varchar("supplier_rnc", { length: 11 }),
+  expenseType: varchar("expense_type", { length: 2 }),
+  accountId: varchar("account_id", { length: 26 }),
+  projectId: varchar("project_id", { length: 26 }),
+  frequency: mysqlEnum("frequency", ["weekly", "biweekly", "monthly", "quarterly", "yearly"]).notNull().default("monthly"),
+  /** Primera fecha de pago: fija el día (del mes o de la semana) de las siguientes. */
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  /** Próxima fecha que aún no se ha generado como «por pagar». */
+  nextDue: date("next_due", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }),
+  /** Con cuántos días de anticipación aparece en «por pagar». */
+  leadDays: int("lead_days").notNull().default(5),
+  active: boolean("active").notNull().default(true),
+  notes: text("notes"),
+  createdBy: id("created_by").notNull(),
+  createdAt: createdAt(),
+});
+export type RecurringExpense = typeof recurringExpenses.$inferSelect;
+
+/** Cuentas por pagar: facturas cargadas y cuotas de gastos recurrentes. Al marcarlas pagadas se crea el gasto. */
+export const payables = mysqlTable(
+  "payables",
+  {
+    id: id().primaryKey(),
+    source: mysqlEnum("source", ["bill", "recurring"]).notNull().default("bill"),
+    recurringId: varchar("recurring_id", { length: 26 }),
+    description: varchar("description", { length: 300 }).notNull(),
+    category: varchar("category", { length: 60 }).notNull(),
+    amount: money("amount"),
+    currency: mysqlEnum("currency", ["DOP", "USD"]).notNull().default("DOP"),
+    scope: mysqlEnum("scope", ["business", "personal"]).notNull().default("business"),
+    supplierName: varchar("supplier_name", { length: 150 }),
+    supplierRnc: varchar("supplier_rnc", { length: 11 }),
+    ncf: varchar("ncf", { length: 19 }),
+    itbis: money("itbis"),
+    expenseType: varchar("expense_type", { length: 2 }),
+    projectId: varchar("project_id", { length: 26 }),
+    /** Cuenta con la que se piensa pagar (se puede cambiar al pagar). */
+    accountId: varchar("account_id", { length: 26 }),
+    issueDate: date("issue_date", { mode: "string" }),
+    dueDate: date("due_date", { mode: "string" }).notNull(),
+    status: mysqlEnum("status", ["pending", "paid", "skipped"]).notNull().default("pending"),
+    paidAt: date("paid_at", { mode: "string" }),
+    /** Gasto creado en Ingresos y gastos al pagarla. */
+    paidEntryId: varchar("paid_entry_id", { length: 26 }),
+    receiptFileId: varchar("receipt_file_id", { length: 26 }),
+    notes: text("notes"),
+    createdBy: id("created_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("payables_status_due").on(t.status, t.dueDate), uniqueIndex("payables_recurring_due").on(t.recurringId, t.dueDate)],
+);
+export type Payable = typeof payables.$inferSelect;
+
 /** Movimientos entre cuentas propias (no son gasto ni ingreso). */
 export const financeTransfers = mysqlTable(
   "finance_transfers",

@@ -1228,3 +1228,44 @@ export const legalEvents = mysqlTable(
 export type LegalTemplate = typeof legalTemplates.$inferSelect;
 export type LegalDocument = typeof legalDocuments.$inferSelect;
 export type LegalSignature = typeof legalSignatures.$inferSelect;
+
+// ─── Instagram ─────────────────────────────────────────────────────
+export const IG_STEPS = ["question", "name", "whatsapp", "done", "human", "stopped"] as const;
+
+/** Persona que escribió o comentó una palabra clave. El id es el que Instagram da para esta cuenta (IGSID). */
+export const igContacts = mysqlTable(
+  "ig_contacts",
+  {
+    id: varchar("id", { length: 64 }).primaryKey(),
+    username: varchar("username", { length: 80 }),
+    keyword: varchar("keyword", { length: 20 }),
+    /** question/name/whatsapp: el agente espera esa respuesta. human: la lleva Julio. stopped: pidió no recibir más. */
+    step: mysqlEnum("step", IG_STEPS).notNull().default("human"),
+    /** Respuestas no válidas seguidas en el paso actual. */
+    retries: int("retries").notNull().default(0),
+    answer: text("answer"),
+    name: varchar("name", { length: 120 }),
+    whatsapp: varchar("whatsapp", { length: 20 }),
+    lastInboundAt: datetime("last_inbound_at", { mode: "date" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("ig_contacts_updated_idx").on(t.updatedAt)],
+);
+export type IgContact = typeof igContacts.$inferSelect;
+
+export const igMessages = mysqlTable(
+  "ig_messages",
+  {
+    id: id().primaryKey(),
+    contactId: varchar("contact_id", { length: 64 }),
+    direction: mysqlEnum("direction", ["in", "out"]).notNull(),
+    kind: mysqlEnum("kind", ["comment", "dm"]).notNull(),
+    text: text("text").notNull(),
+    /** Id del mensaje o comentario en Instagram: evita procesar dos veces el mismo aviso. */
+    externalId: varchar("external_id", { length: 255 }),
+    error: varchar("error", { length: 500 }),
+    createdAt: datetime("created_at", { mode: "date", fsp: 3 }).notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  },
+  (t) => [uniqueIndex("ig_messages_external_uq").on(t.externalId), index("ig_messages_contact_idx").on(t.contactId, t.createdAt)],
+);

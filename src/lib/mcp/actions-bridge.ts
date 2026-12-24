@@ -20,6 +20,7 @@ import * as finance from "@/lib/actions/finance";
 import * as github from "@/lib/actions/github";
 import * as ha from "@/lib/actions/ha";
 import * as infra from "@/lib/actions/infra";
+import * as instagram from "@/lib/actions/instagram";
 import * as legal from "@/lib/actions/legal";
 import * as mail from "@/lib/actions/mail";
 import * as market from "@/lib/actions/market";
@@ -34,7 +35,7 @@ import type { ToolCtx } from "./tools";
 
 type Fn = (...a: unknown[]) => Promise<unknown>;
 export const MODULES: Record<string, Record<string, unknown>> = {
-  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, "file-requests": fileRequests, payables, files, finance, github, ha, infra, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
+  ai, billing, booking, budget, calendar, dev, dns, "domain-verify": domainVerify, "env-vars": envVars, "file-requests": fileRequests, payables, files, finance, github, ha, infra, instagram, legal, mail, market, music, panel, planning, "project-files": projectFiles, projects, settings, team,
 };
 
 /** Forma de los argumentos que el catálogo no puede leer solo del código. */

@@ -51,6 +51,8 @@ const TABLES = {
   fileRequests: schema.fileRequests,
   payables: schema.payables,
   recurringExpenses: schema.recurringExpenses,
+  igContacts: schema.igContacts,
+  igMessages: schema.igMessages,
 } as const satisfies Record<string, MySqlTable>;
 
 export const RECORD_TABLES = Object.keys(TABLES) as [keyof typeof TABLES, ...(keyof typeof TABLES)[]];

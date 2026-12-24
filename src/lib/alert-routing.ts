@@ -20,6 +20,7 @@ export const ALERT_EVENTS = [
   "booking.cancelled",
   "files.received",
   "finance.due",
+  "instagram.lead",
 ] as const;
 export type AlertEvent = (typeof ALERT_EVENTS)[number];
 
@@ -43,6 +44,7 @@ export const DEFAULT_ALERT_ROUTING: AlertRouting = {
     "booking.cancelled": inAppOnly,
     "files.received": all,
     "finance.due": all,
+    "instagram.lead": all,
   },
   muted: [],
 };

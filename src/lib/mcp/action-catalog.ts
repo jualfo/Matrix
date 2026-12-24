@@ -1428,6 +1428,49 @@ export const ACTION_CATALOG: CatalogEntry[] = [
   "doc": ""
  },
  {
+  "id": "instagram.setInstagramAgent",
+  "mod": "instagram",
+  "fn": "setInstagramAgent",
+  "kind": "prevForm",
+  "fields": [
+   "enabled"
+  ],
+  "read": false,
+  "doc": "Enciende o apaga el agente de Instagram. Encendido, responde solo a personas reales."
+ },
+ {
+  "id": "instagram.testInstagram",
+  "mod": "instagram",
+  "fn": "testInstagram",
+  "kind": "args",
+  "params": [],
+  "types": [],
+  "read": false,
+  "doc": "Comprueba que el token de Instagram funciona. No envía nada."
+ },
+ {
+  "id": "instagram.takeOverInstagram",
+  "mod": "instagram",
+  "fn": "takeOverInstagram",
+  "kind": "form",
+  "fields": [
+   "id"
+  ],
+  "read": false,
+  "doc": "Aparta al agente de una conversación: desde ahí la lleva Julio."
+ },
+ {
+  "id": "instagram.deleteInstagramContact",
+  "mod": "instagram",
+  "fn": "deleteInstagramContact",
+  "kind": "form",
+  "fields": [
+   "id"
+  ],
+  "read": false,
+  "doc": "Borra a una persona y toda su conversación (p. ej. si pide eliminar sus datos)."
+ },
+ {
   "id": "legal.saveLegalDocument",
   "mod": "legal",
   "fn": "saveLegalDocument",

@@ -93,6 +93,7 @@ export const categories: EventCategory[] = [
       ev("booking.cancelled", "Cita cancelada", "🔵 Cita cancelada: Ana Pérez", "Consulta de 30 min · jueves 10:00", "Reservas"),
       ev("files.received", "Un cliente envía documentos", "🔵 Ana Pérez envió los documentos: Datos para la web", "4 archivos en Proyecto › Archivos › Del cliente", "Proyectos · Archivos"),
       ev("finance.due", "Pagos vencidos o por vencer", "🟠 2 pagos vencidos y 1 por vencer", "Alquiler (RD$25,000.00, 2026-12-05) · Hosting (US$12.00, 2026-12-24)", "Finanzas · Por pagar"),
+      ev("instagram.lead", "Contacto de Instagram", "🔵 Nuevo contacto de Instagram: Ana Pérez", "WEB · WhatsApp +18095550100", "Instagram"),
     ],
   },
 ];
